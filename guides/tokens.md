@@ -71,20 +71,33 @@ and error).
 including the defaults, for tests that build CSS in memory.
 
 The evaluator supports token declarations on `:root`, the default automatic
-dark selector `:root:where(:not([data-armature-theme="light"]))`,
-`[data-armature-theme]`, and the explicit light/dark attribute selectors,
-including comma-separated lists, cascade layers, `!important`, source order
-and selector specificity. Dark preference rules are evaluated under
-`@media (prefers-color-scheme: dark)`. Other media conditions are excluded
-because these checks describe ordinary colour schemes, not forced colours
-or viewport and motion preferences.
+dark selector `:root:where(:not([data-armature-theme="light"]))`, the
+README's `:root:not([data-armature-theme="light"])`,
+`[data-armature-theme]`, and the explicit light/dark attribute selectors
+(with single, double or no quotes), including comma-separated lists, one
+named cascade layer per rule, `!important`, source order and selector
+specificity. Preference rules are evaluated under
+`@media (prefers-color-scheme: dark)` and
+`@media (prefers-color-scheme: light)`, in any case and spacing and
+optionally preceded by `screen and`, `all and` or `only screen and`. A bare
+`@media screen` or `@media all` always applies. Other media conditions are
+excluded because these checks describe ordinary colour schemes, not forced
+colours or viewport and motion preferences.
+
+A declaration the evaluator cannot evaluate fails the check when a required
+pair depends on it, directly or through `var()`. The pair has no ratio, and
+its error names the selector or at-rule, in every context. This covers any
+other selector (such as `html`, `body` or `.card`), nested style rules,
+`@supports`, `@container`, anonymous or nested `@layer` blocks, and any other
+use of `prefers-color-scheme`. Custom properties that no required pair
+depends on are not affected. Unbalanced braces raise `ArgumentError`.
 
 Use opaque three- or six-digit hex or `rgb()` colours, including percentage
 RGB channels; `var()` aliases and literal fallbacks are supported. This scoped
-evaluator is not a browser CSS engine: colour functions such as `oklch()`,
-alpha compositing and arbitrary selectors are not evaluated. Supply imported
-files as separate paths in load order. Check additional application-specific
-surfaces separately. Files must exist and be readable; file errors raise.
+evaluator is not a browser CSS engine: colour functions such as `oklch()` and
+alpha compositing are not evaluated. Supply imported files as separate paths
+in load order. Check additional application-specific surfaces separately.
+Files must exist and be readable; file errors raise.
 
 To display these same values and results in the development catalogue, pass
 `token_stylesheets: ["assets/css/tokens.css"]` to `armature_catalogue/2` and

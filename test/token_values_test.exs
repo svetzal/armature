@@ -168,7 +168,6 @@ defmodule Armature.Tokens.ValuesTest do
   @layer early { :root { --armature-space-4: 2rem; } }
   @layer late, early;
   @layer late { :root { --armature-space-4: 3rem; } }
-  :root[data-armature-theme="dark"] { --armature-ink: #ffffff; }
   [data-armature-theme=dark] { --armature-space-4: 4rem; }
   """
 
@@ -176,9 +175,13 @@ defmodule Armature.Tokens.ValuesTest do
     assert evaluate(@layer_order).light.values["--armature-space-4"] == "3rem"
   end
 
-  test "a root theme selector does not apply to the automatic theme" do
-    assert evaluate(@layer_order).dark.values["--armature-ink"] ==
-             Values.evaluate(@defaults).dark.values["--armature-ink"]
+  test "a root theme selector fails ink pairs as not evaluated" do
+    failures = ink_failures(~s(:root[data-armature-theme="dark"] { --armature-ink: #ffffff; }))
+
+    for {_context, pairs} <- failures do
+      assert pairs != []
+      assert Enum.all?(pairs, &(&1.error =~ "Not evaluated"))
+    end
   end
 
   test "an unquoted theme attribute selector matches its container" do
@@ -237,6 +240,184 @@ defmodule Armature.Tokens.ValuesTest do
     assert Values.read([path]).light.values["--armature-space-4"] == "4rem"
   end
 
+  describe "declarations the evaluator cannot evaluate" do
+    for selector <- [
+          "html",
+          "body",
+          ~s(html[data-armature-theme="dark"]),
+          ~s(:root[data-armature-theme="dark"]),
+          ":root.brand",
+          ".card",
+          "html, :root"
+        ] do
+      test "a contract colour on #{selector} fails ink pairs in every context" do
+        failures = ink_failures("#{unquote(selector)} { --armature-ink: #fffefb; }")
+
+        assert_ink_fails_everywhere(failures, unquote(selector))
+      end
+    end
+
+    for {name, css} <- [
+          {"@supports", "@supports (color: red) { :root { --armature-ink: #fffefb; } }"},
+          {"@container", "@container (width < 500px) { :root { --armature-ink: #fffefb; } }"},
+          {"an anonymous @layer", "@layer { :root { --armature-ink: #fffefb; } }"},
+          {"a nested @layer", "@layer a { @layer b { :root { --armature-ink: #fffefb; } } }"},
+          {"a combined colour-scheme query",
+           "@media (prefers-color-scheme: dark) and (min-width: 40rem) { :root { --armature-ink: #fffefb; } }"},
+          {"a negated colour-scheme query",
+           "@media not (prefers-color-scheme: dark) { :root { --armature-ink: #fffefb; } }"}
+        ] do
+      test "a contract colour inside #{name} fails ink pairs in every context" do
+        assert_ink_fails_everywhere(ink_failures(unquote(css)), "@")
+      end
+    end
+
+    test "a nested rule fails ink pairs instead of raising" do
+      failures =
+        ink_failures(":root { --armature-ink: #000; .x { --armature-ink: #fffefb; } }")
+
+      assert_ink_fails_everywhere(failures, ".x nested in :root")
+    end
+
+    test "an unclosed block raises an unbalanced braces error" do
+      assert_raise ArgumentError, ~r/unbalanced/i, fn ->
+        evaluate(":root { --armature-ink: #fffefb;")
+      end
+    end
+
+    test "a stray closing brace raises an unbalanced braces error" do
+      assert_raise ArgumentError, ~r/unbalanced/i, fn ->
+        evaluate("} :root { --armature-ink: #000; }")
+      end
+    end
+
+    test "a reference to an unevaluated declaration fails ink pairs" do
+      failures =
+        ink_failures(
+          "html { --brand: #fffefb; } :root { --armature-ink: var(--brand, #151515); }"
+        )
+
+      assert_ink_fails_everywhere(failures, "html")
+    end
+
+    test "check! raises for a contract colour on an unsupported selector" do
+      path = tmp_stylesheet("html { --armature-ink: #fffefb; }")
+
+      assert_raise ArgumentError, ~r/html/, fn -> Values.check!([path]) end
+    end
+
+    for css <- [".card { --card-gap: 1rem; }", "html { --my-brand: #fff; }"] do
+      test "an unrelated property in #{css} leaves every pair passing" do
+        for {_context, result} <- evaluate(unquote(css)) do
+          assert Enum.all?(result.pairs, & &1.pass?)
+        end
+      end
+    end
+  end
+
+  describe "spellings the evaluator recognises" do
+    for css <- [
+          "@media (prefers-color-scheme:dark){:root{--armature-ink:#151515}}",
+          "@media (PREFERS-COLOR-SCHEME: DARK) { :root { --armature-ink: #151515; } }",
+          "@media screen and (prefers-color-scheme: dark) { :root { --armature-ink: #151515; } }"
+        ] do
+      test "#{css} applies to the dark context" do
+        results = evaluate(unquote(css))
+
+        assert %{pass?: false, ratio: ratio} = ink_on_paper(results.dark)
+        assert is_float(ratio)
+      end
+
+      test "#{css} leaves the light context passing" do
+        assert ink_on_paper(evaluate(unquote(css)).light).pass?
+      end
+    end
+
+    @light_query "@media (prefers-color-scheme: light) { :root { --armature-ink: #fffefb; } }"
+
+    test "a light colour-scheme query applies to the light context" do
+      assert %{pass?: false, ratio: ratio} = ink_on_paper(evaluate(@light_query).light)
+      assert is_float(ratio)
+    end
+
+    test "a light colour-scheme query does not apply to the dark context" do
+      assert ink_on_paper(evaluate(@light_query).dark).pass?
+    end
+
+    test "a media type alone applies to the light context" do
+      results = evaluate("@media screen { :root { --armature-ink: #fffefb; } }")
+
+      assert %{pass?: false, ratio: ratio} = ink_on_paper(results.light)
+      assert is_float(ratio)
+    end
+
+    @readme_override """
+    :root {
+      --armature-font-sans: ui-sans-serif, system-ui, sans-serif;
+      --armature-space-4: 1.125rem;
+    }
+
+    :root, [data-armature-theme="light"] {
+      --armature-ink: #181818;
+      --armature-paper: #ffffff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-armature-theme="light"]) {
+        --armature-ink: #fafafa;
+        --armature-paper: #181818;
+      }
+    }
+
+    [data-armature-theme="dark"] {
+      --armature-ink: #fafafa;
+      --armature-paper: #181818;
+    }
+    """
+
+    test "the README override passes every pair in every context" do
+      for {_context, result} <- evaluate(@readme_override) do
+        assert Enum.all?(result.pairs, & &1.pass?)
+      end
+    end
+
+    @not_light """
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-armature-theme="light"]) { --armature-ink: #151515; }
+    }
+    """
+
+    test "a low-contrast ink on the root not-light selector fails the dark context" do
+      assert %{pass?: false, ratio: ratio} = ink_on_paper(evaluate(@not_light).dark)
+      assert is_float(ratio)
+    end
+
+    test "the root not-light selector beats a later plain root rule" do
+      results = evaluate(@not_light <> ":root { --armature-ink: #fafafa; }")
+
+      assert results.dark.values["--armature-ink"] == "#151515"
+    end
+
+    test "a single-quoted root selector resolves like the double-quoted one" do
+      single = """
+      @media (prefers-color-scheme: dark) {
+        :root:where(:not([data-armature-theme='light'])) { --armature-ink: #151515; }
+      }
+      """
+
+      double = String.replace(single, "'", "\"")
+
+      assert evaluate(single).dark.values["--armature-ink"] == "#151515"
+      assert evaluate(single).dark.values == evaluate(double).dark.values
+    end
+
+    test "a forced-colours override stays excluded from the check" do
+      for {_context, result} <- evaluate(@cascade) do
+        assert Enum.all?(ink_pairs(result), &is_float(&1.ratio))
+      end
+    end
+  end
+
   defp evaluate(css), do: Values.evaluate(@defaults <> "\n" <> css)
 
   defp tmp_stylesheet(css) do
@@ -253,5 +434,22 @@ defmodule Armature.Tokens.ValuesTest do
       result.pairs,
       &(&1.foreground == "--armature-ink" and &1.background == "--armature-paper")
     )
+  end
+
+  defp ink_pairs(result), do: Enum.filter(result.pairs, &(&1.foreground == "--armature-ink"))
+
+  defp ink_failures(css) do
+    Map.new(evaluate(css), fn {context, result} ->
+      {context, Enum.filter(ink_pairs(result), &(&1.ratio == nil and not &1.pass?))}
+    end)
+  end
+
+  defp assert_ink_fails_everywhere(failures, named) do
+    assert Enum.sort(Map.keys(failures)) == Enum.sort(Keyword.keys(Values.contexts()))
+
+    for {context, pairs} <- failures do
+      assert pairs != [], "no unevaluated ink failure in #{context}"
+      assert Enum.all?(pairs, &(&1.error =~ named)), inspect(pairs)
+    end
   end
 end

@@ -97,7 +97,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   contrast. Scope any focus style to your own component.
 - Keep contrast enforced: add a test that calls
   `Armature.Tokens.Values.check!(["assets/css/your-tokens.css"])` for the files
-  that override tokens. It fails when an override breaks a required pair.
+  that override tokens. It fails when an override breaks a required pair, and
+  when it cannot evaluate an override that a required pair depends on, such
+  as one on an unsupported selector or inside `@supports`.
 
 ## Extending
 
