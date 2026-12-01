@@ -54,8 +54,36 @@ Until 1.0.0, a minor version can change the public surface.
 - Update the development and test dependencies `bandit` from 1.14.1 to
   1.15.0, `lazy_html` from 0.1.14 to 0.1.16 and `ex_doc` from 0.40.4 to
   0.40.5.
+- `Armature.Tokens.Values.check!/1` now fails when a required contrast pair
+  depends on a declaration it cannot evaluate, instead of passing silently.
+  This covers selectors other than the documented theme selectors (such as
+  `html`, `body`, `:root.brand` or `.card`), nested style rules, `@supports`,
+  `@container`, anonymous or nested `@layer` blocks, and colour-scheme media
+  queries it cannot read. The pair has no ratio and an error that names the
+  selector or at-rule, in every context, and the catalogue Tokens page shows
+  that error. A `var()` reference to such a declaration fails the same way.
+  - Migration: move contract colour overrides to the documented theme
+    selectors (`:root`, `[data-armature-theme="light"]`,
+    `[data-armature-theme="dark"]`, and `:root:not([data-armature-theme="light"])`
+    under `@media (prefers-color-scheme: dark)`). Otherwise keep
+    component-scoped overrides out of the files passed to `check!/1` and
+    check those surfaces separately.
+  - Unbalanced braces now raise `ArgumentError` with an "unbalanced braces"
+    message rather than a `MatchError`.
 
 ### Fixed
+
+- The token evaluator now reads the dark override that the README
+  recommends, `:root:not([data-armature-theme="light"])`, with its higher
+  specificity. Before, a low-contrast colour there passed unchecked and the
+  README's own example failed in the automatic dark context.
+- The evaluator now reads colour-scheme media queries in any case and
+  spacing, with a leading `screen`, `all` or `only`, and
+  `(prefers-color-scheme: light)`. A bare `@media screen` always applies.
+  Before, these overrides were skipped without a check.
+- The evaluator accepts single-quoted theme attributes in every recognised
+  selector, not only on theme containers.
+- Native CSS nesting no longer crashes the evaluator with a `MatchError`.
 
 - Components no longer hard-code English that a consumer cannot replace. Each
   new attribute defaults to the words the component rendered before, so an
