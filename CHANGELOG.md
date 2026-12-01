@@ -49,6 +49,11 @@ Until 1.0.0, a minor version can change the public surface.
   - No migration is needed. Overrides written against
     `:root, [data-armature-theme]` keep working.
 - Update the browser-test dependency `@playwright/test` from 1.64.1 to 1.65.0.
+- Update the browser-test dependency `@playwright/test` from 1.65.0 to 1.65.1.
+- Update the LiveView dependency `phoenix_live_view` from 1.2.13 to 1.2.15.
+- Update the development and test dependencies `bandit` from 1.14.1 to
+  1.15.0, `lazy_html` from 0.1.14 to 0.1.16 and `ex_doc` from 0.40.4 to
+  0.40.5.
 
 ### Fixed
 
