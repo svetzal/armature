@@ -6,6 +6,7 @@ defmodule Armature.RegistryTest do
   alias Armature.Registry
   alias Armature.Registry.Checks
   alias Armature.Registry.CompiledCalls
+  alias Armature.Registry.Snapshot
 
   setup_all do
     %{snapshot: Registry.snapshot(Fixture)}
@@ -23,6 +24,10 @@ defmodule Armature.RegistryTest do
   test "nodes are listed level by level in declaration order" do
     assert Enum.flat_map(Registry.levels(), &Registry.at_level(Fixture, &1)) == Fixture.nodes()
     assert Registry.at_level(Fixture, :layout) |> Enum.map(& &1.id) == [:row]
+  end
+
+  test "snapshot leaves optional inputs unset without their options", %{snapshot: snapshot} do
+    assert %Snapshot{docs: nil, test_source: nil} = snapshot
   end
 
   test "all structural checks pass for a clean consumer", %{snapshot: snapshot} do

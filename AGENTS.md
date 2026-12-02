@@ -64,6 +64,7 @@ mix compile --warnings-as-errors
 mix credo --strict
 mix test --cover
 mix deps.audit
+mix dialyzer
 ```
 
 ## Git

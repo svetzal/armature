@@ -4,6 +4,7 @@ defmodule Armature.IdentityResolutionTest do
   alias Armature.Registry.Checks
   alias Armature.Registry.CompiledCalls
   alias Armature.Registry.Node
+  alias Armature.Registry.Snapshot
   alias Armature.Registry.TestTracer
 
   test "declared uses compare lexical module identities for same-named components" do
@@ -44,11 +45,11 @@ defmodule Armature.IdentityResolutionTest do
         ] do
       inventory = TestTracer.inventory("test/support/inventory/#{file}.exs")
 
-      assert Checks.exercised(%{nodes: nodes, test_source: inventory}) ==
+      assert Checks.exercised(%Snapshot{nodes: nodes, test_source: inventory}) ==
                [{:untested_component, :second}]
     end
 
-    assert Checks.exercised(%{nodes: nodes, test_source: MapSet.new()}) ==
+    assert Checks.exercised(%Snapshot{nodes: nodes, test_source: MapSet.new()}) ==
              [{:untested_component, :first}, {:untested_component, :second}]
   end
 
@@ -100,7 +101,7 @@ defmodule Armature.IdentityResolutionTest do
     nodes = [node(:first, Example.First, :text), node(:second, Example.Second, :text)]
     inventory = TestTracer.inventory("test/support/inventory/second.exs")
 
-    assert Checks.exercised(%{nodes: nodes, test_source: inventory}) ==
+    assert Checks.exercised(%Snapshot{nodes: nodes, test_source: inventory}) ==
              [{:untested_component, :first}]
   end
 
@@ -108,7 +109,7 @@ defmodule Armature.IdentityResolutionTest do
     nodes = [node(:first, Example.First, :text), node(:second, Example.Second, :text)]
     inventory = TestTracer.inventory("test/support/inventory/local_scope.exs")
 
-    assert Checks.exercised(%{nodes: nodes, test_source: inventory}) ==
+    assert Checks.exercised(%Snapshot{nodes: nodes, test_source: inventory}) ==
              [{:untested_component, :first}, {:untested_component, :second}]
   end
 
@@ -130,7 +131,7 @@ defmodule Armature.IdentityResolutionTest do
     nodes = [node(:first, Example.First, :text), node(:second, Example.Second, :text)]
     inventory = TestTracer.inventory("test/support/inventory/independent.exs")
 
-    assert Checks.exercised(%{nodes: nodes, test_source: inventory}) ==
+    assert Checks.exercised(%Snapshot{nodes: nodes, test_source: inventory}) ==
              [{:untested_component, :first}, {:untested_component, :second}]
   end
 
@@ -149,7 +150,7 @@ defmodule Armature.IdentityResolutionTest do
   test "a nested self capture in tests cannot credit a top-level namesake" do
     inventory = TestTracer.inventory("test/support/inventory/nested.exs")
 
-    assert Checks.exercised(%{
+    assert Checks.exercised(%Snapshot{
              nodes: [
                node(:top, Inner, :text),
                node(:nested, Example.Inventory.Outer.Inner, :text)
@@ -162,7 +163,7 @@ defmodule Armature.IdentityResolutionTest do
     assert CompiledCalls.calls(Example.Required)["item"] == [{Example.Second, :text}]
     inventory = TestTracer.inventory("test/support/inventory/required.exs")
 
-    assert Checks.exercised(%{
+    assert Checks.exercised(%Snapshot{
              nodes: [node(:first, Example.First, :text), node(:second, Example.Second, :text)],
              test_source: inventory
            }) == [{:untested_component, :first}]
@@ -185,7 +186,7 @@ defmodule Armature.IdentityResolutionTest do
   test "synchronous inventory sees captures from all separately compiled test files" do
     nodes = [node(:first, Example.First, :text), node(:second, Example.Second, :text)]
     inventory = TestTracer.inventory("test/inventory_*_test.exs")
-    assert Checks.exercised(%{nodes: nodes, test_source: inventory}) == []
+    assert Checks.exercised(%Snapshot{nodes: nodes, test_source: inventory}) == []
   end
 
   defp assert_rejected_without_identities(path) do
@@ -199,7 +200,7 @@ defmodule Armature.IdentityResolutionTest do
   end
 
   defp snapshot(nodes) do
-    %{
+    %Snapshot{
       nodes: nodes,
       calls: Map.new(nodes, &{&1.module, CompiledCalls.calls(&1.module)})
     }

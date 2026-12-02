@@ -14,6 +14,7 @@ defmodule Armature.Registry.TestTracer do
   """
 
   @doc "Installs the tracer for this test run, preserving other compiler tracers."
+  @spec install() :: :ok
   def install do
     case Agent.start(fn -> %{pending: %{}, compiled: %{}} end, name: __MODULE__) do
       {:ok, _pid} -> :ok
@@ -51,6 +52,7 @@ defmodule Armature.Registry.TestTracer do
   def trace(_, _), do: :ok
 
   @doc false
+  @spec inventory(Path.t()) :: MapSet.t(Armature.Registry.Snapshot.identity())
   def inventory(glob) do
     if __MODULE__ not in Code.get_compiler_option(:tracers) or
          is_nil(Process.whereis(__MODULE__)) do

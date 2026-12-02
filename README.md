@@ -323,7 +323,8 @@ Armature.Registry.Checks.composition(snapshot) # [] when clean
 Armature.Registry.Checks.markup_uses(snapshot)
 ```
 
-The snapshot reads optional Markdown documentation and inspects compiled modules
+The snapshot is an `Armature.Registry.Snapshot` struct. It reads optional
+Markdown documentation and inspects compiled modules
 and the recorded test inventory once. Each check is a
 pure function of that captured data and returns tagged violation tuples.
 `Armature.Registry.levels/0` lists levels in order, and

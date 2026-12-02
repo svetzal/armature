@@ -18,6 +18,18 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- `Armature.Registry.snapshot/2` returns an `%Armature.Registry.Snapshot{}`
+  struct instead of a bare map, and `Armature.Tokens.all/0` returns
+  `%Armature.Tokens.Token{}` structs whose `contrast` field is always present
+  (empty when a token has no contrast requirement). `Armature.Registry.Checks`
+  and `Armature.Tokens.Values` now declare typespecs for every public function,
+  including named violation and contrast result types. Dialyzer verifies the
+  specs in the quality gates and CI.
+  - Migration: field access (`snapshot.nodes`, `token.name`), map pattern
+    matches and `%{snapshot | nodes: nodes}` updates keep working. Bracket
+    access (`token[:name]`, `snapshot[:docs]`) does not, because structs do
+    not implement `Access`; use field access instead. A hand-built snapshot
+    map passed to a check should become `%Armature.Registry.Snapshot{...}`.
 - The baseline now composes its native controls from atoms, so the registry
   tells the truth about the graph and a consumer can see which parts each
   component uses. `data_table` uses `button` and `icon`, `theme_switch` uses

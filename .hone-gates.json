@@ -5,6 +5,7 @@
     { "name": "format", "command": "MIX_ENV=test mix format --check-formatted", "required": true, "fix_command": "MIX_ENV=test mix format" },
     { "name": "test", "command": "MIX_ENV=test mix test --cover", "required": true },
     { "name": "credo", "command": "MIX_ENV=test mix credo --strict", "required": true },
-    { "name": "audit", "command": "MIX_ENV=test mix deps.audit", "required": true }
+    { "name": "audit", "command": "MIX_ENV=test mix deps.audit", "required": true },
+    { "name": "dialyzer", "command": "MIX_ENV=dev mix dialyzer", "required": true }
   ]
 }

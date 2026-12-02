@@ -9,6 +9,7 @@ defmodule Armature.Registry do
   """
   alias Armature.Registry.CompiledCalls
   alias Armature.Registry.Node
+  alias Armature.Registry.Snapshot
 
   @type level :: :atom | :layout | :molecule | :organism | :template
   @callback nodes() :: [Node.t()]
@@ -27,7 +28,8 @@ defmodule Armature.Registry do
   def at_level(registry, level), do: Enum.filter(registry.nodes(), &(&1.level == level))
 
   @doc """
-  Captures a registry's compiled calls and optional documentation/test inventory.
+  Captures a registry's compiled calls and optional documentation/test inventory
+  as an `Armature.Registry.Snapshot`.
 
   Options are `:extra_builtins` (names as strings), `:docs_path`, and
   `:test_source_glob`. Missing files or modules raise with their original error;
@@ -36,7 +38,7 @@ defmodule Armature.Registry do
   be captured from a synchronous test, after all selected test files compile.
   `:extra_builtins` remains supported for external components to exclude.
   """
-  @spec snapshot(module(), keyword()) :: map()
+  @spec snapshot(module(), keyword()) :: Snapshot.t()
   def snapshot(registry, options \\ []) do
     nodes = registry.nodes()
     modules = registry.modules()
@@ -46,7 +48,7 @@ defmodule Armature.Registry do
 
     calls = Map.new(inspected_modules, &{&1, CompiledCalls.calls(&1, options)})
 
-    %{
+    %Snapshot{
       nodes: nodes,
       modules: modules,
       metadata: metadata,
