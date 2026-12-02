@@ -11,7 +11,7 @@ defmodule Armature.ThemeScriptTest do
 
   test "the script ships in the Hex package" do
     files = Mix.Project.config()[:package][:files]
-    assert "priv" in files
+    assert "priv/static" in files
     assert File.regular?(@script_path)
   end
 

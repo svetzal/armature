@@ -1,6 +1,7 @@
 defmodule Armature.Registry.Checks do
   @moduledoc """
-  Pure checks over the map returned by `Armature.Registry.snapshot/2`.
+  Pure checks over the `Armature.Registry.Snapshot` returned by
+  `Armature.Registry.snapshot/2`.
 
   Each function returns a list of tagged violation tuples, empty when clean.
   Optional checks return an empty list when their input is `nil`. Ids identify
@@ -8,8 +9,39 @@ defmodule Armature.Registry.Checks do
   order except set differences, which are sorted for stable diagnostics.
   """
   alias Armature.Registry
+  alias Armature.Registry.Snapshot
+
+  @type id :: atom()
+  @type duplicate_id :: {:duplicate_id, id(), pos_integer()}
+  @type invalid_node ::
+          {:unknown_level, id(), term()}
+          | {:missing_purpose, id()}
+          | {:missing_function, id(), module(), atom()}
+  @type unknown_use :: {:unknown_use, id(), id()}
+  @type invalid_composition ::
+          {:invalid_composition, id(), Registry.level(), id(), Registry.level()}
+  @type component_mismatch ::
+          {:undeclared_component, module(), atom()} | {:not_public_component, module(), atom()}
+  @type unresolved_call :: {:unresolved_call, Snapshot.identity()}
+  @type markup_mismatch :: {:markup_mismatch, id(), [id()], [id() | unresolved_call()]}
+  @type documented :: {Registry.level(), String.t()}
+  @type docs_violation ::
+          {:docs_mismatch, [documented()], [documented()]}
+          | {:docs_uses_mismatch, id(), [String.t()], [String.t()]}
+          | {:docs_purpose_mismatch, id(), String.t(), String.t()}
+  @type untested_component :: {:untested_component, id()}
+  @type violation ::
+          duplicate_id()
+          | invalid_node()
+          | unknown_use()
+          | invalid_composition()
+          | component_mismatch()
+          | markup_mismatch()
+          | docs_violation()
+          | untested_component()
 
   @doc "Reports duplicate node ids."
+  @spec unique_ids(Snapshot.t()) :: [duplicate_id()]
   def unique_ids(%{nodes: nodes}) do
     nodes
     |> Enum.frequencies_by(& &1.id)
@@ -19,6 +51,7 @@ defmodule Armature.Registry.Checks do
   end
 
   @doc "Checks known levels, nonblank purposes and exported function/1 declarations."
+  @spec valid_nodes(Snapshot.t()) :: [invalid_node()]
   def valid_nodes(%{nodes: nodes, metadata: metadata}) do
     Enum.flat_map(nodes, fn node ->
       errors =
@@ -34,12 +67,14 @@ defmodule Armature.Registry.Checks do
   end
 
   @doc "Reports dependencies whose ids are absent from the registry."
+  @spec known_uses(Snapshot.t()) :: [unknown_use()]
   def known_uses(%{nodes: nodes}) do
     ids = MapSet.new(nodes, & &1.id)
     for node <- nodes, use <- node.uses, use not in ids, do: {:unknown_use, node.id, use}
   end
 
   @doc "Checks strictly downward composition, allowing distinct peer organisms."
+  @spec composition(Snapshot.t()) :: [invalid_composition()]
   def composition(%{nodes: nodes}) do
     by_id = Map.new(nodes, &{&1.id, &1})
 
@@ -53,6 +88,7 @@ defmodule Armature.Registry.Checks do
   end
 
   @doc "Checks exact correspondence with public Phoenix component metadata in library modules."
+  @spec public_components(Snapshot.t()) :: [component_mismatch()]
   def public_components(%{nodes: nodes, modules: modules, metadata: metadata}) do
     declared = MapSet.new(nodes, &{&1.module, &1.function})
 
@@ -68,6 +104,7 @@ defmodule Armature.Registry.Checks do
   end
 
   @doc "Checks declared uses against compiler-resolved component captures, including private helpers."
+  @spec markup_uses(Snapshot.t()) :: [markup_mismatch()]
   def markup_uses(%{nodes: nodes, calls: calls}) do
     Enum.flat_map(nodes, fn node ->
       found =
@@ -89,6 +126,7 @@ defmodule Armature.Registry.Checks do
   A prose second column, or a third column, is a purpose column and is
   checked against the node's `purpose`.
   """
+  @spec docs(Snapshot.t()) :: [docs_violation()]
   def docs(%{docs: nil}), do: []
 
   def docs(%{docs: source, nodes: nodes}) do
@@ -105,6 +143,7 @@ defmodule Armature.Registry.Checks do
   `Armature.Registry.TestTracer` in the configured test files. This inventory
   does not prove that a test executes or asserts the component.
   """
+  @spec exercised(Snapshot.t()) :: [untested_component()]
   def exercised(%{test_source: nil}), do: []
 
   def exercised(%{test_source: identities, nodes: nodes}) do

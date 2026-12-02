@@ -1,6 +1,9 @@
 defmodule Armature.Registry.CompiledCalls do
   @moduledoc false
 
+  alias Armature.Registry.Snapshot
+
+  @spec calls(module(), keyword()) :: %{String.t() => [Snapshot.identity()]}
   def calls(module, options \\ []) do
     definitions = definitions!(module)
     by_name = Map.new(definitions, fn {name, kind, _, clauses} -> {name, {kind, clauses}} end)
@@ -8,7 +11,7 @@ defmodule Armature.Registry.CompiledCalls do
     definitions
     |> Enum.filter(fn {{_, arity}, _, _, _} -> arity == 1 end)
     |> Map.new(fn {{function, 1} = name, _, _, _} ->
-      calls = collect(name, module, by_name, MapSet.new())
+      calls = collect(name, module, by_name, [])
 
       calls =
         calls
@@ -38,10 +41,10 @@ defmodule Armature.Registry.CompiledCalls do
   end
 
   defp collect(name, module, definitions, visited) do
-    if MapSet.member?(visited, name) do
+    if name in visited do
       []
     else
-      visited = MapSet.put(visited, name)
+      visited = [name | visited]
       {_, clauses} = Map.fetch!(definitions, name)
 
       {_, calls} =

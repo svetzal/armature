@@ -43,6 +43,17 @@ jobs:
       - name: Run Credo
         run: mix credo --strict
 
+      - name: Cache Dialyzer PLTs
+        uses: actions/cache@v5
+        with:
+          path: priv/plts
+          key: ${{ runner.os }}-plt-otp28.5.0.7-elixir1.18.5-${{ hashFiles('**/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-plt-otp28.5.0.7-elixir1.18.5-
+
+      - name: Run Dialyzer
+        run: mix dialyzer --format github
+
       - name: Run tests with coverage
         run: mix test --cover
 

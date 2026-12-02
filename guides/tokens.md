@@ -1,6 +1,7 @@
 # Token contract
 
-`Armature.Tokens.all/0` is the contract. The stylesheet supplies a complete
+`Armature.Tokens.all/0` is the contract, a list of `Armature.Tokens.Token`
+structs. The stylesheet supplies a complete
 default palette: warm paper and canvas surfaces, deep green ink and accent, and
 an amber focus ring, in light and dark. Consumers choose their own values
 without changing the names or roles. A consumer that sets only its brand

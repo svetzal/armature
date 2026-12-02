@@ -4,6 +4,7 @@ defmodule Armature.TokensTest do
   import Armature.CssGuards, only: [colour_literal?: 1]
 
   alias Armature.Tokens
+  alias Armature.Tokens.Token
   alias Armature.Tokens.Values
 
   @stylesheet Path.expand("../priv/static/armature.css", __DIR__)
@@ -26,6 +27,16 @@ defmodule Armature.TokensTest do
 
     assert names == Enum.uniq(names)
     assert Enum.all?(names, &String.starts_with?(&1, "--armature-"))
+  end
+
+  test "every contract entry is a token struct" do
+    assert Enum.all?(Tokens.all(), &match?(%Token{}, &1))
+  end
+
+  test "non-colour tokens declare no contrast pairs" do
+    for token <- Tokens.all(), token.group != :colour do
+      assert token.contrast == []
+    end
   end
 
   test "every contract token belongs to a known group" do

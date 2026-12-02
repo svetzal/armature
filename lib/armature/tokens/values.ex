@@ -38,6 +38,24 @@ defmodule Armature.Tokens.Values do
 
   alias Armature.Tokens
 
+  @type context ::
+          :light
+          | :dark
+          | :explicit_light
+          | :explicit_dark
+          | :explicit_light_on_dark_system
+          | :explicit_dark_on_light_system
+  @type pair :: %{
+          foreground: String.t(),
+          background: String.t(),
+          minimum: number(),
+          ratio: float() | nil,
+          error: String.t() | nil,
+          pass?: boolean()
+        }
+  @type result :: %{values: %{String.t() => String.t()}, pairs: [pair()]}
+  @type results :: %{context() => result()}
+
   # The system colour preference and the container's explicit theme are
   # independent: an explicit theme can be shown while the system prefers the
   # other scheme, and preference media queries still apply inside it. Each
@@ -61,12 +79,14 @@ defmodule Armature.Tokens.Values do
   }
 
   @doc "Every evaluated context, in display order, with a readable label."
+  @spec contexts() :: [{context(), String.t()}]
   def contexts, do: Enum.map(@contexts, fn {name, _} -> {name, Map.fetch!(@labels, name)} end)
 
   @doc """
   Reads stylesheet paths after the shipped defaults and returns values and pair
   results by context. The files are read on every call; see `evaluate/1`.
   """
+  @spec read([Path.t()]) :: results()
   def read(paths \\ []) do
     [default_path() | paths]
     |> Enum.map_join("\n", &File.read!/1)
@@ -82,7 +102,7 @@ defmodule Armature.Tokens.Values do
 
       Armature.Tokens.Values.evaluate(defaults <> ":root { --armature-ink: #000; }")
   """
-  @spec evaluate(String.t()) :: %{atom() => %{values: map(), pairs: list()}}
+  @spec evaluate(String.t()) :: results()
   def evaluate(css) do
     rules = parse(css)
     layers = layer_order(css)
@@ -108,6 +128,7 @@ defmodule Armature.Tokens.Values do
 
       assert :ok = Armature.Tokens.Values.check!(["assets/css/tokens.css"])
   """
+  @spec check!([Path.t()]) :: :ok
   def check!(paths \\ []) do
     failures =
       for {theme, result} <- read(paths), pair <- result.pairs, not pair.pass? do
@@ -120,6 +141,7 @@ defmodule Armature.Tokens.Values do
   end
 
   @doc "Extracts token declarations from stylesheet rules in source order, including nested rules."
+  @spec rules(String.t()) :: [{String.t(), [{String.t(), String.t()}]}]
   def rules(css), do: Enum.map(parse(css), &{&1.selector, &1.declarations})
 
   defp default_path, do: Application.app_dir(:armature, "priv/static/armature.css")
