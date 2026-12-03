@@ -97,6 +97,12 @@ Until 1.0.0, a minor version can change the public surface.
 - The evaluator accepts single-quoted theme attributes in every recognised
   selector, not only on theme containers.
 - Native CSS nesting no longer crashes the evaluator with a `MatchError`.
+- The evaluator reads `@layer` followed by any whitespace (several spaces, a
+  tab or a newline) as one named layer. Before, an `!important` declaration
+  there raised `ArithmeticError`, and a tab or newline left the declaration
+  unapplied. A block `@layer` with a name list, such as `@layer a, b { … }`,
+  no longer raises: it is reported as not evaluated, because a block layer
+  takes exactly one name.
 
 - Components no longer hard-code English that a consumer cannot replace. Each
   new attribute defaults to the words the component rendered before, so an

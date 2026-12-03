@@ -89,8 +89,9 @@ A declaration the evaluator cannot evaluate fails the check when a required
 pair depends on it, directly or through `var()`. The pair has no ratio, and
 its error names the selector or at-rule, in every context. This covers any
 other selector (such as `html`, `body` or `.card`), nested style rules,
-`@supports`, `@container`, anonymous or nested `@layer` blocks, and any other
-use of `prefers-color-scheme`. Custom properties that no required pair
+`@supports`, `@container`, anonymous or nested `@layer` blocks, `@layer`
+blocks with a name list (such as `@layer a, b { ... }`), and any other use of
+`prefers-color-scheme`. Custom properties that no required pair
 depends on are not affected. Unbalanced braces raise `ArgumentError`.
 
 Use opaque three- or six-digit hex or `rgb()` colours, including percentage
