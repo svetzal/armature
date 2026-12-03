@@ -31,7 +31,8 @@ defmodule Armature.Tokens.Values do
   depends on it, directly or through `var()`: the pair gets no ratio and an
   error naming the selector or at-rule, in every context. This covers other
   selectors (such as `html` or `.card`), nested style rules, `@supports`,
-  `@container`, anonymous or nested `@layer` blocks, and any other use of
+  `@container`, anonymous or nested `@layer` blocks, `@layer` blocks with a
+  name list (such as `@layer a, b { ... }`), and any other use of
   `prefers-color-scheme`. Unbalanced braces raise `ArgumentError`.
   Declarations under other media conditions are excluded, as above.
   """
@@ -55,6 +56,15 @@ defmodule Armature.Tokens.Values do
         }
   @type result :: %{values: %{String.t() => String.t()}, pairs: [pair()]}
   @type results :: %{context() => result()}
+
+  # What a block's prelude means, decided once when the block opens: a named
+  # cascade layer, a media query the evaluator classifies, an at-rule it cannot
+  # evaluate (kept verbatim for error messages), or a style rule's selector.
+  @typep scope ::
+           {:layer, String.t()}
+           | {:media, :dark | :light | :always | :excluded}
+           | {:unsupported, String.t()}
+           | {:style, String.t()}
 
   # The system colour preference and the container's explicit theme are
   # independent: an explicit theme can be shown while the system prefers the
@@ -104,8 +114,7 @@ defmodule Armature.Tokens.Values do
   """
   @spec evaluate(String.t()) :: results()
   def evaluate(css) do
-    rules = parse(css)
-    layers = layer_order(css)
+    %{rules: rules, layers: layers} = parse(css)
     unevaluated = unevaluated(rules)
 
     Map.new(@contexts, fn {name, {system, choice}} ->
@@ -142,7 +151,7 @@ defmodule Armature.Tokens.Values do
 
   @doc "Extracts token declarations from stylesheet rules in source order, including nested rules."
   @spec rules(String.t()) :: [{String.t(), [{String.t(), String.t()}]}]
-  def rules(css), do: Enum.map(parse(css), &{&1.selector, &1.declarations})
+  def rules(css), do: Enum.map(parse(css).rules, &{&1.selector, &1.declarations})
 
   defp default_path, do: Application.app_dir(:armature, "priv/static/armature.css")
 
@@ -150,57 +159,97 @@ defmodule Armature.Tokens.Values do
     css
     |> String.replace(~r{/\*.*?\*/}s, "")
     |> String.split(~r/([{}])/, include_captures: true, trim: true)
-    |> walk("", [], [], 0)
+    |> walk("", [], [], [], 0)
   end
 
   # Walks the brace tokens with a stack of open blocks, innermost first. Each
   # `{` opens a block named by the text before it; each `}` closes the
   # innermost one. Text directly inside a style rule, before or after a nested
-  # block, is that rule's body.
-  defp walk([], _text, [], rules, _opened) do
-    rules |> Enum.sort_by(& &1.order) |> Enum.map(&Map.delete(&1, :order))
+  # block, is that rule's body. Layer names are collected in source order, from
+  # `@layer a, b;` statements and from the `@layer` blocks themselves.
+  defp walk([], text, [], rules, layers, _opened) do
+    %{
+      rules: rules |> Enum.sort_by(& &1.order) |> Enum.map(&Map.delete(&1, :order)),
+      layers: text |> add_layer_statements(layers) |> Enum.reverse() |> Enum.uniq()
+    }
   end
 
-  defp walk([], _text, [_ | _], _rules, _opened),
+  defp walk([], _text, [_ | _], _rules, _layers, _opened),
     do: raise(ArgumentError, "Unbalanced braces: the stylesheet ends inside an open block")
 
-  defp walk(["}" | _], _text, [], _rules, _opened),
+  defp walk(["}" | _], _text, [], _rules, _layers, _opened),
     do: raise(ArgumentError, "Unbalanced braces: a closing brace has no open block")
 
-  defp walk(["}" | rest], text, [block | stack], rules, opened) do
-    walk(rest, "", stack, close(add_body(block, text), rules), opened)
+  defp walk(["}" | rest], text, [block | stack], rules, layers, opened) do
+    layers = add_layer_statements(text, layers)
+    walk(rest, "", stack, close(add_body(block, text), rules), layers, opened)
   end
 
-  defp walk(["{" | rest], text, stack, rules, opened) do
+  defp walk(["{" | rest], text, stack, rules, layers, opened) do
     {body, prelude} = split_prelude(text)
     stack = add_body(stack, body)
-    block = %{prelude: prelude, context: Enum.map(stack, & &1.prelude), body: [], order: opened}
-    walk(rest, "", [block | stack], rules, opened + 1)
+    scope = classify_prelude(prelude)
+    block = %{scope: scope, context: Enum.map(stack, & &1.scope), body: [], order: opened}
+    layers = body |> add_layer_statements(layers) |> add_layer_block(scope)
+    walk(rest, "", [block | stack], rules, layers, opened + 1)
   end
 
-  defp walk([text | rest], _text, stack, rules, opened),
-    do: walk(rest, text, stack, rules, opened)
+  defp walk([text | rest], _text, stack, rules, layers, opened),
+    do: walk(rest, text, stack, rules, layers, opened)
 
   defp split_prelude(text) do
     {body, [prelude]} = text |> String.split(";") |> Enum.split(-1)
     {Enum.join(body, ";"), String.trim(prelude)}
   end
 
+  @spec classify_prelude(String.t()) :: scope()
+  defp classify_prelude("@media" <> condition = prelude) do
+    case media(condition) do
+      :unsupported -> {:unsupported, prelude}
+      scheme -> {:media, scheme}
+    end
+  end
+
+  # A block layer takes exactly one name; an anonymous layer or a name list
+  # cannot be evaluated.
+  defp classify_prelude("@" <> _ = prelude) do
+    case Regex.run(~r/\A@layer\s+([^,]+)\z/, prelude, capture: :all_but_first) do
+      [name] -> {:layer, String.trim(name)}
+      nil -> {:unsupported, prelude}
+    end
+  end
+
+  defp classify_prelude(selector), do: {:style, selector}
+
+  # Layer names are prepended; `walk/6` reverses them once at the end. Only
+  # statements terminated by `;` declare layers.
+  defp add_layer_statements(text, layers) do
+    statements = text |> String.split(";") |> Enum.drop(-1)
+
+    names =
+      for statement <- statements,
+          [_, list] <- Regex.scan(~r/@layer\s+(.+)/s, statement),
+          name <- String.split(list, ",", trim: true),
+          do: String.trim(name)
+
+    Enum.reverse(names, layers)
+  end
+
+  defp add_layer_block(layers, {:layer, name}), do: [name | layers]
+  defp add_layer_block(layers, _scope), do: layers
+
   defp add_body([], _text), do: []
   defp add_body([block | stack], text), do: [add_body(block, text) | stack]
   defp add_body(block, ""), do: block
   defp add_body(block, text), do: %{block | body: [text | block.body]}
 
-  # At-rules group other rules and declare nothing themselves. An empty rule
-  # body, such as `:root {}`, declares nothing.
-  defp close(%{prelude: "@" <> _}, rules), do: rules
-  defp close(%{body: []}, rules), do: rules
-
-  defp close(block, rules) do
+  # Only style rules declare properties; at-rules group other rules. An empty
+  # rule body, such as `:root {}`, declares nothing.
+  defp close(%{scope: {:style, selector}, body: [_ | _]} = block, rules) do
     body = block.body |> Enum.reverse() |> Enum.join(";")
 
     rule = %{
-      selector: block.prelude,
+      selector: selector,
       declarations: declarations(body),
       context: block.context,
       order: block.order
@@ -209,18 +258,11 @@ defmodule Armature.Tokens.Values do
     [rule | rules]
   end
 
+  defp close(_block, rules), do: rules
+
   defp declarations(body) do
     Regex.scan(~r/(--[\w-]+)\s*:\s*([^;{}]+)(?:;|$)/, body)
     |> Enum.map(fn [_, name, value] -> {name, String.trim(value)} end)
-  end
-
-  defp layer_order(css) do
-    css
-    |> String.replace(~r{/\*.*?\*/}s, "")
-    |> then(&Regex.scan(~r/@layer\s+([^;{}]+)[;{]/, &1))
-    |> Enum.flat_map(fn [_, names] -> String.split(names, ",", trim: true) end)
-    |> Enum.map(&String.trim/1)
-    |> Enum.uniq()
   end
 
   defp cascade(rules, layers, system, choice, target, inherited) do
@@ -252,30 +294,21 @@ defmodule Armature.Tokens.Values do
   end
 
   defp layer_rank(context, layers, important?) do
-    layer = Enum.find(context, &String.starts_with?(&1, "@layer "))
-
     index =
-      if layer,
-        do: Enum.find_index(layers, &(&1 == String.replace_prefix(layer, "@layer ", ""))),
-        else: length(layers)
+      case Enum.find(context, &match?({:layer, _}, &1)) do
+        {:layer, name} -> Enum.find_index(layers, &(&1 == name))
+        nil -> length(layers)
+      end
 
     if important?, do: -index, else: index
   end
 
   defp active?(context, system) do
     Enum.all?(context, fn
-      "@layer " <> _ ->
-        true
-
-      "@media" <> condition ->
-        case media(condition) do
-          :always -> true
-          scheme when scheme in [:dark, :light] -> scheme == system
-          _ -> false
-        end
-
-      _ ->
-        false
+      {:layer, _name} -> true
+      {:media, :always} -> true
+      {:media, scheme} -> scheme == system
+      _unsupported_or_style -> false
     end)
   end
 
@@ -367,36 +400,32 @@ defmodule Armature.Tokens.Values do
     |> follow_references(rules)
   end
 
-  defp excluded?(rule) do
-    Enum.any?(rule.context, &match?({:media, :excluded}, classify_context(&1)))
-  end
+  defp excluded?(rule), do: {:media, :excluded} in rule.context
 
   defp unsupported(rule) do
     case unsupported_context(rule.context) do
       nil ->
         if Enum.all?(selector_parts(rule.selector), &recognised?/1), do: nil, else: rule.selector
 
-      "@" <> _ = at_rule ->
+      {:layer, name} ->
+        "@layer #{name}"
+
+      {:unsupported, at_rule} ->
         at_rule
 
-      parent ->
+      {:style, parent} ->
         "#{rule.selector} nested in #{parent}"
     end
   end
 
-  @evaluated_media [{:media, :dark}, {:media, :light}, {:media, :always}]
-
   # At most one named cascade layer, plus media queries the evaluator reads.
+  # Returns the innermost scope that breaks either rule.
   defp unsupported_context(context) do
-    case Enum.split_with(context, &match?(:layer, classify_context(&1))) do
+    case Enum.split_with(context, &match?({:layer, _}, &1)) do
       {[_, _ | _] = layers, _others} -> hd(layers)
-      {_layers, others} -> Enum.find(others, &(classify_context(&1) not in @evaluated_media))
+      {_layers, others} -> Enum.find(others, &(not match?({:media, _}, &1)))
     end
   end
-
-  defp classify_context("@layer " <> name) when name != "", do: :layer
-  defp classify_context("@media" <> condition), do: {:media, media(condition)}
-  defp classify_context(_entry), do: :unsupported
 
   defp recognised?(selector) do
     for system <- [:light, :dark],

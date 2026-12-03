@@ -175,6 +175,29 @@ defmodule Armature.Tokens.ValuesTest do
     assert evaluate(@layer_order).light.values["--armature-space-4"] == "3rem"
   end
 
+  @early_then_late """
+  @layer early { :root { --armature-space-4: 2rem; } }
+  @layer late { :root { --armature-space-4: 3rem; } }
+  """
+
+  test "a layer statement at the end of the stylesheet keeps first-occurrence order" do
+    css = @early_then_late <> "@layer late, early;"
+
+    assert evaluate(css).light.values["--armature-space-4"] == "3rem"
+  end
+
+  test "a layer statement inside a media block sets the layer order" do
+    css = "@media screen { @layer late, early; }\n" <> @early_then_late
+
+    assert evaluate(css).light.values["--armature-space-4"] == "2rem"
+  end
+
+  test "a commented-out layer statement does not set the layer order" do
+    css = "/* @layer late, early; */\n" <> @early_then_late
+
+    assert evaluate(css).light.values["--armature-space-4"] == "3rem"
+  end
+
   test "a root theme selector fails ink pairs as not evaluated" do
     failures = ink_failures(~s(:root[data-armature-theme="dark"] { --armature-ink: #ffffff; }))
 
@@ -409,6 +432,32 @@ defmodule Armature.Tokens.ValuesTest do
 
       assert evaluate(single).dark.values["--armature-ink"] == "#151515"
       assert evaluate(single).dark.values == evaluate(double).dark.values
+    end
+
+    for {name, space} <- [{"two spaces", "  "}, {"a tab", "\t"}, {"a newline", "\n"}] do
+      test "@layer followed by #{name} ranks a declaration below unlayered ones" do
+        css = """
+        @layer#{unquote(space)}zz { :root { --armature-space-4: 9rem; } }
+        :root { --armature-space-4: 1rem; }
+        """
+
+        assert evaluate(css).light.values["--armature-space-4"] == "1rem"
+      end
+
+      test "@layer followed by #{name} ranks an important declaration above unlayered ones" do
+        css = """
+        @layer#{unquote(space)}zz { :root { --armature-space-4: 9rem !important; } }
+        :root { --armature-space-4: 1rem !important; }
+        """
+
+        assert evaluate(css).light.values["--armature-space-4"] == "9rem"
+      end
+    end
+
+    test "a block @layer with a name list fails ink pairs as not evaluated" do
+      css = "@layer a, b { :root { --armature-ink: #fffefb !important; } }"
+
+      assert_ink_fails_everywhere(ink_failures(css), "@layer a, b")
     end
 
     test "a forced-colours override stays excluded from the check" do
