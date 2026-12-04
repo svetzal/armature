@@ -82,7 +82,7 @@ defmodule Armature.Catalogue.TokenPage do
         <Organisms.data_table
           id="catalogue-token-selection"
           rows={@rows}
-          caption="Selected row · marked by a cue and an accessible pressed state"
+          caption="Selected row · marked by a cue and an accessible selected state"
           select_event="catalogue:token-demo"
           selected_id="selected"
           inspector_id="catalogue-token-inspector"

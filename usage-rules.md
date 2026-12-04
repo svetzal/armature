@@ -63,6 +63,11 @@ and register what you add. Full guides: `deps/armature/README.md` and
   mark one column `row_label`. That column's content becomes the row's only
   button. A selectable row contains exactly one action. For rows that need more
   actions, use a non-selectable table with links, or a details pattern.
+- A table that sorts or selects is a grid. Register the `ArmatureGrid` hook
+  from `deps/armature/priv/static/armature-grid.js` beside `ArmatureToolbar`
+  and `ArmatureList` so the grid is one tab stop where the arrow keys move
+  cell by cell and Up and Down select. Keep one control per cell in a
+  sorting table. Do not add your own keyboard handling to the table.
 - For records that need no columns, sorting or paging, use `list_inspector`:
   `items`, a `list_label`, an `item` slot for each row's name and an optional
   `secondary` slot for its second line. Each row is a listbox option; do not

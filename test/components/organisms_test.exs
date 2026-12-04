@@ -96,11 +96,29 @@ defmodule Armature.Components.OrganismsTest do
       assert text(doc, "table caption") == "Example records"
     end
 
-    test "exposes a keyboard-reachable scroll region named after the caption", %{doc: doc} do
-      assert present?(
-               doc,
-               "#records-scroll[tabindex='0'][role=region][aria-label='Example records']"
-             )
+    test "names its scroll region after the caption", %{doc: doc} do
+      assert present?(doc, "#records-scroll[role=region][aria-label='Example records']")
+    end
+
+    test "leaves the tab stop to the grid rather than its scroll region", %{doc: doc} do
+      refute present?(doc, "#records-scroll[tabindex]")
+    end
+
+    test "is a grid named by its caption", %{doc: doc} do
+      assert present?(doc, "table#records[role=grid][aria-labelledby=records-caption]")
+      assert text(doc, "caption#records-caption") == "Example records"
+    end
+
+    test "takes its keyboard model from the grid hook", %{doc: doc} do
+      assert present?(doc, "table#records[phx-hook=ArmatureGrid]")
+    end
+
+    test "makes plain cells focusable for the grid hook", %{doc: doc} do
+      assert attribute(doc, "#records-R-1 td.armature-numeric", "tabindex") == "-1"
+    end
+
+    test "leaves cells holding only a button to the button", %{doc: doc} do
+      refute present?(doc, "#records-R-1 td:first-child[tabindex], thead th[tabindex]")
     end
 
     test "renders one column header per column with scope col", %{doc: doc} do
@@ -113,16 +131,24 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "td.armature-numeric")
     end
 
-    test "presses the selected row label", %{doc: doc} do
-      assert present?(doc, "button[phx-click=choose][phx-value-id=R-1][aria-pressed=true]")
+    test "marks the selected row selected", %{doc: doc} do
+      assert present?(doc, "tr#records-R-1[aria-selected=true]")
+    end
+
+    test "sends the select event from the row label", %{doc: doc} do
+      assert present?(doc, "#records-R-1 button[phx-click=choose][phx-value-id=R-1]")
+    end
+
+    test "leaves selection state to the row rather than its label", %{doc: doc} do
+      refute present?(doc, "tbody button[aria-pressed]")
     end
 
     test "points the row label at the inspector", %{doc: doc} do
       assert present?(doc, "button[phx-value-id=R-1][aria-controls=details]")
     end
 
-    test "leaves unselected rows unpressed", %{doc: doc} do
-      assert present?(doc, "button[phx-value-id=R-2][aria-pressed=false]")
+    test "marks other rows unselected", %{doc: doc} do
+      assert present?(doc, "tr#records-R-2[aria-selected=false]")
     end
 
     test "names the row button by its visible text", %{doc: doc} do
@@ -256,6 +282,65 @@ defmodule Armature.Components.OrganismsTest do
         select_event: "select"
       })
     end
+  end
+
+  describe "a table people only read" do
+    setup do
+      %{doc: plain_table_document([%{id: "R-1", name: "Example"}])}
+    end
+
+    test "stays a plain table", %{doc: doc} do
+      refute present?(doc, "table[role], table[phx-hook]")
+    end
+
+    test "makes no cell focusable", %{doc: doc} do
+      refute present?(doc, "th[tabindex], td[tabindex]")
+    end
+
+    test "keeps its scroll region a tab stop for keyboard scrolling", %{doc: doc} do
+      assert present?(doc, "#plain-scroll[tabindex='0'][role=region]")
+    end
+
+    test "marks no row selected", %{doc: doc} do
+      refute present?(doc, "tr[aria-selected]")
+    end
+  end
+
+  test "a table people only sort is a grid without row selection" do
+    doc =
+      document(fn assigns ->
+        ~H"""
+        <Organisms.data_table
+          id="ordered"
+          rows={[%{id: "R-1", name: "Example"}]}
+          caption="Records"
+          sort_event="order"
+        >
+          <:col :let={row} label="Name" sort_key="name">{row.name}</:col>
+        </Organisms.data_table>
+        """
+      end)
+
+    assert present?(doc, "table#ordered[role=grid][phx-hook=ArmatureGrid]")
+    refute present?(doc, "tr[aria-selected]")
+  end
+
+  test "a sort event without sortable columns leaves a plain table" do
+    doc =
+      document(fn assigns ->
+        ~H"""
+        <Organisms.data_table
+          id="unordered"
+          rows={[%{id: "R-1", name: "Example"}]}
+          caption="Records"
+          sort_event="order"
+        >
+          <:col :let={row} label="Name">{row.name}</:col>
+        </Organisms.data_table>
+        """
+      end)
+
+    refute present?(doc, "table[role]")
   end
 
   test "tables without a sort event render no sort buttons" do

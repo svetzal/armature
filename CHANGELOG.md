@@ -41,6 +41,21 @@ Until 1.0.0, a minor version can change the public surface.
   own.
 - `page_heading` takes an optional `description`: a muted sentence below
   the title, matching armature-egui's `PageHeading::description`.
+- A `data_table` that sorts or selects is now a keyboard grid, following the
+  WAI-ARIA data grid pattern, and `table_inspector` inherits it. The table
+  has the `grid` role, named by its caption, and the new `ArmatureGrid` hook
+  (`priv/static/armature-grid.js`) makes it one Tab stop: Tab enters on the
+  cell focused last, else the selected row, else the first data cell. The
+  arrow keys move cell by cell through the header row and the body without
+  wrapping; Home and End go along the row; Ctrl+Home and Ctrl+End go to the
+  first heading and the last cell. A cell holding only a sort or row-label
+  button focuses the button. In a selectable grid, Up, Down, Ctrl+Home and
+  Ctrl+End select the row they land on, Left, Right, Home, End and the header
+  row leave the selection alone, and Enter and Space select. Focus stays on
+  its cell across a re-render and scrolls into view. Register the hook beside
+  `ArmatureToolbar` and `ArmatureList`; without it the buttons stay Tab
+  stops. A table that neither sorts nor selects is unchanged. armature-egui
+  should build to the same keys.
 - `data_table` takes an optional `empty` slot, rendered in its scroll region
   in place of `empty_label` when there are no rows.
 - A `label` atom: a native label bound to its control by `for`, with
@@ -51,6 +66,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- A selectable `data_table` row now carries the selection as
+  `aria-selected` on the row; the row-label button no longer has
+  `aria-pressed`. Tests that looked for `button[aria-pressed=true]` in a
+  table should look for `tr[aria-selected=true]`. A sorting or selecting
+  table's scroll region is no longer a Tab stop, because the grid is.
 - The layout rules `table_inspector` used now target a shared
   `armature-inspector-workflow` class, which both inspector templates carry.
   `table_inspector` keeps its `armature-table-inspector` class, so a

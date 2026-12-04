@@ -76,7 +76,7 @@ for (const theme of ['light', 'dark']) {
     const template = page.locator('#example-records');
     const selection = template.locator('tbody .armature-button').first();
     await selection.click();
-    await expect(selection).toHaveAttribute('aria-pressed', 'true');
+    await expect(template.locator('tbody tr').first()).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#example-records-selection')).not.toHaveText('No record selected.');
     const tableArea = template.locator('.armature-split > div').first();
     const inspector = page.locator('#example-records-inspector');
