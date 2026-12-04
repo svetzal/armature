@@ -295,6 +295,14 @@ defmodule Armature.UI.Registry do
         uses: [:icon_button]
       },
       %Node{
+        id: :sheet,
+        level: :organism,
+        module: Organisms,
+        function: :sheet,
+        purpose: "A dialog at the inline-end edge for the details of one thing.",
+        uses: [:icon_button]
+      },
+      %Node{
         id: :toast_group,
         level: :organism,
         module: Organisms,

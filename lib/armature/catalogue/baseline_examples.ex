@@ -8,6 +8,7 @@ defmodule Armature.Catalogue.BaselineExamples do
   alias Armature.Components.Organisms
   alias Armature.Components.Templates
   alias Armature.Catalogue.Records
+  alias Phoenix.LiveView.JS
 
   @themes Armature.Components.themes()
 
@@ -57,7 +58,9 @@ defmodule Armature.Catalogue.BaselineExamples do
       toasts_shown: 0,
       dialog: nil,
       record_name: "Example record",
-      rename_form: to_form(%{"name" => "Example record"}, as: :rename)
+      rename_form: to_form(%{"name" => "Example record"}, as: :rename),
+      sheet_tree: nil,
+      filters_open: false
     })
   end
 
@@ -174,6 +177,14 @@ defmodule Armature.Catalogue.BaselineExamples do
     end
   end
 
+  def handle_event("example:sheet-open", %{"tree" => tree}, state),
+    do: if(tree in ~w(Alder Birch Cedar), do: %{state | sheet_tree: tree}, else: state)
+
+  def handle_event("example:sheet-close", _params, state), do: %{state | sheet_tree: nil}
+
+  def handle_event("example:filters", %{"open" => open}, state),
+    do: %{state | filters_open: open == "true"}
+
   def handle_event(_event, _params, state), do: state
 
   defp toast_message("info"), do: "The example record is open in another tab."
@@ -259,6 +270,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:dialog),
     do:
       "Rename starts on its field, Details on its first link, and About, with no other control, on Close."
+
+  defp description(:sheet),
+    do:
+      "Each tree opens a non-modal sheet beside the list, which stays usable; Filters opens a modal sheet."
 
   defp description(:toast_group),
     do:
@@ -890,6 +905,43 @@ defmodule Armature.Catalogue.BaselineExamples do
           </Organisms.action_menu>
         </Layouts.cluster>
         <p role="status">{@state.menu_status}</p>
+      <% :sheet -> %>
+        <ul id="example-sheet-trees">
+          <li :for={tree <- ~w(Alder Birch Cedar)}>
+            <Atoms.button
+              id={"example-sheet-#{String.downcase(tree)}"}
+              variant="secondary"
+              phx-click="example:sheet-open"
+              phx-value-tree={tree}
+            >
+              {tree}
+            </Atoms.button>
+          </li>
+        </ul>
+        <Atoms.button id="example-sheet-filters" phx-click="example:filters" phx-value-open="true">
+          Filters
+        </Atoms.button>
+        <Organisms.sheet
+          id="example-tree-sheet"
+          modal={false}
+          open={@state.sheet_tree != nil}
+          title={@state.sheet_tree || "Tree"}
+          on_close="example:sheet-close"
+        >
+          <p>{@state.sheet_tree} is one of three example trees.</p>
+          <p><Atoms.link href="#catalogue-usage">Read about {@state.sheet_tree}</Atoms.link></p>
+        </Organisms.sheet>
+        <Organisms.sheet
+          id="example-filters"
+          open={@state.filters_open}
+          title="Filters"
+          on_close={JS.push("example:filters", value: %{open: "false"})}
+        >
+          <Molecules.field id="example-filters-evergreen" type="checkbox" label="Evergreen only" />
+          <:actions>
+            <Atoms.button phx-click="example:filters" phx-value-open="false">Apply</Atoms.button>
+          </:actions>
+        </Organisms.sheet>
       <% :toast_group -> %>
         <Layouts.cluster>
           <Atoms.button

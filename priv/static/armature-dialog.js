@@ -1,8 +1,9 @@
 /*
  * Armature dialog hook: shows Armature's dialogs and keeps focus where the
  * ARIA dialog patterns expect it. It serves
- * Armature.Components.Molecules.confirm_dialog/1 and
- * Armature.Components.Organisms.dialog/1.
+ * Armature.Components.Molecules.confirm_dialog/1,
+ * Armature.Components.Organisms.dialog/1 and
+ * Armature.Components.Organisms.sheet/1.
  *
  * Register it in your LiveSocket under the name the markup uses:
  *
@@ -26,11 +27,16 @@
  *   the element that had it when the dialog opened, or, if that element is
  *   gone, to the element named by data-armature-return-focus.
  *
+ * A non-modal sheet (data-armature-modal="false") opens with show(): focus
+ * stays where it is, the page stays usable, Tab does not wrap, Escape works
+ * while focus is in the sheet, and closing returns focus only if it was in
+ * the sheet.
+ *
  * It has no dependencies, no inline script and no eval.
  */
 
 var FOCUSABLE =
-  "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), " +
+  "button:not([disabled]), [href], input:not([disabled]):not([type=hidden]), select:not([disabled]), " +
   "textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 function wanted(hook) {
@@ -55,14 +61,20 @@ function initialTarget(hook) {
   return first || dismissControl(hook);
 }
 
-// Closing a modal dialog returns focus natively to the element that had it
-// when the dialog opened. When that element is gone, focus goes to the
-// fallback instead of the page body.
-function returnFocus(hook) {
+function modal(hook) {
+  return hook.el.dataset.armatureModal !== "false";
+}
+
+// Closing a dialog that holds focus returns it natively to the element that
+// had it when the dialog opened. When that element is gone, focus goes to the
+// fallback instead of the page body. A non-modal sheet that does not hold
+// focus leaves it where it is.
+function returnFocus(hook, focusWasInside) {
   var opener = hook.opener;
   var fallback = document.getElementById(hook.el.dataset.armatureReturnFocus || "");
   hook.opener = null;
 
+  if (!modal(hook) && !focusWasInside) return;
   if (!(opener && opener.isConnected) && fallback) fallback.focus();
 }
 
@@ -71,11 +83,19 @@ function sync(hook) {
 
   if (wanted(hook) && !dialog.open) {
     hook.opener = document.activeElement;
-    dialog.showModal();
-    initialTarget(hook).focus();
+    if (modal(hook)) {
+      dialog.showModal();
+      initialTarget(hook).focus();
+    } else {
+      // show() moves focus into the dialog; a non-modal sheet leaves it where
+      // the person is working.
+      dialog.show();
+      if (hook.opener && hook.opener !== document.body) hook.opener.focus();
+    }
   } else if (!wanted(hook) && dialog.open) {
+    var focusWasInside = dialog.contains(document.activeElement);
     dialog.close();
-    returnFocus(hook);
+    returnFocus(hook, focusWasInside);
   }
 }
 
@@ -89,7 +109,7 @@ function onKeydown(hook, event) {
     return;
   }
 
-  if (event.key !== "Tab") return;
+  if (event.key !== "Tab" || !modal(hook)) return;
 
   var all = controls(hook);
   var first = all[0];

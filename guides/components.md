@@ -29,6 +29,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
 | `action_menu` | Menu button | Enter, Space or Down on the trigger opens the menu on the first item; Up opens it on the last. Down and Up move and wrap; Home and End go to the first and last item; a character moves to the next item that starts with it. Enter and Space activate and close. Escape closes and returns focus to the trigger; Tab closes and moves on. A disabled item is reached and does nothing. |
 | `dialog` | Dialog (modal) | Opening focuses `initial_focus`, else the first control after the title bar, else Close. Tab and Shift+Tab wrap. Escape closes. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
+| `sheet` | Dialog (modal), or non-modal | Modal: as `dialog`. Non-modal: opening leaves focus where it is; Tab moves through the sheet in page order without wrapping; Escape closes it while focus is in it, and focus returns to the opener. |
 | `confirm_dialog` | Alert dialog | Opening focuses Cancel. Tab and Shift+Tab move between the buttons and wrap. Escape cancels. Enter and Space activate. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
 | `toast_group` | None (see the UX contract) | A toast never takes focus. Each dismiss button is a Tab stop; Enter and Space dismiss, and focus returns to where it was before it entered the stack. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
@@ -91,6 +92,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `data_table` | `button`, `icon` | A sortable native table with named record selection. |
 | `action_menu` | `button`, `icon`, `icon_button`, `menu_item` | A button that opens a short menu of actions. |
 | `dialog` | `icon_button` | A modal dialog for a short task. |
+| `sheet` | `icon_button` | A dialog at the inline-end edge for the details of one thing. |
 | `toast_group` | `notice`, `icon_button` | Phoenix flash messages as announced, dismissible toasts. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -428,8 +430,9 @@ security policy allows. It has no dependencies, no inline script and no
 
 `dialog` is an **organism**: a modal dialog for a short task, such as a
 small form, under the ARIA modal dialog pattern. Use it when the task must
-finish or be abandoned before the person goes on. To confirm one action,
-use `confirm_dialog`.
+finish or be abandoned before the person goes on. For the details of one
+thing beside the work, use `sheet`; to confirm one action, use
+`confirm_dialog`.
 
 `title` names the dialog in its title bar, beside a Close `icon_button`
 named by `close_label` ("Close") that sends `on_close`. The content follows,
@@ -449,6 +452,28 @@ start, as when a help link comes before the field.
     <.button type="submit" form="rename-form">Save</.button>
   </:actions>
 </.dialog>
+```
+
+### Sheets
+
+`sheet` is an **organism**: a dialog at the inline-end edge, the full height
+of the viewport, for the details of one thing. It takes the attributes and
+slots of `dialog` and its title bar stays at the top while the content
+scrolls. A modal sheet, the default, behaves exactly as `dialog`.
+
+Set `modal={false}` when the sheet follows a selection in the page and the
+page must stay usable, as in a photo library where a person selects one
+photo after another. The page is not dimmed or inert. Opening does not move
+focus, so the person keeps their place; the sheet's controls follow in the
+page's Tab order where you render it, so render it after the list it
+describes. Escape closes it while focus is in it. Closing returns focus to
+where it was when the sheet opened only if focus was in the sheet.
+
+```heex
+<.sheet id="photo" modal={false} open={@photo != nil} title={@photo && @photo.name}
+  on_close="close_photo">
+  <img src={@photo && @photo.url} alt={@photo && @photo.alt} />
+</.sheet>
 ```
 
 ### Confirmation
@@ -493,13 +518,14 @@ that should take focus in `return_focus`, such as the list's heading with
 
 ### The dialog hook
 
-`dialog` and `confirm_dialog` are native `<dialog>` elements that
+`dialog`, `sheet` and `confirm_dialog` are native `<dialog>` elements that
 the `ArmatureDialog` hook shows when the server renders them open. A modal
 one opens with `showModal()`, so it sits in the top layer over a dimmed
 backdrop and the rest of the page is inert. Focus goes to the element named
 by `initial_focus`, else to the first focusable element after the title bar,
 else to Close (Cancel in a confirmation dialog). Tab and Shift+Tab wrap
-between the first and last control. Escape clicks the dismiss control
+between the first and last control. A non-modal sheet opens with `show()`
+instead and leaves focus where it is. Escape clicks the dismiss control
 (Close or Cancel), so the server receives `on_close` or `on_cancel` as if
 from a click, and the dialog closes when the server renders it closed. Focus
 then returns to the element that had it when the dialog opened, or to

@@ -460,12 +460,46 @@ defmodule Armature.Components.Organisms do
 
   def dialog(assigns) do
     ~H"""
+    <.dialog_frame {assigns} sheet={false} modal={true} />
+    """
+  end
+
+  @doc """
+  A dialog anchored to the inline-end edge, for the details of one thing.
+
+  It takes the attributes and slots of `dialog/1` and the same hook. Modal
+  by default, it behaves as `dialog/1`. With `modal={false}` the page beside
+  it stays usable, for a sheet that follows a selection in the page: opening
+  does not move focus, Tab moves through the sheet in the page's order,
+  Escape closes it while focus is in it, and closing returns focus to where
+  it was when the sheet opened only if focus was in the sheet.
+  """
+  attr(:id, :string, required: true)
+  attr(:open, :boolean, default: false)
+  attr(:modal, :boolean, default: true)
+  attr(:title, :string, required: true)
+  attr(:on_close, :any, required: true)
+  attr(:close_label, :string, default: "Close")
+  attr(:initial_focus, :string, default: nil)
+  attr(:return_focus, :string, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+  slot(:actions)
+
+  def sheet(assigns) do
+    ~H"""
+    <.dialog_frame {assigns} sheet={true} />
+    """
+  end
+
+  defp dialog_frame(assigns) do
+    ~H"""
     <dialog
       id={@id}
-      class={["armature-dialog"]}
+      class={["armature-dialog", @sheet && "armature-sheet"]}
       aria-labelledby={"#{@id}-title"}
       data-armature-open={to_string(@open)}
-      data-armature-modal="true"
+      data-armature-modal={to_string(@modal)}
       data-armature-initial-focus={@initial_focus}
       data-armature-return-focus={@return_focus}
       phx-hook="ArmatureDialog"
