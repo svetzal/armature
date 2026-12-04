@@ -58,6 +58,13 @@ and register what you add. Full guides: `deps/armature/README.md` and
   `deps/armature/priv/static/armature-menu.js` beside the others. Do not use
   it for navigation or to choose a value, and do not build your own popup
   menu.
+- Before an action that destroys data or cannot be undone, ask with
+  `confirm_dialog`: a `title` that asks the question, an explanation, a
+  `confirm_label` that names the action and `tone="error"` when it destroys.
+  Keep `open` in the LiveView, and set `return_focus` when confirming removes
+  the opener. Register the `ArmatureDialog` hook from
+  `deps/armature/priv/static/armature-dialog.js`; the dialog needs it to open.
+  Do not hand-build a modal.
 - Do not put Tailwind or other utility classes on Armature components or copy
   their markup. Extend instead (see below).
 

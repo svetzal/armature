@@ -472,6 +472,11 @@
   }
 
   .armature-button-primary:hover { background: color-mix(in srgb, var(--armature-accent), var(--armature-ink) var(--armature-hover-mix)); }
+  /* A destructive action: an error fill on a primary button, error text on
+     a secondary one. */
+  .armature-button-primary.armature-button-error { background: var(--armature-error-emphasis); }
+  .armature-button-primary.armature-button-error:hover { background: color-mix(in srgb, var(--armature-error-emphasis), var(--armature-ink) var(--armature-hover-mix)); }
+  .armature-button-secondary.armature-button-error { color: var(--armature-error-emphasis); }
   .armature-button:active { transform: translateY(var(--armature-press-offset)); }
 
   /* An icon button is square: one compact control tall on a fine pointer,
@@ -621,6 +626,34 @@
   .armature-menu-item[aria-disabled="true"]:hover { background: none; }
   @media (pointer: coarse) {
     .armature-menu-item { min-height: var(--armature-target-enhanced); }
+  }
+  /* A confirmation dialog: a modal panel over a dimmed page. */
+  .armature-dialog {
+    box-sizing: border-box;
+    inline-size: calc(var(--armature-search-width) * 2);
+    max-inline-size: calc(100% - var(--armature-space-shell));
+    padding: var(--armature-space-panel);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+    color: var(--armature-ink);
+    background: var(--armature-paper);
+    box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
+    font-family: var(--armature-font-sans);
+    line-height: var(--armature-line-height);
+  }
+  .armature-dialog::backdrop { background: var(--armature-shadow); }
+  .armature-dialog-title {
+    margin: var(--armature-space-zero);
+    font-size: var(--armature-text-heading);
+    font-weight: var(--armature-weight-emphasis);
+  }
+  .armature-dialog-description { margin-block: var(--armature-space-2) var(--armature-space-panel); }
+  .armature-dialog-description > * { margin-block: var(--armature-space-zero); }
+  .armature-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--armature-space-control);
   }
   .armature-link {
     display: inline-flex;

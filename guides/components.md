@@ -13,7 +13,8 @@ Every interactive component has the full keyboard model of its
 Playwright suite presses each key below in a real browser. A composite
 widget is one Tab stop with arrow-key movement inside; its hook gives it that
 (see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook),
-[the grid hook](#the-grid-hook) and [the menu hook](#the-menu-hook)). Without its hook each composite still
+[the grid hook](#the-grid-hook) and [the menu hook](#the-menu-hook)); the
+[dialog hook](#the-dialog-hook) makes `confirm_dialog` modal. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -25,6 +26,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
 | `action_menu` | Menu button | Enter, Space or Down on the trigger opens the menu on the first item; Up opens it on the last. Down and Up move and wrap; Home and End go to the first and last item; a character moves to the next item that starts with it. Enter and Space activate and close. Escape closes and returns focus to the trigger; Tab closes and moves on. A disabled item is reached and does nothing. |
+| `confirm_dialog` | Alert dialog | Opening focuses Cancel. Tab and Shift+Tab move between the buttons and wrap. Escape cancels. Enter and Space activate. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
@@ -65,6 +67,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
+| `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
 | `icon_button` | `button`, `icon` | A named square action or toggle showing only an icon. |
@@ -414,6 +417,72 @@ const liveSocket = new LiveSocket("/live", Socket, {
 The hook sets the menu's position through the CSSOM, which a strict content
 security policy allows. It has no dependencies, no inline script and no
 `eval`.
+
+## Confirmation
+
+`confirm_dialog` is a **molecule**: a modal question that asks a person to
+confirm an action before it happens, under the ARIA alert dialog pattern. Use
+it before an action that destroys data or cannot be undone. Do not use it for
+forms, for information, or for an action that can be undone; undo is kinder
+than a question.
+
+`title` asks the question, such as "Remove Birch?", and names the dialog. The
+content explains what will happen and describes the dialog; keep it to text.
+Cancel comes first and takes focus when the dialog opens, because it is the
+least destructive action. `confirm_label` names the action, such as "Remove",
+and `cancel_label` defaults to "Cancel". `on_confirm` and `on_cancel` are the
+buttons' `phx-click`: an event name or a `JS` command. `tone="error"` gives
+Confirm the error fill for a destructive action. The `button` atom takes the
+same `tone`: a primary button takes the error fill, and a secondary one the
+error text.
+
+The caller owns `open`. A typical flow is a row's `action_menu` whose
+"Remove…" item asks the server to confirm: the server records what it is
+confirming and renders the dialog open; `on_cancel` and `on_confirm` clear
+it. After a removal the opener is gone with its row, so name the element
+that should take focus in `return_focus`, such as the list's heading with
+`tabindex="-1"`.
+
+```heex
+<.confirm_dialog
+  id="remove-record"
+  open={@removing != nil}
+  title={"Remove #{@removing && @removing.name}?"}
+  confirm_label="Remove"
+  tone="error"
+  on_confirm="remove"
+  on_cancel="keep"
+  return_focus="records-heading"
+>
+  <p>The record leaves the list and its history is deleted.</p>
+</.confirm_dialog>
+```
+
+### The dialog hook
+
+The dialog is a native `<dialog>`. The `ArmatureDialog` hook shows it with
+`showModal()` when the server renders it open, so it sits in the top layer
+over a dimmed backdrop and the rest of the page is inert. Tab and Shift+Tab
+wrap between the first and last button. Escape closes the dialog and the
+hook clicks Cancel, so the server receives `on_cancel` as if from a click.
+When the server renders it closed, the hook closes it; focus returns to the
+element that had it when the dialog opened, or to `return_focus` when that
+element is gone. The dialog stays open across LiveView patches.
+
+The dialog needs the hook: without it, it never opens. Register it from
+`priv/static/armature-dialog.js` beside the others:
+
+```javascript
+import ArmatureDialog from "../../deps/armature/priv/static/armature-dialog.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+The hook has no dependencies, no inline script and no `eval`, and sets no
+inline styles.
 
 ## Feedback
 

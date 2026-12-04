@@ -4,10 +4,11 @@ import ArmatureToolbar from '/assets/armature-toolbar.js';
 import ArmatureList from '/assets/armature-list.js';
 import ArmatureGrid from '/assets/armature-grid.js';
 import ArmatureMenu from '/assets/armature-menu.js';
+import ArmatureDialog from '/assets/armature-dialog.js';
 
 if (document.querySelector('[data-phx-main]')) {
   const liveSocket = new LiveSocket('/live', Socket, {
-    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu },
+    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog },
     params: { _csrf_token: document.querySelector('meta[name="csrf-token"]').content },
   });
   liveSocket.connect();

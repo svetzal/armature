@@ -164,7 +164,7 @@ uses the contract directly, and its samples follow the catalogue theme control.
 | `--armature-ink` | colour | Primary text on content surfaces. | `--armature-paper` 4.5:1, `--armature-canvas` 4.5:1, `--armature-stripe` 4.5:1, `--armature-hover` 4.5:1, `--armature-selected` 4.5:1, `--armature-image-backdrop` 4.5:1, `--armature-success-bg` 4.5:1, `--armature-warning-bg` 4.5:1, `--armature-error-bg` 4.5:1, `--armature-recessed` 4.5:1 |
 | `--armature-muted` | colour | Secondary text that remains readable on content surfaces. | `--armature-paper` 4.5:1, `--armature-canvas` 4.5:1, `--armature-stripe` 4.5:1, `--armature-hover` 4.5:1, `--armature-selected` 4.5:1, `--armature-image-backdrop` 4.5:1, `--armature-success-bg` 4.5:1, `--armature-warning-bg` 4.5:1, `--armature-error-bg` 4.5:1, `--armature-recessed` 4.5:1 |
 | `--armature-accent` | colour | Emphasised text and links on content surfaces. | `--armature-paper` 4.5:1, `--armature-canvas` 4.5:1, `--armature-stripe` 4.5:1, `--armature-hover` 4.5:1, `--armature-selected` 4.5:1, `--armature-image-backdrop` 4.5:1, `--armature-success-bg` 4.5:1, `--armature-warning-bg` 4.5:1, `--armature-error-bg` 4.5:1, `--armature-recessed` 4.5:1 |
-| `--armature-on-accent` | colour | Text on an accent-filled control. | `--armature-accent` 4.5:1 |
+| `--armature-on-accent` | colour | Text on an accent-filled or error-filled control. | `--armature-accent` 4.5:1, `--armature-error-emphasis` 4.5:1 |
 | `--armature-paper` | colour | Primary content surface. |  |
 | `--armature-canvas` | colour | Page surface behind content. |  |
 | `--armature-line` | colour | Decorative separators that do not convey state. |  |

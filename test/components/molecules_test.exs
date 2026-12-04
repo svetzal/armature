@@ -354,6 +354,75 @@ defmodule Armature.Components.MoleculesTest do
     refute present?(doc, ".armature-page-heading-description")
   end
 
+  describe "confirm_dialog" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.confirm_dialog
+            id="remove"
+            open
+            title="Remove Alder?"
+            confirm_label="Remove"
+            on_confirm="remove"
+            on_cancel="keep"
+            tone="error"
+            return_focus="records-heading"
+          >
+            Alder leaves the list.
+          </Molecules.confirm_dialog>
+          <Molecules.confirm_dialog
+            id="closed"
+            title="Publish?"
+            confirm_label="Publish"
+            on_confirm="publish"
+            on_cancel="keep"
+          >
+            The page goes live.
+          </Molecules.confirm_dialog>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a native dialog with the alertdialog role", %{doc: doc} do
+      assert present?(doc, "dialog#remove[role=alertdialog][phx-hook=ArmatureDialog]")
+    end
+
+    test "is named by its title", %{doc: doc} do
+      assert text(doc, "dialog#remove h2#remove-title") == "Remove Alder?"
+      assert present?(doc, "dialog#remove[aria-labelledby=remove-title]")
+    end
+
+    test "is described by its explanation", %{doc: doc} do
+      assert text(doc, "#remove-description") == "Alder leaves the list."
+      assert present?(doc, "dialog#remove[aria-describedby=remove-description]")
+    end
+
+    test "tells the hook whether it is open, without the native open attribute", %{doc: doc} do
+      assert present?(doc, "dialog#remove[data-armature-open=true]")
+      assert present?(doc, "dialog#closed[data-armature-open=false]")
+      refute present?(doc, "dialog[open]")
+    end
+
+    test "puts Cancel before Confirm, each with its event", %{doc: doc} do
+      assert text(doc, "#remove button:first-of-type") == "Cancel"
+      assert present?(doc, "button#remove-cancel.armature-button-secondary[phx-click=keep]")
+      assert text(doc, "button#remove-confirm[phx-click=remove]") == "Remove"
+    end
+
+    test "gives a destructive Confirm the error tone", %{doc: doc} do
+      assert present?(doc, "button#remove-confirm.armature-button-error")
+      refute present?(doc, "button#closed-confirm.armature-button-error")
+    end
+
+    test "names where focus goes when its opener is gone", %{doc: doc} do
+      assert present?(doc, "dialog#remove[data-armature-return-focus=records-heading]")
+      refute present?(doc, "dialog#closed[data-armature-return-focus]")
+    end
+  end
+
   describe "empty_state" do
     setup do
       doc =
