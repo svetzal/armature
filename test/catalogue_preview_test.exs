@@ -56,7 +56,11 @@ defmodule Armature.Catalogue.PreviewTest do
     defp parse(html), do: LazyHTML.from_document(html)
 
     test "sets the language and an explicit theme on the root element" do
-      document = parse(Preview.document("<p>x</p>", "dark", ":root{}", nil))
+      document =
+        parse(
+          Preview.document("<p>x</p>", "dark", ":root{}", "/ui/armature-fonts/armature-fonts.css")
+        )
+
       html = LazyHTML.query(document, "html")
 
       assert LazyHTML.attribute(html, "lang") == ["en"]
@@ -64,20 +68,27 @@ defmodule Armature.Catalogue.PreviewTest do
     end
 
     test "leaves the theme attribute off when the theme is auto" do
-      document = parse(Preview.document("<p>x</p>", "auto", ":root{}", nil))
+      document =
+        parse(
+          Preview.document("<p>x</p>", "auto", ":root{}", "/ui/armature-fonts/armature-fonts.css")
+        )
 
       assert LazyHTML.attribute(LazyHTML.query(document, "html"), "data-armature-theme") == []
     end
 
     test "embeds the stylesheet and the body margin rule" do
-      document = parse(Preview.document("<p>x</p>", "auto", ":root{}", nil))
+      document =
+        parse(
+          Preview.document("<p>x</p>", "auto", ":root{}", "/ui/armature-fonts/armature-fonts.css")
+        )
+
       style = document |> LazyHTML.query("style") |> LazyHTML.text()
 
       assert style =~ ":root{}"
       assert style =~ "body { margin: var(--armature-space-zero); }"
     end
 
-    test "links the font stylesheet when the host serves one" do
+    test "links the font stylesheet" do
       document =
         parse(Preview.document("<p>x</p>", "auto", ":root{}", "/armature/armature-fonts.css"))
 
@@ -85,14 +96,16 @@ defmodule Armature.Catalogue.PreviewTest do
                ["/armature/armature-fonts.css"]
     end
 
-    test "links no font stylesheet without one" do
-      document = parse(Preview.document("<p>x</p>", "auto", ":root{}", nil))
-
-      assert LazyHTML.query(document, "link") |> Enum.to_list() == []
-    end
-
     test "places the example markup in the body" do
-      document = parse(Preview.document(~s(<p id="example">x</p>), "auto", ":root{}", nil))
+      document =
+        parse(
+          Preview.document(
+            ~s(<p id="example">x</p>),
+            "auto",
+            ":root{}",
+            "/ui/armature-fonts/armature-fonts.css"
+          )
+        )
 
       assert document |> LazyHTML.query("body #example") |> LazyHTML.text() == "x"
     end

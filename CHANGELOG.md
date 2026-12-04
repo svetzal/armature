@@ -10,11 +10,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
-- A `:font_stylesheet` option for `armature_catalogue`: the URL of the
-  host's `armature-fonts.css`. Previews that render in their own document,
-  such as `app_shell` and `record_header`, link it and draw in Barlow
-  instead of the system fallback. The font-weight browser test now covers
-  every catalogue page and preview.
+- The catalogue serves Armature's `armature-fonts.css` and Barlow files under
+  `armature-fonts/` below its path. Previews that render in their own
+  document, such as `app_shell` and `record_header`, link it and draw in
+  Barlow instead of the system fallback, with nothing for the host to
+  configure. The font-weight browser test now covers every catalogue page
+  and preview.
 - A `tabs` organism and a `tab` atom: a named tab list with one panel per
   tab, under the APG tabs pattern with manual activation. The caller owns
   `selected`; a click, Enter or Space sends `event` with the tab's key, and
