@@ -2,6 +2,8 @@
 @layer armature.catalogue {
   .armature-catalogue-explorer { display: grid; grid-template-columns: var(--armature-nav-width) minmax(0, 1fr); gap: var(--armature-space-6); }
   .armature-catalogue-detail { min-width: var(--armature-space-zero); }
+  /* The catalogue's own headings and strong text use a shipped face, not the browser's bold. */
+  #armature-catalogue :is(h2, strong) { font-weight: var(--armature-weight-emphasis); }
   .armature-catalogue-panels { container: armature-panels / inline-size; }
   .armature-catalogue-panel-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--armature-space-4); }
   @container armature-content (width < 760px) {

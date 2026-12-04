@@ -223,6 +223,10 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- `--armature-weight-brand` is 600, not 750. Armature ships only Barlow 400
+  and 600, so the browser drew the side-nav brand in a weight with no face
+  of its own. Every weight Armature uses is now a shipped face; a Playwright
+  test checks each text element in the catalogue.
 - `side_nav` no longer breaks a one-word brand title mid-word in the
   narrow rail, such as "Armatur / e" in the catalogue below 800 pixels. The
   title steps down to three quarters of `--armature-text-brand` there.
