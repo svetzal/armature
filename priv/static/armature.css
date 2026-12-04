@@ -627,6 +627,57 @@
   @media (pointer: coarse) {
     .armature-menu-item { min-height: var(--armature-target-enhanced); }
   }
+  /* Tabs sit in a row above the panel, on a line that spans the row. The
+     selected tab has ink words and a selected-cue bar along its lower edge;
+     the others have muted words. A vertical tab list stands at the panel's
+     inline start, with the bar along the selected tab's inline-end edge. */
+  .armature-tabs { display: flex; flex-direction: column; gap: var(--armature-space-4); }
+  .armature-tablist {
+    display: flex;
+    flex-wrap: wrap;
+    border-block-end: var(--armature-border-width) solid var(--armature-line);
+  }
+  .armature-tab {
+    position: relative;
+    min-height: var(--armature-target-size);
+    padding: var(--armature-space-input) var(--armature-space-3);
+    border: none;
+    background: none;
+    color: var(--armature-muted);
+    font: inherit;
+    font-size: var(--armature-text-control);
+    text-align: start;
+    cursor: pointer;
+  }
+  .armature-tab:hover { background: var(--armature-hover); }
+  .armature-tab[aria-selected="true"] { color: var(--armature-ink); }
+  .armature-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--armature-space-zero);
+    inset-block-end: var(--armature-space-zero);
+    block-size: var(--armature-cue-width);
+    background: var(--armature-selected-cue);
+  }
+  .armature-tabpanel { min-inline-size: var(--armature-space-zero); }
+  .armature-tabs-vertical { flex-direction: row; align-items: flex-start; }
+  .armature-tabs-vertical > .armature-tablist {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    border-block-end: none;
+    border-inline-end: var(--armature-border-width) solid var(--armature-line);
+  }
+  .armature-tabs-vertical > .armature-tablist > .armature-tab[aria-selected="true"]::after {
+    inset-block: var(--armature-space-zero);
+    inset-inline: auto var(--armature-space-zero);
+    inline-size: var(--armature-cue-width);
+    block-size: auto;
+  }
+  .armature-tabs-vertical > .armature-tabpanel { flex: 1; }
+  @media (pointer: coarse) {
+    .armature-tab { min-height: var(--armature-target-enhanced); }
+  }
+
   /* A sheet is a dialog at the inline-end edge, the full height of the
      viewport. Its title bar stays at the top while the content scrolls. */
   .armature-dialog.armature-sheet {

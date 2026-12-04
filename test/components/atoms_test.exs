@@ -279,6 +279,37 @@ defmodule Armature.Components.AtomsTest do
     assert warnings =~ ~s(got: "missing")
   end
 
+  describe "tab" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.tab id="summary" selected controls="summary-panel">Summary</Atoms.tab>
+          <Atoms.tab id="memory" controls="memory-panel" phx-click="choose">Memory</Atoms.tab>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a native button with the tab role that controls its panel", %{doc: doc} do
+      assert present?(doc, "button#summary[type=button][role=tab][aria-controls=summary-panel]")
+      assert text(doc, "#summary") == "Summary"
+    end
+
+    test "the selected tab is selected and the Tab stop", %{doc: doc} do
+      assert present?(doc, "#summary[aria-selected=true][tabindex='0']")
+    end
+
+    test "an unselected tab is reached with the arrow keys only", %{doc: doc} do
+      assert present?(doc, "#memory[aria-selected=false][tabindex='-1']")
+    end
+
+    test "forwards its action", %{doc: doc} do
+      assert present?(doc, "#memory[phx-click=choose]")
+    end
+  end
+
   describe "menu_item" do
     setup do
       doc =

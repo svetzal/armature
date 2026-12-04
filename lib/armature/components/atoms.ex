@@ -231,6 +231,35 @@ defmodule Armature.Components.Atoms do
     """
   end
 
+  @doc """
+  One tab in a tab list: a native button with the `tab` role.
+
+  `selected` sets `aria-selected` and makes the tab the tab list's Tab stop;
+  every other tab takes `tabindex="-1"`. `controls` is the id of the tab's
+  panel. `Armature.Components.Organisms.tabs/1` renders its tabs with this
+  atom.
+  """
+  attr(:selected, :boolean, default: false)
+  attr(:controls, :string, required: true)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def tab(assigns) do
+    ~H"""
+    <button
+      type="button"
+      role="tab"
+      class={["armature-tab"]}
+      aria-selected={to_string(@selected)}
+      aria-controls={@controls}
+      tabindex={if @selected, do: "0", else: "-1"}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    """
+  end
+
   @doc "A compact status badge. Its label must express the meaning independently of its tone."
   attr(:label, :string, required: true)
   attr(:tone, :string, default: "neutral", values: @tones)

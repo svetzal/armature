@@ -13,7 +13,8 @@ Every interactive component has the full keyboard model of its
 Playwright suite presses each key below in a real browser. A composite
 widget is one Tab stop with arrow-key movement inside; its hook gives it that
 (see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook),
-[the grid hook](#the-grid-hook) and [the menu hook](#the-menu-hook)); the
+[the grid hook](#the-grid-hook), [the menu hook](#the-menu-hook) and
+[the tabs hook](#the-tabs-hook)); the
 [dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
 [toasts hook](#the-toasts-hook) times toasts. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
@@ -32,6 +33,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `sheet` | Dialog (modal), or non-modal | Modal: as `dialog`. Non-modal: opening leaves focus where it is; Tab moves through the sheet in page order without wrapping; Escape closes it while focus is in it, and focus returns to the opener. |
 | `confirm_dialog` | Alert dialog | Opening focuses Cancel. Tab and Shift+Tab move between the buttons and wrap. Escape cancels. Enter and Space activate. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
 | `toast_group` | None (see the UX contract) | A toast never takes focus. Each dismiss button is a Tab stop; Enter and Space dismiss, and focus returns to where it was before it entered the stack. |
+| `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
@@ -52,6 +54,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `textarea` | — | A native multiline control. |
 | `label` | — | A native label bound to its control. |
 | `menu_item` | — | One action in a menu. |
+| `tab` | — | One tab in a tab list. |
 | `status` | — | A status expressed in words. |
 
 ## Layouts
@@ -94,6 +97,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `dialog` | `icon_button` | A modal dialog for a short task. |
 | `sheet` | `icon_button` | A dialog at the inline-end edge for the details of one thing. |
 | `toast_group` | `notice`, `icon_button` | Phoenix flash messages as announced, dismissible toasts. |
+| `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
 ## Templates
@@ -428,6 +432,72 @@ const liveSocket = new LiveSocket("/live", Socket, {
 The hook sets the menu's position through the CSSOM, which a strict content
 security policy allows. It has no dependencies, no inline script and no
 `eval`.
+
+## Tabs
+
+`tabs` is an **organism**: a tab list with one panel per tab, under the
+ARIA tabs pattern. Use it to show one of several views of the same thing in
+one place, such as the graph groups of a runtime. Do not use it to link
+pages: section links are navigation, with `aria-current`.
+
+Each `tab` slot is one tab, rendered as a `tab` atom. Its `key` identifies
+it and must be unique and DOM-safe; its `label` is the tab's words. The
+slot's content is the panel, and it renders only while its tab is selected,
+so a panel that needs work on the server costs nothing until a person
+chooses it. The caller owns `selected`, the selected tab's key; a key that
+matches no tab raises `ArgumentError`. A click, Enter or Space on a tab sends
+`event` with the key as `tab`. `label` names the tab list.
+`orientation="vertical"` stands the tab list at the panel's inline start.
+
+```heex
+<.tabs id="runtime" label="Runtime graph groups" selected={@graph_group} event="graph-group">
+  <:tab key="summary" label="Summary"><.summary_graphs runtime={@runtime} /></:tab>
+  <:tab key="memory" label="Memory"><.memory_graphs runtime={@runtime} /></:tab>
+</.tabs>
+```
+
+```elixir
+def handle_event("graph-group", %{"tab" => group}, socket) when group in ~w(summary memory),
+  do: {:noreply, assign(socket, :graph_group, group)}
+```
+
+Activation is manual: the arrow keys move focus between tabs, and only
+Enter, Space or a click selects. Each selection is a round trip to the
+server, which renders the new panel, so selecting on every arrow press
+would send an event and draw a panel for each tab a person passes over. The
+UX contract records the reasoning.
+
+The tabs sit in a row above the panel, on a `--armature-line` rule. The
+selected tab has `--armature-ink` words and a `--armature-cue-width` bar in
+`--armature-selected-cue` along its lower edge; the others have
+`--armature-muted` words. A tab is at least `--armature-target-size` tall.
+In a vertical tab list the bar runs along the selected tab's inline-end
+edge. Each panel is focusable, so the keyboard reaches a panel that holds no
+control.
+
+### The tabs hook
+
+The server renders the selected tab as the tab list's only Tab stop, and a
+click, Enter or Space selects through the tab's own binding, so the tabs work
+without the hook. The `ArmatureTabs` hook adds the movement keys: Left and
+Right, or Up and Down in a vertical tab list, move focus and wrap; Home and
+End go to the first and last tab. While focus is in the tab list the focused
+tab is the Tab stop, so Tab moves on into the panel; when focus leaves, the
+selected tab is the Tab stop again. A LiveView patch keeps both.
+
+The hook is in `priv/static/armature-tabs.js`, an ES module whose default
+export is the hook. Register it beside the others:
+
+```javascript
+import ArmatureTabs from "../../deps/armature/priv/static/armature-tabs.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+It has no dependencies, no inline script and no `eval`.
 
 ## Dialogs
 
