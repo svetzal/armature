@@ -48,7 +48,8 @@ defmodule Armature.Catalogue.BaselineExamples do
       count: 0,
       items: 0,
       hidden_shown: false,
-      toolbar_status: "No toolbar action yet."
+      toolbar_status: "No toolbar action yet.",
+      menu_status: "No menu action yet."
     })
   end
 
@@ -108,6 +109,10 @@ defmodule Armature.Catalogue.BaselineExamples do
         }
     end
   end
+
+  def handle_event("example:menu", %{"action" => action}, state)
+      when action in ~w(Renamed Duplicated Archived),
+      do: %{state | menu_status: "#{action} the example record."}
 
   def handle_event(_event, _params, state), do: state
 
@@ -181,6 +186,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:icon_button),
     do:
       "Secondary, primary, disabled and pressed icon-only buttons, each named in words; activation updates a local count."
+
+  defp description(:action_menu),
+    do:
+      "Enter, Space or Down opens the menu on the first action and Up on the last; arrows wrap, a letter jumps to a matching action, Escape closes and Download is disabled but reachable."
 
   defp description(:toolbar),
     do:
@@ -278,6 +287,22 @@ defmodule Armature.Catalogue.BaselineExamples do
         <Atoms.input id="example-labelled" value="Sample" />
         <Atoms.label for="example-labelled-hidden" visually_hidden>Search examples</Atoms.label>
         <Atoms.input id="example-labelled-hidden" type="search" placeholder="Label hidden visually" />
+      <% :menu_item -> %>
+        <div role="menu" aria-label="Example actions" class={["armature-menu-group"]}>
+          <Atoms.menu_item id="example-menu-item" phx-click="example:menu" phx-value-action="Renamed">
+            Rename
+          </Atoms.menu_item>
+          <Atoms.menu_item id="example-menu-item-disabled" disabled>Download</Atoms.menu_item>
+          <Atoms.menu_item
+            id="example-menu-item-error"
+            tone="error"
+            phx-click="example:menu"
+            phx-value-action="Archived"
+          >
+            Archive
+          </Atoms.menu_item>
+        </div>
+        <p role="status">{@state.menu_status}</p>
       <% :status -> %>
         <Layouts.cluster>
           <Atoms.status
@@ -645,6 +670,42 @@ defmodule Armature.Catalogue.BaselineExamples do
           <:col :let={row} label="Name" row_label>{row.name}{" "}<small>{row.group}</small></:col>
           <:col :let={row} label="Score" numeric>{row.score}</:col>
         </Organisms.data_table>
+      <% :action_menu -> %>
+        <Layouts.cluster>
+          <Organisms.action_menu id="example-menu" label="Actions for the example record">
+            <:item
+              id="example-menu-rename"
+              group="Edit"
+              event="example:menu"
+              value={%{action: "Renamed"}}
+            >
+              Rename
+            </:item>
+            <:item
+              id="example-menu-duplicate"
+              group="Edit"
+              event="example:menu"
+              value={%{action: "Duplicated"}}
+            >
+              Duplicate
+            </:item>
+            <:item id="example-menu-download" group="Edit" disabled>Download</:item>
+            <:item
+              id="example-menu-archive"
+              group="Remove"
+              tone="error"
+              event="example:menu"
+              value={%{action: "Archived"}}
+            >
+              Archive
+            </:item>
+          </Organisms.action_menu>
+          <Organisms.action_menu id="example-menu-text" label="Sort records" text="Sort">
+            <:item event="example:menu" value={%{action: "Renamed"}}>By name</:item>
+            <:item event="example:menu" value={%{action: "Duplicated"}}>By score</:item>
+          </Organisms.action_menu>
+        </Layouts.cluster>
+        <p role="status">{@state.menu_status}</p>
       <% :inspector -> %>
         <Atoms.button phx-click="record_select" phx-value-id="R-001">Inspect R-001</Atoms.button>
         <Organisms.inspector id="example-inspector" title="Example details">

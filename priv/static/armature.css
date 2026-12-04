@@ -573,6 +573,55 @@
     border-inline-start: none;
     border-block-start: var(--armature-border-width) solid var(--armature-line);
   }
+  /* The action list is a native popover in the top layer, so no scroll
+     region clips it. The hook sets its top or bottom and its left or right
+     edge from the trigger, and the margin keeps it clear of the trigger. */
+  .armature-action-menu { display: inline-block; }
+  .armature-menu {
+    position: fixed;
+    inset: auto;
+    margin: var(--armature-space-1) var(--armature-space-zero);
+    padding: var(--armature-space-1);
+    display: none;
+    flex-direction: column;
+    background: var(--armature-paper);
+    color: var(--armature-ink);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-base);
+    box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
+    font-family: var(--armature-font-sans);
+    line-height: var(--armature-line-height);
+  }
+  .armature-menu:popover-open { display: flex; }
+  .armature-menu-group { display: flex; flex-direction: column; }
+  /* The separator is a decorative divider: a border, so forced colours keep it. */
+  .armature-menu-separator {
+    margin-block: var(--armature-space-1);
+    border-block-start: var(--armature-border-width) solid var(--armature-line);
+  }
+  .armature-menu-item {
+    display: flex;
+    align-items: center;
+    min-height: var(--armature-target-size);
+    padding: var(--armature-space-input) var(--armature-space-3);
+    border: none;
+    border-radius: var(--armature-radius-small);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--armature-text-control);
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .armature-menu-item:hover, .armature-menu-item:focus { background: var(--armature-hover); }
+  .armature-menu-item:focus-visible { outline-offset: calc(var(--armature-focus-width) * -1); }
+  .armature-menu-item-error { color: var(--armature-error-emphasis); }
+  .armature-menu-item[aria-disabled="true"] { color: var(--armature-muted); cursor: not-allowed; }
+  .armature-menu-item[aria-disabled="true"]:hover { background: none; }
+  @media (pointer: coarse) {
+    .armature-menu-item { min-height: var(--armature-target-enhanced); }
+  }
   .armature-link {
     display: inline-flex;
     align-items: center;

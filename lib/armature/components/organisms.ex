@@ -8,6 +8,7 @@ defmodule Armature.Components.Organisms do
   alias Armature.Components.Atoms
   alias Armature.Components.Attributes
   alias Armature.Components.Layouts
+  alias Armature.Components.Molecules
   alias Phoenix.LiveView.JS
 
   @column_attributes Attributes.columns()
@@ -151,6 +152,113 @@ defmodule Armature.Components.Organisms do
       {render_slot(@inner_block)}
     </div>
     """
+  end
+
+  @doc """
+  A button that opens a short menu of actions, following the ARIA menu
+  button pattern.
+
+  `label` names the trigger and the menu. With `text`, the trigger shows those
+  words and a chevron; without it, the trigger is an `Armature.Components.Molecules.icon_button/1` showing
+  `icon` (default `"ellipsis"`) and named by `label`, such as "Actions for
+  Example 001". Each `item` slot is one action: its content is the action's
+  words, `event` is its `phx-click` (an event name or a `JS` command) and
+  `value` a map sent as `phx-value-*` attributes. `disabled` keeps the item
+  focusable with `aria-disabled="true"` and sends nothing. `tone="error"`
+  marks a destructive action. Consecutive items with the same `group` form a
+  group, named by that text, and a separator divides one group from the next.
+
+  The menu is a native popover, so a click outside or Escape closes it and
+  focus returns to the trigger even without JavaScript. Register the
+  `ArmatureMenu` hook from `armature-menu.js` for the keyboard model: Enter,
+  Space or Down on the trigger opens the menu on the first item and Up on the
+  last; Down and Up move and wrap; Home and End go to the first and last item;
+  a character moves to the next item that starts with it; Enter or Space
+  activates and closes; Escape closes and returns focus to the trigger; Tab
+  closes and moves on. The menu holds no application state.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:text, :string, default: nil)
+  attr(:icon, :string, default: "ellipsis", values: Armature.Icons.names())
+  attr(:rest, :global)
+
+  slot :item, required: true do
+    attr(:id, :string)
+    attr(:event, :any)
+    attr(:value, :map)
+    attr(:disabled, :boolean)
+    attr(:tone, :string, values: ~w(neutral error))
+    attr(:group, :string)
+  end
+
+  def action_menu(assigns) do
+    assigns =
+      assign(assigns,
+        menu_id: assigns.id <> "-menu",
+        groups: Enum.chunk_by(assigns.item, & &1[:group])
+      )
+
+    ~H"""
+    <div id={@id} class={["armature-action-menu"]} phx-hook="ArmatureMenu" {@rest}>
+      <Molecules.icon_button
+        :if={!@text}
+        id={@id <> "-trigger"}
+        label={@label}
+        icon={@icon}
+        popovertarget={@menu_id}
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls={@menu_id}
+        phx-mounted={JS.ignore_attributes(["aria-expanded"])}
+      />
+      <Atoms.button
+        :if={@text}
+        id={@id <> "-trigger"}
+        variant="secondary"
+        popovertarget={@menu_id}
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls={@menu_id}
+        phx-mounted={JS.ignore_attributes(["aria-expanded"])}
+      >
+        {@text}<Atoms.icon name="chevron-down" />
+      </Atoms.button>
+      <div
+        id={@menu_id}
+        class={["armature-menu"]}
+        popover="auto"
+        role="menu"
+        aria-labelledby={@id <> "-trigger"}
+      >
+        <%= for {items, index} <- Enum.with_index(@groups) do %>
+          <div :if={index > 0} class={["armature-menu-separator"]} role="separator"></div>
+          <div
+            class={["armature-menu-group"]}
+            role={hd(items)[:group] && "group"}
+            aria-label={hd(items)[:group]}
+          >
+            <Atoms.menu_item
+              :for={item <- items}
+              id={item[:id]}
+              tone={item[:tone] || "neutral"}
+              disabled={item[:disabled] || false}
+              phx-click={!item[:disabled] && item[:event]}
+              {menu_values(item)}
+            >
+              {render_slot(item)}
+            </Atoms.menu_item>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
+  defp menu_values(%{disabled: true}), do: []
+
+  defp menu_values(item) do
+    for {key, value} <- item[:value] || %{}, do: {"phx-value-#{key}", value}
   end
 
   @doc """

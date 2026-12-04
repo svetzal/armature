@@ -406,7 +406,7 @@ defmodule Armature.Components.Molecules do
   attr(:variant, :string, default: "secondary", values: @button_variants)
   attr(:disabled, :boolean, default: false)
   attr(:pressed, :boolean, default: nil)
-  attr(:rest, :global, include: ~w(form name value))
+  attr(:rest, :global, include: ~w(form name value popovertarget))
   slot(:inner_block)
 
   def icon_button(%{icon: nil, inner_block: []}) do

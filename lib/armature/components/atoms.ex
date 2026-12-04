@@ -32,7 +32,7 @@ defmodule Armature.Components.Atoms do
   attr(:type, :string, default: "button", values: @button_types)
   attr(:variant, :string, default: "primary", values: @button_variants)
   attr(:disabled, :boolean, default: false)
-  attr(:rest, :global, include: ~w(form name value))
+  attr(:rest, :global, include: ~w(form name value popovertarget))
   slot(:inner_block, required: true)
 
   def button(assigns) do
@@ -189,6 +189,33 @@ defmodule Armature.Components.Atoms do
     <label for={@for} class={["armature-label", @visually_hidden && "armature-sr-only"]} {@rest}>{render_slot(
       @inner_block
     )}</label>
+    """
+  end
+
+  @doc """
+  One action in a menu: a native button with the `menuitem` role.
+
+  `tone="error"` marks a destructive action. `disabled` keeps the item
+  focusable, as the menu pattern expects, with `aria-disabled="true"`; give a
+  disabled item no `phx-click`. `Armature.Components.Organisms.action_menu/1`
+  renders its items with this atom.
+  """
+  attr(:tone, :string, default: "neutral", values: ~w(neutral error))
+  attr(:disabled, :boolean, default: false)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def menu_item(assigns) do
+    ~H"""
+    <button
+      type="button"
+      role="menuitem"
+      class={["armature-menu-item", @tone == "error" && "armature-menu-item-error"]}
+      aria-disabled={@disabled && "true"}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
     """
   end
 

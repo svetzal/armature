@@ -10,6 +10,19 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- An `action_menu` organism, following the WAI-ARIA menu button pattern, and
+  a `menu_item` atom. The trigger is an `icon_button` (default icon
+  `"ellipsis"`) or, with `text`, a `button` with a chevron; `label` names the
+  trigger and the menu. Each `item` slot is one action with an `event`, a
+  `value` map, `disabled` (focusable, `aria-disabled`, sends nothing),
+  `tone="error"` for a destructive action and `group` (named groups with
+  separators between them). The menu is a native popover. The new
+  `ArmatureMenu` hook (`priv/static/armature-menu.js`) adds the keys: Enter,
+  Space or Down on the trigger opens on the first item and Up on the last;
+  Down and Up wrap; Home and End; typeahead; Enter and Space activate and
+  close; Escape closes and returns focus; Tab closes and moves on. The
+  catalogue shows an icon trigger and a text trigger. `button` and
+  `icon_button` now pass `popovertarget` through.
 - An `empty_state` molecule: a `title` that says what is missing, an
   explanation, and an optional `actions` slot for the way forward. It is not
   a live region and has no surface of its own, so it sits inside a list,

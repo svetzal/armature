@@ -135,6 +135,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :menu_item,
+        level: :atom,
+        module: Atoms,
+        function: :menu_item,
+        purpose: "One action in a menu.",
+        uses: []
+      },
+      %Node{
         id: :status,
         level: :atom,
         module: Atoms,
@@ -261,6 +269,14 @@ defmodule Armature.UI.Registry do
         function: :data_table,
         purpose: "A sortable native table with named record selection.",
         uses: [:button, :icon]
+      },
+      %Node{
+        id: :action_menu,
+        level: :organism,
+        module: Organisms,
+        function: :action_menu,
+        purpose: "A button that opens a short menu of actions.",
+        uses: [:button, :icon, :icon_button, :menu_item]
       },
       %Node{
         id: :inspector,
