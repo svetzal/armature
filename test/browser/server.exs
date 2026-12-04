@@ -180,7 +180,8 @@ defmodule Armature.Browser.Router do
 
     armature_catalogue("/ui",
       registry: Armature.UI.Registry,
-      examples: Armature.Catalogue.BaselineExamples
+      examples: Armature.Catalogue.BaselineExamples,
+      font_stylesheet: "/assets/armature-fonts.css"
     )
   end
 end

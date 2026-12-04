@@ -16,6 +16,12 @@ defmodule Armature.Catalogue.Router do
 
   `:title` configures the shell wordmark and brand path; it defaults to "Armature".
 
+  `:font_stylesheet` is the URL at which the host serves
+  `armature-fonts.css`, such as "/armature/armature-fonts.css". Each preview
+  that renders in its own document links it, so previews draw in Barlow like
+  the rest of the catalogue. Without it, those previews use the system
+  fallback font.
+
   `:token_stylesheets` lists consumer CSS paths in load order. They are read
   at request time for token values and contrast checks. Use development routes
   only and load the same stylesheets in your layout.
@@ -26,6 +32,7 @@ defmodule Armature.Catalogue.Router do
     token_stylesheets = Keyword.get(options, :token_stylesheets, [])
     session = Keyword.get(options, :live_session_name, :armature_catalogue)
     title = Keyword.get(options, :title, "Armature")
+    font_stylesheet = Keyword.get(options, :font_stylesheet)
 
     quote do
       scope unquote(path), alias: false do
@@ -34,7 +41,8 @@ defmodule Armature.Catalogue.Router do
         live_session unquote(session),
           on_mount: [
             {Armature.Catalogue.CatalogueLive,
-             {unquote(registry), unquote(examples), unquote(token_stylesheets), unquote(title)}}
+             {unquote(registry), unquote(examples), unquote(token_stylesheets), unquote(title),
+              unquote(font_stylesheet)}}
           ] do
           live("/", Armature.Catalogue.CatalogueLive, :index)
         end

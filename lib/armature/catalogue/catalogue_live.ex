@@ -17,13 +17,19 @@ defmodule Armature.Catalogue.CatalogueLive do
   @preview_widths ~w(wide 800 520 375)
   @themes Armature.Components.themes()
 
-  def on_mount({registry, examples, token_stylesheets, title}, _params, _session, socket) do
+  def on_mount(
+        {registry, examples, token_stylesheets, title, font_stylesheet},
+        _params,
+        _session,
+        socket
+      ) do
     Code.ensure_loaded!(examples)
     state = if function_exported?(examples, :init, 0), do: examples.init(), else: %{}
 
     {:cont,
      assign(socket,
        title: title,
+       font_stylesheet: font_stylesheet,
        nodes: registry.nodes(),
        examples_module: examples,
        example_state: state,
@@ -176,6 +182,7 @@ defmodule Armature.Catalogue.CatalogueLive do
                           node={@node}
                           theme={@theme}
                           width={@preview_width}
+                          font_stylesheet={@font_stylesheet}
                         />
                       </Organisms.panel>
                     </article>
@@ -222,7 +229,14 @@ defmodule Armature.Catalogue.CatalogueLive do
   end
 
   defp example_preview(assigns) do
-    document = Preview.document(assigns.example.html, assigns.theme, @stylesheet)
+    document =
+      Preview.document(
+        assigns.example.html,
+        assigns.theme,
+        @stylesheet,
+        assigns.font_stylesheet
+      )
+
     assigns = assign(assigns, :document, document)
 
     ~H"""
