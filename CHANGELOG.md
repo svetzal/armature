@@ -10,6 +10,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- `guides/roadmap.md` compares Armature with the shadcn/ui component list,
+  judges each missing component against the charter, and orders the ten
+  that fit by their value to Bedrock, Roost and the system template.
 - A `confirm_dialog` molecule, following the WAI-ARIA alert dialog pattern:
   a `title` that asks the question, an explanation, Cancel then Confirm, and
   `tone="error"` for a destructive Confirm. The caller owns `open`. The new
