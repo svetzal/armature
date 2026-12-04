@@ -72,7 +72,6 @@ defmodule Armature.Browser.Fixtures do
     <div id="nav-host">
       <Organisms.grouped_nav id="navigation" label="Examples" event="choose" groups={@groups} />
     </div>
-    <Atoms.button id="open-example" type="submit" form="navigation-form">Open example</Atoms.button>
     <div id="grid-host">
       <Layouts.grid id="panels">
         <Organisms.panel id="first-panel" heading="First">First panel</Organisms.panel>

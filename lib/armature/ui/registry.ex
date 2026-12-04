@@ -60,7 +60,7 @@ defmodule Armature.UI.Registry do
         module: Organisms,
         function: :grouped_nav,
         purpose: "Grouped navigation with a labelled narrow-screen picker.",
-        uses: [:eyebrow, :link, :label, :select]
+        uses: [:eyebrow, :link, :label, :select, :button]
       },
       %Node{
         id: :panel,

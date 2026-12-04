@@ -32,7 +32,7 @@ for (const theme of ['light', 'dark']) {
     await page.goto(`/fixtures?theme=${theme}`);
     // The script checks the radio for the page's theme, the group's one tab stop.
     const controls = [`#theme-one-${theme}`, '#theme-one button', `#theme-two-${theme}`,
-      '.armature-skip-link', '#shell-rail .armature-side-nav-brand > a', '#shell-rail nav a', '#navigation a', '#open-example', '#enabled', '#valid', '#invalid'];
+      '.armature-skip-link', '#shell-rail .armature-side-nav-brand > a', '#shell-rail nav a', '#navigation a', '#enabled', '#valid', '#invalid'];
     for (const selector of controls) {
       await page.keyboard.press('Tab');
       const ring = selector.startsWith('#theme-') && !selector.endsWith('button')

@@ -405,6 +405,9 @@
   .armature-grouped-nav-links a[aria-current="page"] { background: var(--armature-selected); font-weight: var(--armature-weight-emphasis); box-shadow: inset var(--armature-cue-width) 0 var(--armature-selected-cue); }
   .armature-grouped-nav-links a:active { transform: translateY(var(--armature-press-offset)); }
   .armature-grouped-nav-picker { display: none; }
+  .armature-grouped-nav-choice { display: flex; gap: var(--armature-space-2); align-items: center; }
+  .armature-grouped-nav-choice .armature-select-wrap { display: flex; flex: 1; min-width: var(--armature-space-zero); }
+  .armature-grouped-nav-choice .armature-select { flex: 1; min-width: var(--armature-space-zero); }
   .armature-grouped-nav-picker p { margin: var(--armature-space-zero); color: var(--armature-muted); font-size: var(--armature-text-micro); }
   /* The content area is also the layout a grouped list collapses against: a
      list cannot tell from its own width whether it sits in a side column or

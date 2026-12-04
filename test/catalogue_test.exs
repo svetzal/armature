@@ -105,7 +105,7 @@ defmodule Armature.CatalogueTest do
 
     test "picker ignores destinations outside the catalogue", %{view: view} do
       render_patch(view, "/ui?node=link")
-      render_change(view, "catalogue:choose", %{destination: "https://example.invalid/"})
+      render_submit(view, "catalogue:choose", %{destination: "https://example.invalid/"})
       assert has_element?(view, "#catalogue-node-link[aria-current=page]")
     end
 
@@ -232,7 +232,7 @@ defmodule Armature.CatalogueTest do
 
   test "grouped nav example announces the chosen destination" do
     {:ok, view, _} = live(build_conn(), "/nested/ui?node=grouped_nav")
-    view |> form("#example-grouped-form", %{destination: "#catalogue-used-by"}) |> render_change()
+    view |> form("#example-grouped-form", %{destination: "#catalogue-used-by"}) |> render_submit()
     assert has_element?(view, "p[role=status]", "Selected destination: #catalogue-used-by")
   end
 
@@ -1005,7 +1005,7 @@ defmodule Armature.CatalogueTest do
   defp choose_destination(view, destination) do
     view
     |> form("#catalogue-components-form", %{destination: destination})
-    |> render_change()
+    |> render_submit()
   end
 
   defp catalogue_stylesheet(view) do

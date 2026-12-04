@@ -8,6 +8,7 @@ defmodule Armature.Components.Organisms do
   alias Armature.Components.Atoms
   alias Armature.Components.Attributes
   alias Armature.Components.Layouts
+  alias Phoenix.LiveView.JS
 
   @column_attributes Attributes.columns()
   @ordering_attributes Attributes.ordering()
@@ -92,18 +93,22 @@ defmodule Armature.Components.Organisms do
   Grouped navigation links with a labelled native select on narrow screens.
 
   Groups contain `:label` and `:items`; items follow `side_nav/1`'s contract.
-  The select submits `destination` to the caller's `event` on change. Validate
+  The picker submits `destination` to the caller's `event` when the person
+  presses its Go button, or Enter in the select. Changing the select does not
+  navigate by itself, so arrowing through a closed select is safe. Validate
   that destination against the supplied items before navigating. The caller
   owns selection and navigation; the component retains no state.
-  `prompt` is the select's empty option (default "Choose a destination") and
-  `hint` describes it (default "Choosing an option opens its page.").
+  `prompt` is the select's empty option (default "Choose a destination"),
+  `hint` describes it (default "Choose a page, then Go.") and `go_label` is
+  the button's text (default "Go").
   """
   attr(:id, :string, required: true)
   attr(:label, :string, required: true)
   attr(:groups, :list, required: true)
   attr(:event, :string, required: true)
   attr(:prompt, :string, default: "Choose a destination")
-  attr(:hint, :string, default: "Choosing an option opens its page.")
+  attr(:hint, :string, default: "Choose a page, then Go.")
+  attr(:go_label, :string, default: "Go")
 
   slot(:inner_block)
 
@@ -125,18 +130,22 @@ defmodule Armature.Components.Organisms do
       <form
         id={@id <> "-form"}
         class={["armature-grouped-nav-picker"]}
-        phx-change={@event}
         phx-submit={@event}
       >
         <Atoms.label for={@id <> "-choice"}>{@label}</Atoms.label>
-        <Atoms.select
-          id={@id <> "-choice"}
-          name="destination"
-          prompt={@prompt}
-          value={@current_destination}
-          options={@picker_options}
-          aria-describedby={@id <> "-hint"}
-        />
+        <div class={["armature-grouped-nav-choice"]}>
+          <Atoms.select
+            id={@id <> "-choice"}
+            name="destination"
+            prompt={@prompt}
+            value={@current_destination}
+            options={@picker_options}
+            aria-describedby={@id <> "-hint"}
+            phx-keydown={JS.dispatch("submit", to: "#" <> @id <> "-form")}
+            phx-key="Enter"
+          />
+          <Atoms.button id={@id <> "-go"} type="submit" variant="secondary">{@go_label}</Atoms.button>
+        </div>
         <p id={@id <> "-hint"}>{@hint}</p>
       </form>
       {render_slot(@inner_block)}

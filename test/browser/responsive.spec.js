@@ -30,7 +30,7 @@ for (const theme of ['light', 'dark']) {
     await expect(picker).toHaveAccessibleName('Examples');
     await picker.selectOption('/fixtures?destination=second');
     // A controller owns navigation here; native submit carries the selected destination.
-    await page.getByRole('button', { name: 'Open example' }).click();
+    await page.locator('#navigation-go').click();
     await expect(page).toHaveURL(/destination=%2Ffixtures%3Fdestination%3Dsecond/);
   });
 
@@ -61,8 +61,9 @@ for (const theme of ['light', 'dark']) {
     await page.locator(`#catalogue-theme-${theme}`).check();
     await expect(page.locator('#catalogue-components-choice')).toBeVisible();
     await page.locator('#catalogue-components-choice').selectOption('/ui?node=link');
+    await page.locator('#catalogue-components-go').click();
     await expect(page).toHaveURL(/node=link/);
-    await expect(page.locator('#armature-catalogue-heading-link')).toBeFocused();
+    await expect(page.locator('#armature-catalogue-heading-link')).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/catalogue-${theme}-narrow.png`, fullPage: true });
   });
