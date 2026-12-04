@@ -128,7 +128,9 @@ The optional `mark` slot puts a logo or symbol (an `<img>` or inline SVG)
 before the title, on the same row and inside its link. It renders only with a
 title and is hidden from assistive technology, because the title names the
 brand. Its height is `--armature-brand-mark-size`; its width follows the
-image's aspect ratio.
+image's aspect ratio. In the narrow rail the title steps down to three
+quarters of `--armature-text-brand`, so a one-word title fits; it wraps only
+between words.
 Current links announce `aria-current="page"` and use weight as well as colour.
 The caller owns URLs, selection and events. `heading_rest` forwards focus
 commands to the h1. Optional `footnote`, `top_actions` and `heading_actions`

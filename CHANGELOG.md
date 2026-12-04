@@ -223,6 +223,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- `side_nav` no longer breaks a one-word brand title mid-word in the
+  narrow rail, such as "Armatur / e" in the catalogue below 800 pixels. The
+  title steps down to three quarters of `--armature-text-brand` there.
 - Clearing a search with the `table_toolbar` clear button no longer drops
   keyboard focus onto the page body. The button disappears once the query is
   empty, and its `phx-remove` command now moves focus to the search input.

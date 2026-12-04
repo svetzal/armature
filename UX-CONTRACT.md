@@ -254,6 +254,13 @@ words. Behaviour not listed here follows the APG pattern.
 - **Words:** "Go"; the prompt "Choose a destination"; the hint "Choose a
   page, then Go."
 
+### side_nav
+
+- **Appearance:** the brand title wraps only between words. In the narrow
+  rail the title steps down to three quarters of `--armature-text-brand`, so
+  a one-word title fits; a single word still too long for the rail breaks
+  rather than overflow it.
+
 ### Skip links
 
 - **Behaviour:** `app_shell`'s skip link moves focus to the page heading.
