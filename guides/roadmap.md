@@ -32,9 +32,9 @@ each repository's source on 2026-12-04:
 
 ## Top ten
 
-1. **Checkbox.** Every consumer has boolean fields, and `field` has no
-   checkbox type. A native checkbox atom and a `field` type that labels it
-   and binds its errors. APG: Checkbox (native). Low cost.
+1. **Checkbox.** Built. `field` already had a checkbox type when this
+   roadmap was first written, which the first version missed. Its contract
+   entry and keyboard tests are now in place.
 2. **Toast (flash).** All three consumers hand-build flash messages. A
    molecule that shows Phoenix flash as a `notice` in a polite or assertive
    live region, with a dismiss button that keeps focus somewhere sensible.
@@ -100,7 +100,7 @@ record.
 | Card | `panel` | Has | Panel is the considered surface. |
 | Carousel | — | Missing | No fit. Hides content and moves on its own; no operator task needs it. |
 | Chart | — | Missing | No fit now. A chart is a business composition or a separate library; Armature's job is the frame around it. |
-| Checkbox | — | Missing | Fits. Top ten #1. |
+| Checkbox | `field` with `type="checkbox"` | Has | Native checkbox with label, hint and errors. |
 | Code Block | — | Missing | Conversation set; not judged yet. |
 | Collapsible | — | Missing | Fits. Top ten #10. |
 | Combobox | — | Missing | Fits later. An input with a listbox popup for choosing from many options or related records. Molecule with a hook. APG: Combobox. High cost. |
