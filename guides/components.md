@@ -24,7 +24,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `select`, `grouped_nav` picker, `pagination` page size | Native select | Native. The picker and the page size act on change. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
-| `pagination` | Buttons | Enter and Space on Previous and Next. A button at the boundary is disabled and skipped. |
+| `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
 | `data_table` that sorts or selects, `table_inspector` | Data grid | One Tab stop. The arrow keys move cell by cell, no wrap; Home and End go along the row, Ctrl+Home and Ctrl+End to the first and last cell. Up and Down select the row in a selectable grid; Enter and Space select or sort. |
 | `data_table` that only shows data | Table | Not interactive. Its scroll region is a Tab stop, so the arrow keys scroll it. |
@@ -484,7 +484,9 @@ Its words are attributes: `search_label` (default "Search records"),
 a function from `total` to the count text (default "1,234 results"), so a
 translation controls the word order. `table_inspector` passes all three to its toolbar.
 `pagination` receives `page`, `pages`, `first`, `last`, `total` and `page_event`;
-its named buttons send `%{"page" => page}` and disable at the boundaries. For
+its named buttons send `%{"page" => page}`. At a boundary a button is
+`aria-disabled="true"` with the disabled look and sends nothing, but stays
+focusable, so the button that reached the first or last page keeps focus. For
 an empty result set pass page 1 of 1 and range 0–0. Supplying `page_sizes` and
 `size_event` adds a labelled select sending `%{"page_size" => size}`. Its range
 is an atomic polite status, with grouping separators, such as "26–50 of 2,000".

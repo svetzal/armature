@@ -500,7 +500,9 @@
   /* Disabled looks the same for every variant: a primary fill would hide a
      dashed border drawn in its own colour. */
   .armature-button:disabled,
-  .armature-button:disabled:hover {
+  .armature-button:disabled:hover,
+  .armature-button[aria-disabled="true"],
+  .armature-button[aria-disabled="true"]:hover {
     cursor: not-allowed;
     background: var(--armature-canvas);
     color: var(--armature-muted);

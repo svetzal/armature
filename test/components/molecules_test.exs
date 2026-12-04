@@ -600,22 +600,34 @@ defmodule Armature.Components.MoleculesTest do
       assert present?(doc, "button#pages-next[phx-click=page][phx-value-page='3']")
     end
 
-    test "disables previous on the first page" do
+    test "marks previous disabled on the first page" do
       for {page, pages, first, last, total, previous_disabled?, _next_disabled?} <-
             @page_boundaries do
         doc = pagination_document(page, pages, first, last, total)
 
-        assert present?(doc, "button#pages-previous[disabled]") ==
+        assert present?(doc, "button#pages-previous[aria-disabled=true]") ==
                  previous_disabled?
       end
     end
 
-    test "disables next on the last page" do
+    test "marks next disabled on the last page" do
       for {page, pages, first, last, total, _previous_disabled?, next_disabled?} <-
             @page_boundaries do
         doc = pagination_document(page, pages, first, last, total)
-        assert present?(doc, "button#pages-next[disabled]") == next_disabled?
+        assert present?(doc, "button#pages-next[aria-disabled=true]") == next_disabled?
       end
+    end
+
+    test "a button at a boundary sends no event" do
+      doc = pagination_document(1, 1, 0, 0, 0)
+
+      refute present?(doc, "#pages-previous[phx-click], #pages-next[phx-click]")
+    end
+
+    test "a button at a boundary stays focusable" do
+      doc = pagination_document(1, 1, 0, 0, 0)
+
+      refute present?(doc, "#pages-previous[disabled], #pages-next[disabled]")
     end
 
     test "announces the visible range with thousands separators as a polite status" do
