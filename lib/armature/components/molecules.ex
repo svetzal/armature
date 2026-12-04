@@ -21,13 +21,15 @@ defmodule Armature.Components.Molecules do
   @toolbar_attributes Attributes.toolbar()
 
   @doc """
-  A page's h1 with an optional contextual eyebrow and actions or status.
-  Supply a unique `id` as the skip-link target. `rest` forwards focus commands
+  A page's h1 with an optional contextual eyebrow, description and actions or status.
+  `description` is a muted sentence below the title that says what the page
+  is for. Supply a unique `id` as the skip-link target. `rest` forwards focus commands
   to the focusable heading, so consumers can recover focus after navigation.
   """
   attr(:id, :string, required: true)
   attr(:title, :string, required: true)
   attr(:eyebrow, :string, default: nil)
+  attr(:description, :string, default: nil)
   attr(:rest, :global)
   slot(:actions)
 
@@ -38,6 +40,7 @@ defmodule Armature.Components.Molecules do
         <div>
           <Atoms.eyebrow :if={@eyebrow}>{@eyebrow}</Atoms.eyebrow>
           <h1 id={@id} tabindex="-1" {@rest}>{@title}</h1>
+          <p :if={@description} class="armature-page-heading-description">{@description}</p>
         </div>
         <div :if={@actions != []}>{render_slot(@actions)}</div>
       </Layouts.cluster>

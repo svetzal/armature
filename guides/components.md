@@ -108,8 +108,10 @@ slots supply supporting content and named controls.
 further navigation on a page its own name. Its `title`, `subtitle`,
 `section_label` and `mark` are optional and render nothing when omitted.
 `top_bar` carries a visible `context` and optional `actions`. `page_heading`
-uses an h1 and optional `eyebrow` and `actions`; `eyebrow` alone adds context,
-not a heading. `panel` names a region with its h2 and optional `actions`.
+uses an h1 and optional `eyebrow`, `description` and `actions`; `eyebrow`
+alone adds context, not a heading. `description` is a muted sentence below
+the title (`--armature-text-base` in `--armature-muted`, `--armature-space-2`
+above it) that says what the page is for. `panel` names a region with its h2 and optional `actions`.
 Express empty, loading, error and invalid content through notices or status
 text in the content slot. Arrange panels with `grid`; they stack as space runs out.
 

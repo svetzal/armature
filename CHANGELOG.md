@@ -39,6 +39,8 @@ Until 1.0.0, a minor version can change the public surface.
   `select_event`. It matches armature-egui's `ListRow`. `list_inspector`
   builds its list from it, and the catalogue shows it in a listbox of its
   own.
+- `page_heading` takes an optional `description`: a muted sentence below
+  the title, matching armature-egui's `PageHeading::description`.
 - `data_table` takes an optional `empty` slot, rendered in its scroll region
   in place of `empty_label` when there are no rows.
 - A `label` atom: a native label bound to its control by `for`, with
