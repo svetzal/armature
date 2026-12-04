@@ -10,6 +10,13 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `dialog` organism, following the WAI-ARIA modal dialog pattern: a title
+  bar with a Close `icon_button`, the content, and an optional `actions`
+  slot. It shares the `ArmatureDialog` hook with `confirm_dialog`. Opening
+  focuses `initial_focus`, else the first control after the title bar, else
+  Close; Tab wraps; Escape sends `on_close`; closing returns focus to the
+  opener or to `return_focus`. The catalogue shows a rename form and two
+  read-only dialogs.
 - A `toast_group` organism that shows the Phoenix flash as toasts, in place
   of the generated `flash_group`. The `info`, `success`, `warning` and
   `error` keys each become one toast with a `notice` and a dismiss
@@ -105,6 +112,10 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- The `ArmatureDialog` hook handles Escape on the key press, by clicking the
+  dialog's dismiss control, and closes the dialog when the server renders it
+  closed. It watches the open state itself, so a dialog reopened quickly
+  after Escape stays open.
 - `grouped_nav`'s narrow-screen picker no longer navigates when the select
   changes. It has a Go button (`go_label`, default "Go") and sends
   `destination` to `event` on submit: Go, or Enter in the select. On

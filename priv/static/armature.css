@@ -683,6 +683,17 @@
     font-size: var(--armature-text-heading);
     font-weight: var(--armature-weight-emphasis);
   }
+  .armature-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--armature-space-3);
+    margin-block-end: var(--armature-space-3);
+  }
+  .armature-dialog-header .armature-dialog-title { align-self: center; }
+  .armature-dialog-body { display: grid; gap: var(--armature-space-3); }
+  .armature-dialog-body > p { margin: var(--armature-space-zero); }
+  .armature-dialog-body + .armature-dialog-actions { margin-block-start: var(--armature-space-panel); }
   .armature-dialog-description { margin-block: var(--armature-space-2) var(--armature-space-panel); }
   .armature-dialog-description > * { margin-block: var(--armature-space-zero); }
   .armature-dialog-actions {

@@ -36,11 +36,7 @@ each repository's source on 2026-12-04:
    roadmap was first written, which the first version missed. Its contract
    entry and keyboard tests are now in place.
 2. **Toast (flash).** Built as `toast_group`.
-3. **Dialog.** A modal for a short form or a decision that needs input,
-   beyond a yes or no. It reuses the `ArmatureDialog` hook and focus model of
-   `confirm_dialog`: focus goes to the first field, Escape cancels, focus
-   returns to the opener. APG: Dialog (Modal). Medium cost, much of it
-   already paid.
+3. **Dialog.** Built as `dialog`.
 4. **Sheet.** Bedrock's `side_sheet` shows the need: a panel that slides in
    from the inline end for a record's detail or edit form. The same native
    modal dialog and hook as Dialog, placed at the edge. APG: Dialog (Modal).
@@ -104,7 +100,7 @@ record.
 | Context Menu | `action_menu` | Equivalent | A right-click menu hides actions from keyboard and touch users; the menu button shows them. |
 | Data Table | `data_table`, `table_inspector` | Has | Sorting, selection, paging and the keyboard grid. |
 | Date Picker | — | Equivalent | A native `date` input in `field` is the planned route (see "Next after the ten"). |
-| Dialog | — | Missing | Fits. Top ten #3. |
+| Dialog | `dialog` | Has | APG Dialog (Modal); shares its hook with `confirm_dialog`. |
 | Direction | — | Equivalent | The stylesheet uses logical properties, so right-to-left follows the document's `dir`. |
 | Drawer | — | Missing | Covered by Sheet (top ten #4); a bottom drawer is a mobile variant of the same modal. |
 | Dropdown Menu | `action_menu` | Has | APG Menu Button. |

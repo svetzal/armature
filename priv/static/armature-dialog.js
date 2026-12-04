@@ -1,6 +1,8 @@
 /*
- * Armature dialog hook: shows Armature.Components.Molecules.confirm_dialog/1
- * as a modal and keeps focus where the ARIA alert dialog pattern expects it.
+ * Armature dialog hook: shows Armature's dialogs and keeps focus where the
+ * ARIA dialog patterns expect it. It serves
+ * Armature.Components.Molecules.confirm_dialog/1 and
+ * Armature.Components.Organisms.dialog/1.
  *
  * Register it in your LiveSocket under the name the markup uses:
  *
@@ -14,11 +16,12 @@
  * data-armature-open. The hook follows it:
  *
  * - When it becomes "true", the hook shows the native dialog as a modal, so
- *   the rest of the page is inert. Focus goes to the first control, Cancel,
- *   the least destructive action.
+ *   the rest of the page is inert, and focuses the element named by
+ *   data-armature-initial-focus, else the first focusable element outside the
+ *   title bar, else the dismiss control (Cancel or Close).
  * - Tab and Shift+Tab wrap between the first and last control in the dialog.
- * - Escape closes the dialog natively; the hook then clicks Cancel, so the
- *   server hears the same event as a click.
+ * - Escape clicks the dismiss control, so the server hears the same event
+ *   as a click, and the dialog closes when the server says so.
  * - When it becomes "false", the hook closes the dialog and focus returns to
  *   the element that had it when the dialog opened, or, if that element is
  *   gone, to the element named by data-armature-return-focus.
@@ -34,8 +37,22 @@ function wanted(hook) {
   return hook.el.dataset.armatureOpen === "true";
 }
 
-function cancelButton(hook) {
-  return hook.el.querySelector("#" + CSS.escape(hook.el.id + "-cancel"));
+function dismissControl(hook) {
+  return hook.el.querySelector("[data-armature-dismiss]");
+}
+
+function controls(hook) {
+  return Array.prototype.slice.call(hook.el.querySelectorAll(FOCUSABLE));
+}
+
+function initialTarget(hook) {
+  var named = document.getElementById(hook.el.dataset.armatureInitialFocus || "");
+  if (named && hook.el.contains(named)) return named;
+
+  var first = controls(hook).filter(function (control) {
+    return !control.closest(".armature-dialog-header");
+  })[0];
+  return first || dismissControl(hook);
 }
 
 // Closing a modal dialog returns focus natively to the element that had it
@@ -55,6 +72,7 @@ function sync(hook) {
   if (wanted(hook) && !dialog.open) {
     hook.opener = document.activeElement;
     dialog.showModal();
+    initialTarget(hook).focus();
   } else if (!wanted(hook) && dialog.open) {
     dialog.close();
     returnFocus(hook);
@@ -62,11 +80,20 @@ function sync(hook) {
 }
 
 function onKeydown(hook, event) {
+  // Escape asks the server through the dismiss control's own binding, and
+  // the dialog closes when the server says so. Handling the key at once,
+  // rather than after the native close, keeps a quick reopen in order.
+  if (event.key === "Escape") {
+    event.preventDefault();
+    dismissControl(hook).click();
+    return;
+  }
+
   if (event.key !== "Tab") return;
 
-  var controls = Array.prototype.slice.call(hook.el.querySelectorAll(FOCUSABLE));
-  var first = controls[0];
-  var last = controls[controls.length - 1];
+  var all = controls(hook);
+  var first = all[0];
+  var last = all[all.length - 1];
 
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
@@ -85,17 +112,19 @@ var ArmatureDialog = {
       onKeydown(hook, event);
     });
 
-    // A close the server did not ask for is Escape: tell the server through
-    // Cancel's own binding.
-    hook.el.addEventListener("close", function () {
-      if (wanted(hook)) cancelButton(hook).click();
+    // LiveView patches an element it has locked for a pending event, such as
+    // the dismiss control, without calling updated(), so the hook watches the
+    // attribute itself.
+    hook.observer = new MutationObserver(function () {
+      sync(hook);
     });
+    hook.observer.observe(hook.el, { attributes: true, attributeFilter: ["data-armature-open"] });
 
     sync(hook);
   },
 
-  updated: function () {
-    sync(this);
+  destroyed: function () {
+    this.observer.disconnect();
   },
 };
 

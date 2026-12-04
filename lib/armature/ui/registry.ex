@@ -287,6 +287,14 @@ defmodule Armature.UI.Registry do
         uses: [:button, :icon, :icon_button, :menu_item]
       },
       %Node{
+        id: :dialog,
+        level: :organism,
+        module: Organisms,
+        function: :dialog,
+        purpose: "A modal dialog for a short task.",
+        uses: [:icon_button]
+      },
+      %Node{
         id: :toast_group,
         level: :organism,
         module: Organisms,

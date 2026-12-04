@@ -408,7 +408,12 @@ defmodule Armature.Components.MoleculesTest do
 
     test "puts Cancel before Confirm, each with its event", %{doc: doc} do
       assert text(doc, "#remove button:first-of-type") == "Cancel"
-      assert present?(doc, "button#remove-cancel.armature-button-secondary[phx-click=keep]")
+
+      assert present?(
+               doc,
+               "button#remove-cancel.armature-button-secondary[phx-click=keep][data-armature-dismiss]"
+             )
+
       assert text(doc, "button#remove-confirm[phx-click=remove]") == "Remove"
     end
 
