@@ -249,6 +249,65 @@ defmodule Armature.Components.Molecules do
   end
 
   @doc """
+  A modal question that asks a person to confirm an action, following the
+  ARIA alert dialog pattern.
+
+  `title` asks the question and names the dialog; the content explains what
+  will happen and describes it. Cancel comes first and takes focus when the
+  dialog opens, because it is the least destructive action. `on_confirm` and
+  `on_cancel` are the buttons' `phx-click` (an event name or a `JS` command);
+  `confirm_label` names the action, such as "Remove", and `cancel_label`
+  defaults to "Cancel". `tone="error"` gives Confirm the error tone for a
+  destructive action.
+
+  The caller owns `open`. The dialog is a native `<dialog>` that the
+  `ArmatureDialog` hook shows as a modal, so the rest of the page is inert
+  while it is open. Escape runs `on_cancel`. When `open` becomes false the
+  hook closes the dialog and returns focus to the element that had it when the
+  dialog opened; if that element is gone, as after a removal, focus goes to
+  the element whose id is `return_focus`.
+  """
+  attr(:id, :string, required: true)
+  attr(:open, :boolean, default: false)
+  attr(:title, :string, required: true)
+  attr(:confirm_label, :string, required: true)
+  attr(:cancel_label, :string, default: "Cancel")
+  attr(:on_confirm, :any, required: true)
+  attr(:on_cancel, :any, required: true)
+  attr(:tone, :string, default: "neutral", values: ~w(neutral error))
+  attr(:return_focus, :string, default: nil)
+  slot(:inner_block, required: true)
+
+  def confirm_dialog(assigns) do
+    ~H"""
+    <dialog
+      id={@id}
+      class={["armature-dialog"]}
+      role="alertdialog"
+      aria-labelledby={"#{@id}-title"}
+      aria-describedby={"#{@id}-description"}
+      data-armature-open={to_string(@open)}
+      data-armature-return-focus={@return_focus}
+      phx-hook="ArmatureDialog"
+      phx-mounted={JS.ignore_attributes(["open"])}
+    >
+      <h2 id={"#{@id}-title"} class={["armature-dialog-title"]}>{@title}</h2>
+      <div id={"#{@id}-description"} class={["armature-dialog-description"]}>
+        {render_slot(@inner_block)}
+      </div>
+      <div class={["armature-dialog-actions"]}>
+        <Atoms.button id={"#{@id}-cancel"} variant="secondary" phx-click={@on_cancel}>
+          {@cancel_label}
+        </Atoms.button>
+        <Atoms.button id={"#{@id}-confirm"} tone={@tone} phx-click={@on_confirm}>
+          {@confirm_label}
+        </Atoms.button>
+      </div>
+    </dialog>
+    """
+  end
+
+  @doc """
   What an empty list, panel or inspector means, in words, with an optional way forward.
 
   `title` says what is missing and the content explains why, or what would put

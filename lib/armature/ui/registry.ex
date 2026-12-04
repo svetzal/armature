@@ -207,6 +207,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :confirm_dialog,
+        level: :molecule,
+        module: Molecules,
+        function: :confirm_dialog,
+        purpose: "A modal question that confirms or cancels an action.",
+        uses: [:button]
+      },
+      %Node{
         id: :empty_state,
         level: :molecule,
         module: Molecules,

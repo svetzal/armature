@@ -39,6 +39,7 @@ defmodule Armature.Components.AtomsTest do
           ~H"""
           <Atoms.button id="save" phx-click="save">Save</Atoms.button>
           <Atoms.button id="cancel" variant="secondary" disabled type="submit">Cancel</Atoms.button>
+          <Atoms.button id="delete" tone="error">Delete</Atoms.button>
           """
         end)
 
@@ -59,6 +60,11 @@ defmodule Armature.Components.AtomsTest do
 
     test "applies the variant class", %{doc: doc} do
       assert present?(doc, "button#cancel.armature-button-secondary")
+    end
+
+    test "marks a destructive action with the error tone", %{doc: doc} do
+      assert present?(doc, "button#delete.armature-button-error")
+      refute present?(doc, "button#save.armature-button-error")
     end
 
     test "renders disabled only when asked", %{doc: doc} do

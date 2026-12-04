@@ -239,9 +239,17 @@ words. Behaviour not listed here follows the APG pattern.
 ### Confirmation dialog
 
 - **Pattern:** APG Alert Dialog. It is modal.
+- **Keys:**
+  - **Tab, Shift+Tab:** move between the controls and wrap inside the dialog.
+  - **Escape:** cancels.
+  - **Enter, Space:** activate the focused button.
 - **Behaviour:** when the dialog opens, focus goes to Cancel, the least
-  destructive action. Focus stays inside the dialog. Escape cancels. When the
-  dialog closes, focus returns to the element that opened it. Confirm can take
-  the error tone.
+  destructive action. Cancel comes before Confirm. The rest of the page does
+  not take focus or input while the dialog is open. When the dialog closes,
+  focus returns to the element that opened it. If that element is gone, as
+  after a removal, focus goes to an element the application names. Confirm
+  can take the error tone.
 - **Semantics:** alertdialog, named by its title and described by its
   explanation.
+- **Words:** "Cancel". The confirm button's words name the action, such as
+  "Remove".

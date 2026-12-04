@@ -10,6 +10,17 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `confirm_dialog` molecule, following the WAI-ARIA alert dialog pattern:
+  a `title` that asks the question, an explanation, Cancel then Confirm, and
+  `tone="error"` for a destructive Confirm. The caller owns `open`. The new
+  `ArmatureDialog` hook (`priv/static/armature-dialog.js`) shows the native
+  `<dialog>` as a modal, so the page behind it is inert; opening focuses
+  Cancel, Tab wraps, Escape runs `on_cancel`, and closing returns focus to
+  the opener, or to `return_focus` when the opener is gone. The catalogue
+  shows a list whose row menus have a "Remove…" item that opens it.
+- `button` takes `tone="error"` for a destructive action: an error fill on a
+  primary button, error text on a secondary one. `--armature-on-accent` now
+  declares a 4.5:1 contrast pair with `--armature-error-emphasis`.
 - An `action_menu` organism, following the WAI-ARIA menu button pattern, and
   a `menu_item` atom. The trigger is an `icon_button` (default icon
   `"ellipsis"`) or, with `text`, a `button` with a chevron; `label` names the

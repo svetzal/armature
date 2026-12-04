@@ -28,9 +28,17 @@ defmodule Armature.Components.Atoms do
     """
   end
 
-  @doc "A native button with a primary or secondary treatment and a visible name."
+  @doc """
+  A native button with a primary or secondary treatment and a visible name.
+
+  `tone="error"` marks a destructive action, such as the confirm button of a
+  `Armature.Components.Molecules.confirm_dialog/1`: a primary button takes the
+  error fill and a secondary one the error text. Its words still say what it
+  does.
+  """
   attr(:type, :string, default: "button", values: @button_types)
   attr(:variant, :string, default: "primary", values: @button_variants)
+  attr(:tone, :string, default: "neutral", values: ~w(neutral error))
   attr(:disabled, :boolean, default: false)
   attr(:rest, :global, include: ~w(form name value popovertarget))
   slot(:inner_block, required: true)
@@ -40,7 +48,11 @@ defmodule Armature.Components.Atoms do
     <button
       type={@type}
       disabled={@disabled}
-      class={["armature-button", "armature-button-#{@variant}"]}
+      class={[
+        "armature-button",
+        "armature-button-#{@variant}",
+        @tone == "error" && "armature-button-error"
+      ]}
       {@rest}
     >
       {render_slot(@inner_block)}

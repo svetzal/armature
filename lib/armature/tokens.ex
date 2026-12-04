@@ -267,8 +267,11 @@ defmodule Armature.Tokens do
     %Token{
       name: "--armature-on-accent",
       group: :colour,
-      role: "Text on an accent-filled control.",
-      contrast: [%{background: "--armature-accent", ratio: 4.5}]
+      role: "Text on an accent-filled or error-filled control.",
+      contrast: [
+        %{background: "--armature-accent", ratio: 4.5},
+        %{background: "--armature-error-emphasis", ratio: 4.5}
+      ]
     },
     %Token{
       name: "--armature-paper",
