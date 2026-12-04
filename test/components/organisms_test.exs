@@ -532,13 +532,28 @@ defmodule Armature.Components.OrganismsTest do
              )
     end
 
-    test "the picker form sends the choose event", %{doc: doc} do
-      assert present?(doc, "form[phx-change=choose] select[name=destination]")
+    test "the picker form sends the choose event on submit", %{doc: doc} do
+      assert present?(doc, "form[phx-submit=choose] select[name=destination]")
+    end
+
+    test "changing the picker sends nothing", %{doc: doc} do
+      refute present?(doc, "#components-form[phx-change]")
+    end
+
+    test "the picker submits with a Go button", %{doc: doc} do
+      assert text(doc, "#components-form button#components-go[type=submit]") == "Go"
+    end
+
+    test "Enter in the picker submits its form", %{doc: doc} do
+      assert present?(doc, "select#components-choice[phx-key=Enter]")
+
+      assert [["dispatch", %{"event" => "submit", "to" => "#components-form"}]] =
+               doc |> attribute("#components-choice", "phx-keydown") |> JSON.decode!()
     end
 
     test "the picker is described by its hint", %{doc: doc} do
       assert present?(doc, "select[name=destination][aria-describedby=components-hint]")
-      assert text(doc, "#components-hint") == "Choosing an option opens its page."
+      assert text(doc, "#components-hint") == "Choose a page, then Go."
     end
 
     test "the picker prompts for a destination by default", %{doc: doc} do

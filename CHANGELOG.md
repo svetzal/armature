@@ -68,6 +68,15 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- `grouped_nav`'s narrow-screen picker no longer navigates when the select
+  changes. It has a Go button (`go_label`, default "Go") and sends
+  `destination` to `event` on submit: Go, or Enter in the select. On
+  Windows the arrow keys change a closed select, so the old picker left the
+  page at the first arrow press. The default `hint` now reads "Choose a
+  page, then Go." The form now has `phx-submit` only; tests that sent a
+  change to it should submit it. After Go or Enter, LiveView returns focus
+  to the control that submitted. `grouped_nav` now uses `button` in the
+  registry.
 - `pagination` marks Previous on the first page and Next on the last page
   `aria-disabled="true"` instead of `disabled`, as the WAI-ARIA guidance
   for disabled controls advises. The button keeps the disabled look and

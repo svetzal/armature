@@ -21,7 +21,8 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `button`, `icon_button` | Button | Enter and Space activate. A `pressed` toggle reports `aria-pressed`. |
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
-| `select`, `grouped_nav` picker, `pagination` page size | Native select | Native. The picker and the page size act on change. |
+| `select`, `pagination` page size | Native select | Native. The page size acts on change. |
+| `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
@@ -75,7 +76,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | Component | Uses | Purpose |
 | --- | --- | --- |
 | `panel` | `cluster` | A named content panel with heading and actions. |
-| `grouped_nav` | `eyebrow`, `link`, `label`, `select` | Grouped navigation with a labelled narrow-screen picker. |
+| `grouped_nav` | `eyebrow`, `link`, `label`, `select`, `button` | Grouped navigation with a labelled narrow-screen picker. |
 | `top_bar` | `cluster` | A context band with actions. |
 | `side_nav` | `eyebrow`, `link` | Named section navigation with a brand and footnote. |
 | `data_table` | `button`, `icon` | A sortable native table with named record selection. |
@@ -142,9 +143,14 @@ text in the content slot. Arrange panels with `grid`; they stack as space runs o
 `grouped_nav` takes `groups` of `%{label: text, items: items}` using the same
 item contract. Its `label` names both the wide navigation and the narrow native
 select. The select's empty option reads `prompt` (default "Choose a
-destination") and its description reads `hint` (default "Choosing an option
-opens its page."). Pass your own words, or translations, there. The select emits `destination` on `event`. Validate it against the
-supplied destinations before calling `push_patch` or `push_navigate`. Its optional
+destination"), its description reads `hint` (default "Choose a page, then
+Go.") and its submit button reads `go_label` (default "Go"). Pass your own
+words, or translations, there. The picker sends `destination` on `event`
+when the person presses Go, or Enter in the select. Changing the select
+does not navigate on its own: on Windows the arrow keys change a closed
+select, so navigating on change would leave the page at the first arrow
+press. Validate the destination against the supplied destinations before
+calling `push_patch` or `push_navigate`. Its optional
 content slot can supply guidance. Keep current selection in caller state.
 
 `theme_switch` is a three-way pill toggle: a `fieldset` whose `legend`
