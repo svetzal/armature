@@ -41,10 +41,43 @@ test.describe('pagination', () => {
     await expect(range(page)).toHaveText('1–25 of 200');
   });
 
-  test('Tab skips Previous on the first page', async ({ page }) => {
-    await expect(previous(page)).toBeDisabled();
+  test('Tab reaches Previous on the first page, marked disabled', async ({ page }) => {
+    await expect(previous(page)).toHaveAttribute('aria-disabled', 'true');
     await page.locator('#example-records-pagination-size').focus();
     await page.keyboard.press('Tab');
-    await expect(next(page)).toBeFocused();
+    await expect(previous(page)).toBeFocused();
+  });
+
+  test.describe('onto the last page', () => {
+    // "Group 2" lists 50 records: two pages of 25.
+    test.beforeEach(async ({ page }) => {
+      await page.locator('#example-records-toolbar-search').fill('Group 2');
+      await expect(page.locator('#example-records-toolbar-count')).toHaveText('50 results');
+      await next(page).focus();
+      await page.keyboard.press('Enter');
+      await expect(range(page)).toHaveText('26–50 of 50');
+    });
+
+    test('Next keeps focus', async ({ page }) => {
+      await expect(next(page)).toHaveAttribute('aria-disabled', 'true');
+      await expect(next(page)).toBeFocused();
+    });
+
+    test('Enter on the disabled Next does nothing', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(range(page)).toHaveText('26–50 of 50');
+      await expect(next(page)).toBeFocused();
+    });
+
+    test('Space on the disabled Next does nothing', async ({ page }) => {
+      await page.keyboard.press('Space');
+      await expect(range(page)).toHaveText('26–50 of 50');
+      await expect(next(page)).toBeFocused();
+    });
+
+    test('the disabled Next keeps the disabled look', async ({ page }) => {
+      const border = await next(page).evaluate(el => getComputedStyle(el).borderTopStyle);
+      expect(border).toBe('dashed');
+    });
   });
 });

@@ -68,6 +68,13 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- `pagination` marks Previous on the first page and Next on the last page
+  `aria-disabled="true"` instead of `disabled`, as the WAI-ARIA guidance
+  for disabled controls advises. The button keeps the disabled look and
+  sends no event, but stays focusable, so pressing Next onto the last page
+  no longer drops focus to the page. Tests that looked for
+  `button[disabled]` should look for `[aria-disabled=true]`.
+  armature-egui builds its pagination the same way.
 - A selectable `data_table` row now carries the selection as
   `aria-selected` on the row; the row-label button no longer has
   `aria-pressed`. Tests that looked for `button[aria-pressed=true]` in a

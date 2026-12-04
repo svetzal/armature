@@ -511,7 +511,9 @@ defmodule Armature.Components.Molecules do
   labels the size select (default "Records per page"). `range_label` is a
   function from `first`, `last` and `total` to the range text (default
   "26–50 of 2,000"), so a translation controls word order and grouping. The
-  buttons have the ids `<id>-previous` and `<id>-next`.
+  buttons have the ids `<id>-previous` and `<id>-next`. At a boundary a button
+  is `aria-disabled="true"` and sends no event, but stays focusable, so the
+  button that took you to the first or last page keeps focus.
   """
   attr(:id, :string, required: true)
   for {name, type, opts} <- @paging_attributes, do: attr(name, type, opts)
@@ -539,16 +541,16 @@ defmodule Armature.Components.Molecules do
       <Atoms.button
         id={@id <> "-previous"}
         variant="secondary"
-        phx-click={@page_event}
-        phx-value-page={max(1, @page - 1)}
-        disabled={@page <= 1}
+        phx-click={@page > 1 && @page_event}
+        phx-value-page={@page > 1 && @page - 1}
+        aria-disabled={@page <= 1 && "true"}
       >{@previous_label}</Atoms.button>
       <Atoms.button
         id={@id <> "-next"}
         variant="secondary"
-        phx-click={@page_event}
-        phx-value-page={min(@pages, @page + 1)}
-        disabled={@page >= @pages}
+        phx-click={@page < @pages && @page_event}
+        phx-value-page={@page < @pages && @page + 1}
+        aria-disabled={@page >= @pages && "true"}
       >{@next_label}</Atoms.button>
     </nav>
     """
