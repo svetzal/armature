@@ -278,6 +278,14 @@ defmodule Armature.UI.Registry do
           :inspector,
           :empty_state
         ]
+      },
+      %Node{
+        id: :list_inspector,
+        level: :template,
+        module: Templates,
+        function: :list_inspector,
+        purpose: "A searchable list beside the selected record's details.",
+        uses: [:link, :button, :split, :table_toolbar, :inspector, :empty_state]
       }
     ]
   end

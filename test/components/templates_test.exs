@@ -339,6 +339,209 @@ defmodule Armature.Components.TemplatesTest do
     )
   end
 
+  describe "list_inspector" do
+    setup do
+      %{doc: list_document(%{selected_id: "R-2"})}
+    end
+
+    test "names its list", %{doc: doc} do
+      assert present?(doc, "#trees-list ul#trees-items[aria-label=Trees] > li#trees-item-R-1")
+    end
+
+    test "labels the search input with the default words", %{doc: doc} do
+      assert text(doc, "label[for=trees-toolbar-search]") == "Search records"
+    end
+
+    test "counts the listed items", %{doc: doc} do
+      assert text(doc, "#trees-toolbar-count") == "2 results"
+    end
+
+    test "each row is one button that sends its id to the select event", %{doc: doc} do
+      assert present?(
+               doc,
+               "#trees-item-R-1 > button[type=button][phx-click=select][phx-value-id=R-1]"
+             )
+    end
+
+    test "a row button is labelled by its item slot", %{doc: doc} do
+      assert attribute(doc, "#trees-item-R-1 button", "aria-labelledby") == "trees-item-R-1-label"
+    end
+
+    test "the item slot renders the row's label", %{doc: doc} do
+      assert text(doc, "#trees-item-R-1 button #trees-item-R-1-label") == "Alder"
+    end
+
+    test "a row button is described by its secondary slot", %{doc: doc} do
+      assert attribute(doc, "#trees-item-R-1 button", "aria-describedby") ==
+               "trees-item-R-1-secondary"
+    end
+
+    test "the secondary slot renders the row's second line", %{doc: doc} do
+      assert text(doc, "#trees-item-R-1 button #trees-item-R-1-secondary") == "Deciduous"
+    end
+
+    test "row buttons control the inspector", %{doc: doc} do
+      assert present?(doc, "#trees-item-R-1 button[aria-controls=trees-inspector]")
+    end
+
+    test "the selected row is pressed", %{doc: doc} do
+      assert present?(doc, "#trees-item-R-2 button[aria-pressed=true]")
+      assert present?(doc, "#trees-item-R-1 button[aria-pressed=false]")
+    end
+
+    test "the selected row carries the selected-row treatment", %{doc: doc} do
+      assert present?(doc, "li#trees-item-R-2.armature-row-selected")
+      refute present?(doc, "li#trees-item-R-1.armature-row-selected")
+    end
+
+    test "offers a skip link to its inspector", %{doc: doc} do
+      assert text(doc, "#trees > a[href='#trees-inspector']") == "Skip to Tree details"
+    end
+
+    test "announces the selection as a polite status", %{doc: doc} do
+      assert text(doc, "#trees-selection[role=status][aria-live=polite]") == "Selected Birch"
+    end
+
+    test "renders details inside the named inspector", %{doc: doc} do
+      assert text(doc, "aside#trees-inspector #tree-detail") == "Birch"
+    end
+
+    test "nothing takes focus on render", %{doc: doc} do
+      refute present?(doc, "[autofocus]")
+    end
+  end
+
+  test "a list_inspector without a secondary slot describes no rows" do
+    doc =
+      document(fn assigns ->
+        ~H"""
+        <Templates.list_inspector
+          id="plain"
+          items={[%{id: 1, name: "Alder"}]}
+          list_label="Trees"
+          search_event="search"
+          select_event="select"
+        >
+          <:item :let={tree}>{tree.name}</:item>
+          <:details>Nothing selected</:details>
+        </Templates.list_inspector>
+        """
+      end)
+
+    refute present?(doc, "#plain-item-1 button[aria-describedby]")
+  end
+
+  test "a list_inspector identifies items with item_id" do
+    doc =
+      list_document(%{
+        items: [%{key: "a", name: "Alder", kind: "Deciduous"}],
+        item_id: & &1.key,
+        selected_id: "a"
+      })
+
+    assert present?(doc, "#trees-item-a button[phx-value-id=a][aria-pressed=true]")
+  end
+
+  test "a list_inspector without item identifiers raises" do
+    assert_raise ArgumentError, ~r/item_id/, fn ->
+      list_document(%{items: [%{name: "Alder"}]})
+    end
+  end
+
+  describe "list_inspector when a search finds nothing" do
+    setup do
+      %{doc: list_document(%{items: [], query: "zz", selected_id: "R-2"})}
+    end
+
+    test "shows the shared no-results empty state in the list region", %{doc: doc} do
+      assert text(doc, "#trees-list > #trees-no-results .armature-empty-state-title") ==
+               "No matching records"
+    end
+
+    test "names the query in the explanation", %{doc: doc} do
+      assert text(doc, "#trees-no-results .armature-empty-state-description") ==
+               "No records match “zz”."
+    end
+
+    test "its clear action sends an empty query to the search event", %{doc: doc} do
+      assert text(
+               doc,
+               "#trees-no-results-clear[phx-click=search][phx-value-query='']"
+             ) == "Clear search"
+    end
+
+    test "keeps the selection announced", %{doc: doc} do
+      assert text(doc, "#trees-selection") == "Selected Birch"
+    end
+
+    test "renders no list", %{doc: doc} do
+      refute present?(doc, "#trees-items, #trees-empty")
+    end
+  end
+
+  test "a list_inspector with no query and no items shows its empty words" do
+    doc = list_document(%{items: [], query: ""})
+
+    refute present?(doc, "#trees-no-results")
+    assert text(doc, "#trees-empty") == "No records to display."
+  end
+
+  test "a list_inspector shows a supplied empty_label" do
+    doc = list_document(%{items: [], query: "", empty_label: "Noch keine Bäume."})
+    assert text(doc, "#trees-empty") == "Noch keine Bäume."
+  end
+
+  test "list_inspector declares the inspector attributes as table_inspector does" do
+    shared =
+      ~w(selection_label inspector_title skip_label no_results_title no_results_label search_label clear_label count_label query)a
+
+    assert declared_attrs(:list_inspector, shared) == declared_attrs(:table_inspector, shared)
+  end
+
+  defp list_document(overrides) do
+    assigns =
+      Map.merge(
+        %{
+          items: [
+            %{id: "R-1", name: "Alder", kind: "Deciduous"},
+            %{id: "R-2", name: "Birch", kind: "Deciduous"}
+          ],
+          query: "",
+          item_id: nil,
+          selected_id: nil,
+          empty_label: "No records to display."
+        },
+        overrides
+      )
+
+    document(
+      fn assigns ->
+        ~H"""
+        <Templates.list_inspector
+          id="trees"
+          items={@items}
+          list_label="Trees"
+          query={@query}
+          search_event="search"
+          select_event="select"
+          item_id={@item_id}
+          selected_id={@selected_id}
+          selection_label={if @selected_id, do: "Selected Birch", else: "No record selected."}
+          inspector_title="Tree details"
+          empty_label={@empty_label}
+        >
+          <:item :let={tree}>{tree.name}</:item>
+          <:secondary :let={tree}>{tree.kind}</:secondary>
+          <:details>
+            <p id="tree-detail">Birch</p>
+          </:details>
+        </Templates.list_inspector>
+        """
+      end,
+      assigns
+    )
+  end
+
   describe "app_shell" do
     setup do
       %{doc: shell_document()}

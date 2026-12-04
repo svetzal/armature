@@ -13,14 +13,17 @@ defmodule Armature.Catalogue.Records do
     end
   end
 
-  def page(options) do
-    query = options.query |> String.downcase() |> String.trim()
+  def matching(query) do
+    query = query |> String.downcase() |> String.trim()
 
-    matches =
-      Enum.filter(all(), fn row ->
-        text = String.downcase(Enum.join([row.id, row.name, row.group], " "))
-        String.contains?(text, query)
-      end)
+    Enum.filter(all(), fn row ->
+      text = String.downcase(Enum.join([row.id, row.name, row.group], " "))
+      String.contains?(text, query)
+    end)
+  end
+
+  def page(options) do
+    matches = matching(options.query)
 
     key = if options.sort_by == "score", do: & &1.score, else: & &1.name
     direction = if options.sort_direction == "desc", do: :desc, else: :asc

@@ -443,6 +443,8 @@ Data components include `data_table`, `table_toolbar`, `pagination`, `inspector`
 and `record_header`. The `table_inspector` template composes the browsing workflow
 with named selection buttons, a skip link, polite selection announcements and
 an `empty_state` with a Clear search action when a search finds nothing.
+The `list_inspector` template is the same workflow for a searchable list of
+records that needs no columns, sorting or paging.
 Consumers own searching, sorting, paging and selection. Run `elixir examples/preview.exs`
 to explore 200 synthetic records in both themes; see the component guide for event
 payloads and composition examples.

@@ -696,7 +696,7 @@
     line-height: var(--armature-line-height);
   }
 
-  .armature-table-scroll {
+  .armature-table-scroll, .armature-list-scroll {
     overflow: auto;
     max-height: calc(var(--armature-control-height) * 12);
     padding: calc(var(--armature-focus-width) + var(--armature-focus-offset));
@@ -751,7 +751,7 @@
   .armature-inspector:focus-visible { outline-offset: var(--armature-focus-offset); }
   .armature-inspector h2 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-record-header h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
-  .armature-record-header p, .armature-table-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
+  .armature-record-header p, .armature-table-empty, .armature-list-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
   .armature-inspector-workflow > .armature-link {
     display: inline-flex;
     align-items: center;
@@ -832,6 +832,44 @@
   /* The row carries the selected ring in forced colours; focus keeps its own. */
   @media (forced-colors: active) {
     .armature-clickable-row .armature-button[aria-pressed="true"]:not(:focus-visible) { outline: none; }
+  }
+  /* List rows match selectable table rows: the row shows hover, focus and
+     selection with the same surfaces and marker bar, and its one button
+     covers the whole row and reads as its text. */
+  .armature-list { list-style: none; margin: var(--armature-space-zero); padding: var(--armature-space-zero); }
+  .armature-list-item { border-bottom: var(--armature-border-width) solid var(--armature-line); }
+  .armature-list-item:hover, .armature-list-item:focus-within { background: var(--armature-hover); }
+  .armature-list-item.armature-row-selected { background: var(--armature-selected); box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
+  .armature-list-item .armature-button {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+    align-content: center;
+    gap: var(--armature-space-zero);
+    width: 100%;
+    min-height: var(--armature-table-row-height);
+    padding: var(--armature-table-cell-padding);
+    border: none;
+    border-radius: var(--armature-space-zero);
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    font-size: var(--armature-text-control);
+    font-weight: var(--armature-weight-emphasis);
+    text-align: start;
+    color: inherit;
+  }
+  .armature-list-item .armature-button:hover,
+  .armature-list-item .armature-button[aria-pressed="true"],
+  .armature-list-item .armature-button[aria-pressed="true"]:hover {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .armature-list-item .armature-button:focus-visible { outline-offset: calc(var(--armature-focus-width) * -1); }
+  .armature-list-secondary { color: var(--armature-muted); font-size: var(--armature-text-micro); font-weight: var(--armature-weight-normal); }
+  @media (forced-colors: active) {
+    .armature-list-item .armature-button[aria-pressed="true"]:not(:focus-visible) { outline: none; }
   }
   .armature-table-toolbar { padding: var(--armature-space-2) var(--armature-space-4); border-bottom: var(--armature-border-width) solid var(--armature-line); justify-content: start; }
   .armature-table-toolbar [role="status"] { color: var(--armature-muted); font-size: var(--armature-text-small); font-variant-numeric: tabular-nums; }

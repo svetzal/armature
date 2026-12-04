@@ -141,7 +141,8 @@ defmodule Armature.Catalogue.BaselineExamples do
 
   defp refresh(state) do
     records = Records.page(state)
-    Map.merge(state, %{records: records, page: records.page})
+    listed = state.query |> Records.matching() |> Enum.sort_by(&{&1.name, &1.id})
+    Map.merge(state, %{records: records, page: records.page, listed: listed})
   end
 
   defp example_nav do
@@ -187,6 +188,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:table_inspector),
     do:
       "Synthetic records in compact density with local search, sorting, paging and selection. Search for \"no match\" to see the empty state and clear it. State carries across examples."
+
+  defp description(:list_inspector),
+    do:
+      "Synthetic records as a searchable list beside their details. Search, select a record, then search for \"no match\" and clear it. State carries across examples."
 
   defp description(id) when id in [:data_table, :table_toolbar, :pagination],
     do:
@@ -685,13 +690,31 @@ defmodule Armature.Catalogue.BaselineExamples do
           <:col :let={row} label="Score" numeric sort_key="score">{row.score}</:col>
           <:details><.details state={@state} /></:details>
         </Templates.table_inspector>
+      <% :list_inspector -> %>
+        <Templates.list_inspector
+          id="example-list"
+          items={@state.listed}
+          list_label="Synthetic records"
+          query={@state.query}
+          search_event="record_search"
+          selected_id={@state.selected_id}
+          select_event="record_select"
+          selection_label={@state.selection_label}
+        >
+          <:item :let={record}>{record.name}</:item>
+          <:secondary :let={record}>{record.id} · {record.group}</:secondary>
+          <:details><.details state={@state} rows={@state.listed} /></:details>
+        </Templates.list_inspector>
     <% end %>
     """
   end
 
   attr(:state, :map, required: true)
+  attr(:rows, :list, default: nil)
 
   defp details(assigns) do
+    assigns = assign(assigns, :rows, assigns.rows || assigns.state.records.rows)
+
     ~H"""
     <%= if @state.selected do %>
       <Molecules.record_header
@@ -704,7 +727,7 @@ defmodule Armature.Catalogue.BaselineExamples do
         <:fact label="Group">{@state.selected.group}</:fact>
         <:fact label="Score">{@state.selected.score}</:fact>
       </Molecules.facts>
-      <p :if={!Enum.any?(@state.records.rows, &(&1.id == @state.selected_id))}>
+      <p :if={!Enum.any?(@rows, &(&1.id == @state.selected_id))}>
         The selected record is outside the current results.
       </p>
     <% else %>
