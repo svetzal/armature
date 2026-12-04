@@ -4,6 +4,47 @@ Why this project exists and what it will and won't do: @CHARTER.md
 
 **Agent**: elixir-phoenix-craftsperson
 
+<!-- armature-shared:begin (identical in armature and armature-egui; edit both) -->
+## Armature: one design system, two libraries
+
+`armature` (Phoenix, Hex) and `armature-egui` (egui, crates.io) implement one
+design system. Stacey's intent (2026-12-03 and 2026-12-04):
+
+- **Idiomatic code, identical experience.** Each library's API is natural to
+  its platform. What a person sees and does is the same in both: appearance,
+  keyboard behaviour, interaction behaviour, semantics and default words.
+- **Full keyboard behaviour is the norm, not the exception.** Every
+  interactive component implements the keyboard model of its WAI-ARIA APG
+  pattern. Each library tests every key: Playwright for Armature and
+  egui_kittest for armature-egui.
+- **The same components in both.** A component that exists in only one
+  library is a parity gap until the other has it, or until `UX-CONTRACT.md`
+  says why it is platform-only.
+- **Borrow from shadcn/ui.** Its catalogue is the inspiration for which
+  components to add, composed through Armature's levels. Its code and styling
+  are not.
+- **No release until Stacey calls it.** Do not publish either library or bump
+  a version for release on your own initiative.
+
+`UX-CONTRACT.md` holds the shared contract: what must match, what may differ,
+where the truth lives, how to change the UX, and the contract for each
+component. It is replicated byte for byte in both repositories, like this
+block. To change the UX:
+
+1. Edit `UX-CONTRACT.md` (and this block) in this repository.
+2. Copy both, unchanged, to the sibling repository in the same session.
+3. Implement the change in both libraries, or record it as pending in
+   armature-egui's `PARITY.md`.
+4. Compare both libraries side by side, in light and dark.
+
+The `ux-contract` gate (`scripts/check-ux-contract`) fails when this block or
+`UX-CONTRACT.md` differs from the sibling repository's `main`. These two shared
+texts are the only things you copy into the sibling repository. Do not change
+the sibling's code from this repository. When the gate fails because the
+sibling changed the contract, copy its version here, or report the conflict
+when the two copies disagree in substance.
+<!-- armature-shared:end -->
+
 ## What this library is
 
 Armature governs the structure of a Phoenix component library. Consumers
@@ -20,33 +61,21 @@ may use distinct peer organisms. Layouts arrange and carry no meaning of their
 own. Do not add a level, rename one, or relax a
 composition rule without a changelog entry that says why.
 
-## Parity with armature-egui
+## Parity and keyboard: Armature's side
 
-[armature-egui](https://github.com/svetzal/armature-egui) is the sibling
-library for egui. The two are idiomatic in each language and in parity in
-what a person sees and does. Armature's API stays natural Phoenix (attrs,
-slots, LiveView events). What must match is the visible and behavioural
-contract: token values, spacing, type scale, radii, borders, focus rings,
-selected states, default words, keyboard behaviour and focus movement. When
-you change any of these, say so in the changelog entry so the egui side can
-follow. Do not edit the egui repository from here.
+The shared block above and `UX-CONTRACT.md` state the intent and the
+contract. In this repository:
 
-## Full keyboard behaviour
-
-Full keyboard behaviour is the norm, not the exception. Every interactive
-component implements the keyboard model of its
-[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) pattern, not only
-Tab and Enter. A composite widget (toolbar, listbox, grid) is one Tab stop
-with arrow-key movement inside it. When a component needs a hook for this,
-ship the hook in `priv/static/` with the component.
-
+- When a component needs a hook for its keyboard model, ship the hook in
+  `priv/static/` with the component, and register it in
+  `test/browser/connect.js` and `examples/preview.exs`.
+- Playwright is the evidence for keys: it presses every documented key in a
+  real browser. LiveViewTest cannot press keys, so it does not count here.
 - Each interactive component documents its keys in `guides/components.md`,
-  in the keyboard table and in its own section.
-- Playwright tests every documented key in a real browser. LiveViewTest
-  cannot press keys, so it does not count as evidence here.
-- Where Armature departs from the APG pattern, the guide says so and why.
-- The keyboard contract is part of parity: armature-egui builds to the same
-  keys, so record any change to it in the changelog.
+  in the keyboard table and in its own section. Where Armature departs from
+  the APG pattern, the guide says so and why.
+- Record every change to appearance, keys, behaviour, semantics or words in
+  the changelog entry, and in `UX-CONTRACT.md` in the same commit.
 
 ## Rules for the code
 
