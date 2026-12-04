@@ -10,6 +10,11 @@ application supplies the look and the components that are its own.
 > **Status:** 0.4.0, early. The public surface can change between minor
 > versions until 1.0.0. See [CHARTER.md](CHARTER.md) for scope.
 
+[armature-egui](https://github.com/svetzal/armature-egui) is the sibling
+library for Rust applications built with egui. It shares Armature's token
+roles, component names, default words and observable behaviour, not its
+code. Each library keeps the idioms of its own language.
+
 ## The level model
 
 | Level | What it is | May use |

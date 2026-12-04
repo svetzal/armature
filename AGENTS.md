@@ -20,6 +20,17 @@ may use distinct peer organisms. Layouts arrange and carry no meaning of their
 own. Do not add a level, rename one, or relax a
 composition rule without a changelog entry that says why.
 
+## Parity with armature-egui
+
+[armature-egui](https://github.com/svetzal/armature-egui) is the sibling
+library for egui. The two are idiomatic in each language and in parity in
+what a person sees and does. Armature's API stays natural Phoenix (attrs,
+slots, LiveView events). What must match is the visible and behavioural
+contract: token values, spacing, type scale, radii, borders, focus rings,
+selected states, default words, keyboard behaviour and focus movement. When
+you change any of these, say so in the changelog entry so the egui side can
+follow. Do not edit the egui repository from here.
+
 ## Rules for the code
 
 - Components are Phoenix function components with `attr` and `slot`
