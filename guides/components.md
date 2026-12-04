@@ -378,10 +378,66 @@ while the scroll region contains focus, so they cannot cover a keyboard target.
 
 Supply `select_event` and the id of an existing inspector to enable selection.
 Mark exactly one `col` slot `row_label`. Its visible content becomes a native
-button whose accessible name is the row label, with `aria-pressed` and
-`aria-controls` pointing to the inspector. It sends `%{"id" => row_id}`;
-the entire row also responds to pointer clicks. Focus within outlines the row;
-selection retains its surface and inset accent bar without moving focus.
+button whose accessible name is the row label, with `aria-controls` pointing
+to the inspector. It sends `%{"id" => row_id}`; the entire row also responds
+to pointer clicks. Each body row carries `aria-selected`, `"true"` on the
+selected row. Focus within outlines the row; selection retains its surface
+and inset accent bar without moving focus.
+
+A table that sorts or selects is a grid: the table has the `grid` role,
+named by its caption, and the `ArmatureGrid` hook. Its rows, cells and
+headings keep their native elements, which take the `row`, `gridcell` and
+`columnheader` roles inside a grid, so the markup does not repeat them. The
+grid is the Tab stop, so its scroll region is not one. A table that only
+shows data, with no `select_event` and no sortable column, stays a plain
+table: a screen reader reads it with its own table commands, and its scroll
+region stays a Tab stop for scrolling.
+
+### The grid hook
+
+The `ArmatureGrid` hook gives a sorting or selecting `data_table` the keyboard
+model of the APG data grid. The grid is one Tab stop. Tab enters it on the
+cell focused last; when that cell is gone, on the first cell of the selected
+row; else on the first data cell. Shift+Tab and Tab leave it, so the toolbar
+and pagination stay their own Tab stops. The header row is part of the grid.
+
+- Up and Down move one row and Left and Right one column. Movement stops at
+  the edges; it does not wrap.
+- Home and End move to the first and last cell in the row. Ctrl+Home moves to
+  the first cell in the grid, which is the first heading, and Ctrl+End to the
+  last cell of the last row.
+- A cell whose only content is one control, such as a sort button or the
+  row-label button, gives focus to that control. Enter and Space activate it
+  natively, so a sort heading sorts and keeps focus.
+- In a selectable grid, selection follows focus between body rows: Up, Down,
+  Ctrl+Home and Ctrl+End select the row the focus lands on, with the same
+  click event a pointer sends, so the inspector and the polite selection
+  status update. Left, Right, Home and End stay in the row and leave the
+  selection alone, and focus in the header row never changes it. Enter and
+  Space on a body cell select its row.
+- The focused cell scrolls into view. After a LiveView re-render, such as the
+  one a selection or a sort causes, focus and the Tab stop stay on the same
+  cell, found by its row's id and its column.
+
+The hook adds nothing to any live region. Without it, the sort buttons and
+row-label buttons are ordinary Tab stops. Register it beside the other hooks:
+
+```javascript
+import ArmatureGrid from "../../deps/armature/priv/static/armature-grid.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+Where this departs from the APG data grid: there is no Page Up or Page Down,
+because `pagination` pages the records. A cell with more than one control,
+which only a non-selectable table can have, is reached as a cell and its
+controls stay ordinary Tab stops; the grid has no Enter-to-enter, Escape-to-
+leave cell navigation. Use one control per cell in a sorting table. Like the
+other hooks, it is plain JavaScript with no dependencies, no inline script,
+no `eval` and no inline styles.
 The default `row_id` reads `row.id`; override it with a function returning a
 unique, DOM-safe identifier. Match `selected_id` to that function's return type.
 A selectable table whose rows have no `:id` and no `row_id` raises a clear

@@ -405,10 +405,9 @@ defmodule Armature.CatalogueTest do
 
     test "accents panel applies accent tokens to live controls", %{view: view} do
       assert has_element?(view, "#catalogue-token-accents #catalogue-focus-sample")
-      assert has_element?(view, "#catalogue-token-accents button[aria-pressed=true]")
       assert has_element?(view, "#catalogue-token-accents .armature-notice")
       assert has_element?(view, "#catalogue-token-accents .armature-select-wrap select")
-      assert has_element?(view, "#catalogue-token-selection button[aria-pressed=true]")
+      assert has_element?(view, "#catalogue-token-selection tr[aria-selected=true]")
       assert has_element?(view, "#catalogue-token-select.armature-select")
     end
 
@@ -678,9 +677,9 @@ defmodule Armature.CatalogueTest do
       assert has_element?(view, "#example-records-toolbar-count", "1 results")
     end
 
-    test "selecting a row presses it", %{view: view} do
+    test "selecting a row marks it selected", %{view: view} do
       select_first_record(view)
-      assert has_element?(view, "button[phx-value-id=R-001][aria-pressed=true]")
+      assert has_element?(view, "tr[aria-selected=true] button[phx-value-id=R-001]")
     end
 
     test "selecting a row shows its details", %{view: view} do
@@ -795,7 +794,7 @@ defmodule Armature.CatalogueTest do
 
     test "the selected row label is pressed", %{view: view} do
       select_r173(view)
-      assert has_element?(view, "#example-records-table-R-173 button[aria-pressed=true]")
+      assert has_element?(view, "#example-records-table-R-173[aria-selected=true]")
     end
 
     test "the selected row label controls the inspector", %{view: view} do
@@ -918,7 +917,7 @@ defmodule Armature.CatalogueTest do
       assert has_element?(view, "#example-list-toolbar-count", "1 results")
     end
 
-    test "selecting a row presses it", %{view: view} do
+    test "selecting a row marks it selected", %{view: view} do
       select_listed_r173(view)
       assert has_element?(view, "#example-list-item-R-173[aria-selected=true]")
     end

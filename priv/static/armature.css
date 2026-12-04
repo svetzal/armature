@@ -799,6 +799,11 @@
   .armature-table td small { display: block; color: var(--armature-muted); font-size: var(--armature-text-micro); }
   .armature-table tbody tr.armature-row-selected td:first-child { box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
 
+  /* A grid cell's focus ring sits inside the cell, so it never overlaps its
+     neighbours or hides under the scroll region's edge. */
+  .armature-table[role="grid"] th:focus-visible, .armature-table[role="grid"] td:focus-visible {
+    outline-offset: calc(var(--armature-focus-width) * -1);
+  }
   .armature-clickable-row { cursor: pointer; }
   .armature-clickable-row:focus-within {
     outline: var(--armature-focus-width) solid var(--armature-focus);
@@ -820,9 +825,7 @@
     text-align: start;
     color: inherit;
   }
-  .armature-clickable-row .armature-button:hover,
-  .armature-clickable-row .armature-button[aria-pressed="true"],
-  .armature-clickable-row .armature-button[aria-pressed="true"]:hover {
+  .armature-clickable-row .armature-button:hover {
     background: none;
     box-shadow: none;
     color: inherit;

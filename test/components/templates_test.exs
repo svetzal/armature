@@ -94,7 +94,7 @@ defmodule Armature.Components.TemplatesTest do
     end
 
     test "selected row controls the inspector", %{doc: doc} do
-      assert present?(doc, "button[aria-controls=browser-inspector][aria-pressed=true]")
+      assert present?(doc, "tr[aria-selected=true] button[aria-controls=browser-inspector]")
     end
 
     test "offers a skip link to the inspector", %{doc: doc} do

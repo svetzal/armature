@@ -72,8 +72,8 @@ for (const theme of ['light', 'dark']) {
     expect(other.shadow).toBe('none');
     expect(chosen.background).not.toBe(other.background);
     expect(chosen.color).not.toBe(other.color);
-    await expect(page.locator('#records-r1 button')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#records-r2 button')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#records-r1')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#records-r2')).toHaveAttribute('aria-selected', 'false');
     expect((await styles(page.locator('#records-r1 td').first())).shadow).not.toBe('none');
     expect((await styles(page.locator('#records-r1'))).background)
       .not.toBe((await styles(page.locator('#records-r2'))).background);

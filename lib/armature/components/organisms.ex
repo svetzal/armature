@@ -187,6 +187,12 @@ defmodule Armature.Components.Organisms do
   `empty_state/1`, in its place, inside the table's scroll region.
   The sort button's name is `sort_label`, a function from the column label
   (default "Sort by Name"), so a translation controls word order.
+
+  A table that sorts or selects is a `grid` with the `ArmatureGrid` hook from
+  `armature-grid.js`: one Tab stop, arrow keys cell by cell, and, when
+  selectable, selection that follows focus between rows. Selectable rows carry
+  `aria-selected`. A table with neither stays a plain table whose scroll
+  region is the Tab stop.
   """
   attr(:id, :string, required: true)
   attr(:rows, :list, required: true)
@@ -218,12 +224,13 @@ defmodule Armature.Components.Organisms do
       assigns
       |> assign_row_identity()
       |> assign(:sort_label, assigns.sort_label || (&default_sort_label/1))
+      |> assign(:grid, grid?(assigns))
 
     ~H"""
     <div
       id={@id <> "-scroll"}
       class={["armature-table-scroll"]}
-      tabindex="0"
+      tabindex={if !@grid, do: "0"}
       role="region"
       aria-label={@caption}
     >
@@ -236,14 +243,20 @@ defmodule Armature.Components.Organisms do
         id={@id}
         class={["armature-table", @striped && "armature-table-striped"]}
         data-density={@density}
+        role={@grid && "grid"}
+        aria-labelledby={@grid && @id <> "-caption"}
+        phx-hook={@grid && "ArmatureGrid"}
       >
-        <caption class={[@caption_hidden && "armature-sr-only"]}>{@caption}</caption>
+        <caption id={@id <> "-caption"} class={[@caption_hidden && "armature-sr-only"]}>
+          {@caption}
+        </caption>
         <thead>
           <tr>
             <th
               :for={col <- @col}
               scope="col"
               class={[col[:numeric] && "armature-numeric"]}
+              tabindex={@grid && !(@sort_event && col[:sort_key]) && "-1"}
               aria-sort={
                 if(@sort_event && col[:sort_key] && @sort_by == col[:sort_key],
                   do: sort_description(@sort_direction)
@@ -273,14 +286,18 @@ defmodule Armature.Components.Organisms do
             ]}
             phx-click={@select_event}
             phx-value-id={@select_event && @row_id.(row)}
+            aria-selected={@select_event && to_string(@selected_id == @row_id.(row))}
           >
-            <td :for={col <- @col} class={[col[:numeric] && "armature-numeric"]}>
+            <td
+              :for={col <- @col}
+              class={[col[:numeric] && "armature-numeric"]}
+              tabindex={@grid && !(@select_event && col[:row_label]) && "-1"}
+            >
               <%= if @select_event && col[:row_label] do %>
                 <Atoms.button
                   variant="secondary"
                   phx-click={@select_event}
                   phx-value-id={@row_id.(row)}
-                  aria-pressed={to_string(@selected_id == @row_id.(row))}
                   aria-controls={@inspector_id}
                 >
                   {render_slot(col, row)}
@@ -328,6 +345,13 @@ defmodule Armature.Components.Organisms do
   end
 
   defp default_sort_label(label), do: "Sort by #{label}"
+
+  # A table people sort or select from is a grid with one tab stop; a table
+  # that only shows data stays a plain table, read with the screen reader's
+  # own table commands.
+  defp grid?(%{select_event: select_event}) when not is_nil(select_event), do: true
+  defp grid?(%{sort_event: nil}), do: false
+  defp grid?(assigns), do: Enum.any?(assigns.col, & &1[:sort_key])
 
   defp sort_icon(false, _direction), do: "arrow-up-down"
   defp sort_icon(true, "asc"), do: "arrow-up"
