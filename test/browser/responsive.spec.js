@@ -124,6 +124,24 @@ for (const theme of ['light', 'dark']) {
     await expect(link).toHaveAccessibleName('Library home');
   });
 
+  test(`the catalogue brand wraps only between words in the narrow rail (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const width of [1024, 799, 700, 600, 521, 400, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/ui?node=sheet');
+      const lines = await page.locator('.armature-side-nav-brand > :is(a, span)').evaluate(element => {
+        const node = [...element.childNodes].find(child => child.nodeType === Node.TEXT_NODE && child.textContent.trim());
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const fits = element.scrollWidth <= element.clientWidth + 1;
+        return { lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, fits, text: node.textContent.trim() };
+      });
+      expect(lines.text).toBe('Armature');
+      expect(lines.lines, `one line at ${width}px`).toBe(1);
+      expect(lines.fits, `no overflow at ${width}px`).toBe(true);
+    }
+  });
+
   test(`a brand without a mark keeps its subtitle at the brand's content edge (${theme})`, async ({ page }) => {
     await page.goto(`/fixtures?theme=${theme}`);
     const brand = page.locator('#plain-brand .armature-side-nav-brand');

@@ -414,8 +414,12 @@
      is stacked across a narrow page. Consumers without an app shell can name
      an ancestor armature-nav-layout themselves. */
   .armature-app-shell-content { container: armature-content armature-nav-layout / inline-size; }
+  /* The narrow rail steps the brand down so a one-word title fits. The
+     brand wraps only between words; a single word too long for the rail
+     breaks rather than overflow it. */
   @container armature-shell (width < 800px) {
     .armature-app-shell-grid { grid-template-columns: var(--armature-rail-width-narrow) minmax(0, 1fr); }
+    .armature-side-nav-brand { font-size: calc(var(--armature-text-brand) * 0.75); }
   }
   @container armature-nav-layout (width < 760px) {
     .armature-grouped-nav-links { display: none; }
@@ -424,7 +428,7 @@
   @container armature-shell (width < 520px) {
     .armature-app-shell-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
     .armature-side-nav { flex-direction: row; flex-wrap: wrap; padding: var(--armature-space-3); }
-    .armature-side-nav-brand { flex-basis: 100%; padding: var(--armature-space-zero) var(--armature-space-3); margin: var(--armature-space-zero); border: none; }
+    .armature-side-nav-brand { flex-basis: 100%; padding: var(--armature-space-zero) var(--armature-space-3); margin: var(--armature-space-zero); border: none; font-size: var(--armature-text-brand); }
     .armature-side-nav-brand small, .armature-side-nav > .armature-eyebrow, .armature-side-nav-footnote { display: none; }
     .armature-side-nav nav { flex-direction: row; flex-wrap: wrap; }
     .armature-app-shell-content { padding-inline: var(--armature-space-4); }
