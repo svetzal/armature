@@ -65,6 +65,11 @@ and register what you add. Full guides: `deps/armature/README.md` and
   the opener. Register the `ArmatureDialog` hook from
   `deps/armature/priv/static/armature-dialog.js`; the dialog needs it to open.
   Do not hand-build a modal.
+- Show the Phoenix flash with one `toast_group` in the layout, in place of
+  Phoenix's generated flash group, and register the `ArmatureToasts` hook
+  from `deps/armature/priv/static/armature-toasts.js`. Use the info,
+  success, warning and error flash keys. Never move focus to a toast. For a
+  message that must stay on the page, use `notice` instead.
 - Do not put Tailwind or other utility classes on Armature components or copy
   their markup. Extend instead (see below).
 

@@ -31,11 +31,11 @@ scope out of production; the catalogue does not add authentication. It defines
 LiveView routes only and inherits your pipeline, root layout and LiveSocket.
 Load `armature.css` and your token overrides in that layout, just as for your
 other components. No additional JavaScript bundles are required. Register the
-`ArmatureToolbar`, `ArmatureList`, `ArmatureGrid`, `ArmatureMenu` and
-`ArmatureDialog` hooks in your LiveSocket, as the
+`ArmatureToolbar`, `ArmatureList`, `ArmatureGrid`, `ArmatureMenu`,
+`ArmatureDialog` and `ArmatureToasts` hooks in your LiveSocket, as the
 [component guide](components.md#the-toolbar-hook) shows, so the `toolbar`,
-`list_inspector`, `data_table`, `table_inspector`, `action_menu` and
-`confirm_dialog` examples have their full keyboard models. Without them the
+`list_inspector`, `data_table`, `table_inspector`, `action_menu`,
+`confirm_dialog` and `toast_group` examples have their full behaviour. Without them the
 examples still work with Tab, Enter selects a list option or a table row, and
 a click opens the menu; only the confirmation dialog needs its hook to open.
 The catalogue renders its own presentation inline from

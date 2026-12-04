@@ -627,6 +627,42 @@
   @media (pointer: coarse) {
     .armature-menu-item { min-height: var(--armature-target-enhanced); }
   }
+  /* Toasts stack at the top inline-end corner, over the page. Only the toasts
+     take the pointer, so the corner around them stays usable. */
+  .armature-toasts {
+    position: fixed;
+    z-index: 2;
+    inset-block-start: var(--armature-space-shell);
+    inset-inline-end: var(--armature-space-shell);
+    display: flex;
+    flex-direction: column;
+    gap: var(--armature-space-2);
+    inline-size: calc(var(--armature-search-width) * 1.5);
+    max-inline-size: calc(100% - var(--armature-space-shell) * 2);
+    pointer-events: none;
+  }
+  .armature-toast-region { display: flex; flex-direction: column; gap: var(--armature-space-2); }
+  .armature-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--armature-space-2);
+    padding: var(--armature-space-2);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+    background: var(--armature-paper);
+    box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
+    pointer-events: auto;
+  }
+  .armature-toast[hidden] { display: none; }
+  .armature-toast > .armature-notice { flex: 1; }
+  @media (max-width: 40rem) {
+    .armature-toasts {
+      inset-inline: var(--armature-space-4);
+      inline-size: auto;
+      max-inline-size: none;
+    }
+  }
+
   /* A confirmation dialog: a modal panel over a dimmed page. */
   .armature-dialog {
     box-sizing: border-box;

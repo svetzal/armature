@@ -27,9 +27,9 @@ defmodule PreviewLayout do
   @stylesheet @font_stylesheet <> File.read!(Path.expand("../priv/static/armature.css", __DIR__))
 
   # The playground's layout builds its LiveSocket from window.hooks, so the
-  # toolbar, list, grid, menu and dialog hooks join that object before the socket's views mount. An
+  # toolbar, list, grid, menu, dialog and toasts hooks join that object before the socket's views mount. An
   # application imports the module in app.js instead; see guides/components.md.
-  @toolbar_hook (for name <- ~w(toolbar list grid menu dialog), into: "" do
+  @toolbar_hook (for name <- ~w(toolbar list grid menu dialog toasts), into: "" do
                   hook = "Armature" <> String.capitalize(name)
 
                   "(function () {\n" <>

@@ -14,7 +14,8 @@ Playwright suite presses each key below in a real browser. A composite
 widget is one Tab stop with arrow-key movement inside; its hook gives it that
 (see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook),
 [the grid hook](#the-grid-hook) and [the menu hook](#the-menu-hook)); the
-[dialog hook](#the-dialog-hook) makes `confirm_dialog` modal. Without its hook each composite still
+[dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
+[toasts hook](#the-toasts-hook) times toasts. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -28,6 +29,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
 | `action_menu` | Menu button | Enter, Space or Down on the trigger opens the menu on the first item; Up opens it on the last. Down and Up move and wrap; Home and End go to the first and last item; a character moves to the next item that starts with it. Enter and Space activate and close. Escape closes and returns focus to the trigger; Tab closes and moves on. A disabled item is reached and does nothing. |
 | `confirm_dialog` | Alert dialog | Opening focuses Cancel. Tab and Shift+Tab move between the buttons and wrap. Escape cancels. Enter and Space activate. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
+| `toast_group` | None (see the UX contract) | A toast never takes focus. Each dismiss button is a Tab stop; Enter and Space dismiss, and focus returns to where it was before it entered the stack. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
@@ -87,6 +89,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `side_nav` | `eyebrow`, `link` | Named section navigation with a brand and footnote. |
 | `data_table` | `button`, `icon` | A sortable native table with named record selection. |
 | `action_menu` | `button`, `icon`, `icon_button`, `menu_item` | A button that opens a short menu of actions. |
+| `toast_group` | `notice`, `icon_button` | Phoenix flash messages as announced, dismissible toasts. |
 | `inspector` | — | A named complementary details landmark. |
 
 ## Templates
@@ -484,6 +487,62 @@ const liveSocket = new LiveSocket("/live", Socket, {
 
 The hook has no dependencies, no inline script and no `eval`, and sets no
 inline styles.
+
+## Toasts
+
+`toast_group` is an **organism** that shows the Phoenix flash as toasts. Put
+one in the application's layout, in place of Phoenix's generated
+`flash_group`:
+
+```heex
+<.toast_group flash={@flash} />
+```
+
+The `info`, `success`, `warning` and `error` keys of the flash each become a
+toast: the message in a `notice` of the same tone (info uses the neutral
+tone) and a dismiss `icon_button` named "Dismiss". Other keys are not shown.
+At most one toast of each kind shows, so a new message of a kind replaces the
+one showing. The stack sits at the top inline-end corner of the viewport, in
+the order error, warning, success, info from the top, and spans the width
+inside the page gutter on a narrow viewport.
+
+Errors sit in an assertive `alert` region; the other kinds sit in a polite
+`status` region. Both regions render even when they are empty, so a screen
+reader announces a toast when it arrives. A toast never takes focus.
+Dismissing a toast sends `clear_event` with `%{key: kind}` and hides it. The
+default, `"lv:clear-flash"`, is the event LiveView itself uses to clear a key
+from the flash; pass your own event when the messages come from your own
+state, as the catalogue does.
+
+A connection toast, in the alert region, shows while LiveView is
+disconnected after a client or server error and hides again when the socket
+reconnects. It has no dismiss button. Its words are `connection_title`
+("Connection lost") and `connection_label` ("Reconnecting…"), and
+`dismiss_label` words the dismiss buttons.
+
+### The toasts hook
+
+The `ArmatureToasts` hook times the toasts. Every toast but an error
+dismisses itself after `timeout` milliseconds (8000 by default), through its
+own dismiss button, so the server hears the same event as a click. An error
+stays until a person dismisses it (WCAG 2.2.1). The timer pauses while the
+pointer is over the toast or focus is in it, resumes with the time left, and
+restarts when the toast's message changes. When a person dismisses a toast
+from its button, focus returns to the element that had it before focus
+entered the stack. Without the hook every toast stays until dismissed.
+
+```javascript
+import ArmatureToasts from "../../deps/armature/priv/static/armature-toasts.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+On a controller page there is no LiveView, so a toast shows its message but
+its dismiss button does nothing; show controller flash with `notice` in the
+page instead. The hook has no dependencies, no inline script and no `eval`.
 
 ## Feedback
 

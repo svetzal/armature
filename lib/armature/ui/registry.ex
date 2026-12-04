@@ -287,6 +287,14 @@ defmodule Armature.UI.Registry do
         uses: [:button, :icon, :icon_button, :menu_item]
       },
       %Node{
+        id: :toast_group,
+        level: :organism,
+        module: Organisms,
+        function: :toast_group,
+        purpose: "Phoenix flash messages as announced, dismissible toasts.",
+        uses: [:notice, :icon_button]
+      },
+      %Node{
         id: :inspector,
         level: :organism,
         module: Organisms,

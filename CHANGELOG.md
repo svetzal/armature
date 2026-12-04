@@ -10,6 +10,16 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `toast_group` organism that shows the Phoenix flash as toasts, in place
+  of the generated `flash_group`. The `info`, `success`, `warning` and
+  `error` keys each become one toast with a `notice` and a dismiss
+  `icon_button`; errors sit in an assertive alert region and the rest in a
+  polite status region, and a connection toast shows while LiveView is
+  disconnected. Dismissing sends `clear_event` (default `"lv:clear-flash"`).
+  The new `ArmatureToasts` hook (`priv/static/armature-toasts.js`) dismisses
+  every toast but an error after 8 seconds, pauses while it is hovered or
+  focused, and returns focus after a keyboard dismissal. A toast never takes
+  focus.
 - `guides/roadmap.md` compares Armature with the shadcn/ui component list,
   judges each missing component against the charter, and orders the ten
   that fit by their value to Bedrock, Roost and the system template.
