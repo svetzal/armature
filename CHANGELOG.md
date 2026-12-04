@@ -10,6 +10,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- An `empty_state` molecule: a `title` that says what is missing, an
+  explanation, and an optional `actions` slot for the way forward. It is not
+  a live region and has no surface of its own, so it sits inside a list,
+  panel or inspector. The catalogue shows it in a panel and an inspector, and
+  the `panel` example's empty panel now uses it.
 - A `label` atom: a native label bound to its control by `for`, with
   `visually_hidden` to name a control for assistive technology only.
   `use Armature.Components` now imports `label/1`, which clashes with a

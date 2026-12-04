@@ -15,9 +15,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   level modules.
 - Prefer Armature components over Phoenix's generated core components and over
   hand-written markup: `button`, `link`, `label`, `field`, `status`, `notice`,
-  `facts`, `panel`, `data_table`, `table_toolbar`, `pagination`, `inspector`,
-  `record_header`, `icon_button`, `toolbar`, and the layouts `stack`,
-  `cluster`, `grid` and `split`.
+  `facts`, `empty_state`, `panel`, `data_table`, `table_toolbar`,
+  `pagination`, `inspector`, `record_header`, `icon_button`, `toolbar`, and
+  the layouts `stack`, `cluster`, `grid` and `split`.
 - Forms: use `field` with `field={@form[:name]}` and a visible `label`. Use
   `type` for `select`, `textarea` and `checkbox`. Do not hand-build label,
   hint and error markup; `field` binds them with `aria-describedby` and
@@ -136,5 +136,8 @@ and register what you add. Full guides: `deps/armature/README.md` and
   label or an accessible name; never show state by colour alone.
 - Notices: use `result` for an outcome the person should hear; error results
   become alerts. Static guidance stays a plain notice.
+- Empty regions: use `empty_state` with a `title` and an explanation, and put
+  the way forward in its `actions` slot. Do not make it a live region; let the
+  change that emptied the region announce itself.
 - Check visual changes in a browser through the catalogue, in light and dark
   and at a narrow width, as well as with tests.

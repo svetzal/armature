@@ -317,6 +317,55 @@ defmodule Armature.Components.MoleculesTest do
     assert text(doc, "#guidance") == "Supporting information"
   end
 
+  describe "empty_state" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.empty_state id="no-items" title="No items yet" data-region="items">
+            <p>Items you add appear here.</p>
+            <:actions><Atoms.button id="add-item">Add an item</Atoms.button></:actions>
+          </Molecules.empty_state>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "says what is missing in its title", %{doc: doc} do
+      assert text(doc, "#no-items .armature-empty-state-title") == "No items yet"
+    end
+
+    test "explains the empty region in words", %{doc: doc} do
+      assert text(doc, "#no-items .armature-empty-state-description") ==
+               "Items you add appear here."
+    end
+
+    test "offers its actions", %{doc: doc} do
+      assert text(doc, "#no-items .armature-empty-state-actions button#add-item") ==
+               "Add an item"
+    end
+
+    test "is not a live region", %{doc: doc} do
+      refute present?(doc, "#no-items[role], #no-items[aria-live], #no-items [aria-live]")
+    end
+
+    test "forwards other attributes to its outer element", %{doc: doc} do
+      assert present?(doc, "#no-items[data-region=items]")
+    end
+  end
+
+  test "an empty state renders no actions region without actions" do
+    doc =
+      document(fn assigns ->
+        ~H"""
+        <Molecules.empty_state title="Nothing here">No records exist yet.</Molecules.empty_state>
+        """
+      end)
+
+    refute present?(doc, ".armature-empty-state-actions")
+  end
+
   describe "table_toolbar" do
     setup do
       doc =

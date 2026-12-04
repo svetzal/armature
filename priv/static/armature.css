@@ -650,6 +650,30 @@
   .armature-notice.armature-tone-error { border-inline-start-color: var(--armature-error-emphasis); }
   .armature-notice-title { margin: var(--armature-space-zero) var(--armature-space-zero) var(--armature-space-2); }
   .armature-notice-actions { margin-top: var(--armature-space-3); }
+  /* An empty state has no surface of its own: it takes the surface of the
+     list, panel or inspector that holds it, and centres its words there. */
+  .armature-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--armature-space-2);
+    padding: var(--armature-space-6) var(--armature-space-4);
+    text-align: center;
+    color: var(--armature-ink);
+    font-family: var(--armature-font-sans);
+    font-size: var(--armature-text-control);
+    line-height: var(--armature-line-height);
+    white-space: normal;
+  }
+  .armature-empty-state-title { margin: var(--armature-space-zero); font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); }
+  .armature-empty-state-description { color: var(--armature-muted); }
+  .armature-empty-state-description p { margin: var(--armature-space-zero); }
+  .armature-empty-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--armature-space-2);
+    margin-top: var(--armature-space-2);
+  }
   .armature-stack { display: flex; flex-direction: column; gap: var(--armature-space-4); }
   .armature-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--armature-space-4); }
   .armature-grid { container: armature-grid / inline-size; }

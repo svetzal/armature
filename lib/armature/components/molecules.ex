@@ -244,6 +244,33 @@ defmodule Armature.Components.Molecules do
     """
   end
 
+  @doc """
+  What an empty list, panel or inspector means, in words, with an optional way forward.
+
+  `title` says what is missing and the content explains why, or what would put
+  something here. The `actions` slot holds the controls that move on, such as
+  a button that clears a search. The empty state is not a live region: the
+  change that emptied the region announces itself, for example through a
+  result count. It has no surface or border of its own, so it sits inside the
+  region that holds it. `rest` forwards attributes such as LiveView bindings
+  to its outer element.
+  """
+  attr(:id, :string, default: nil)
+  attr(:title, :string, required: true)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+  slot(:actions)
+
+  def empty_state(assigns) do
+    ~H"""
+    <div id={@id} class={["armature-empty-state"]} {@rest}>
+      <p class={["armature-empty-state-title"]}>{@title}</p>
+      <div class={["armature-empty-state-description"]}>{render_slot(@inner_block)}</div>
+      <div :if={@actions != []} class={["armature-empty-state-actions"]}>{render_slot(@actions)}</div>
+    </div>
+    """
+  end
+
   @doc "A description list of labelled facts. Values may contain lower-level components."
   slot :fact, required: true do
     attr(:label, :string, required: true)
