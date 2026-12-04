@@ -16,6 +16,7 @@ defmodule Armature.Components.Templates do
   @paging_attributes Attributes.paging()
   @toolbar_attributes Attributes.toolbar()
   @ordering_attributes Attributes.ordering()
+  @inspector_attributes Attributes.inspector()
 
   @doc """
   An application shell with a skip link, side navigation, context bar and page heading.
@@ -128,11 +129,7 @@ defmodule Armature.Components.Templates do
   attr(:row_id, :any, default: nil)
   attr(:select_event, :string, required: true)
   attr(:selected_id, :any, default: nil)
-  attr(:selection_label, :string, default: "No record selected.")
-  attr(:inspector_title, :string, default: "Record details")
-  attr(:skip_label, :string, default: nil)
-  attr(:no_results_title, :string, default: "No matching records")
-  attr(:no_results_label, :any, default: nil)
+  for {name, type, opts} <- @inspector_attributes, do: attr(name, type, opts)
   for {name, type, opts} <- @toolbar_attributes, do: attr(name, type, opts)
   for {name, type, opts} <- @ordering_attributes, do: attr(name, type, opts)
   for {name, type, opts} <- @paging_attributes, do: attr(name, type, opts)
@@ -145,14 +142,91 @@ defmodule Armature.Components.Templates do
   slot(:details, required: true)
 
   def table_inspector(assigns) do
+    ~H"""
+    <.inspector_workflow
+      id={@id}
+      class="armature-table-inspector"
+      selection_label={@selection_label}
+      inspector_title={@inspector_title}
+      skip_label={@skip_label}
+    >
+      <Molecules.table_toolbar
+        id={@id <> "-toolbar"}
+        search_event={@search_event}
+        search_label={@search_label}
+        clear_label={@clear_label}
+        count_label={@count_label}
+        query={@query}
+        total={@total}
+      >
+        <:actions>{render_slot(@actions)}</:actions>
+      </Molecules.table_toolbar>
+      <Organisms.data_table
+        id={@id <> "-table"}
+        rows={@rows}
+        caption={@caption}
+        density={@density}
+        sort_by={@sort_by}
+        sort_direction={@sort_direction}
+        sort_event={@sort_event}
+        sort_label={@sort_label}
+        row_id={@row_id}
+        select_event={@select_event}
+        selected_id={@selected_id}
+        inspector_id={@id <> "-inspector"}
+      >
+        <:col :let={row} :for={col <- @col} {Map.drop(col, [:__slot__, :inner_block])}>
+          {render_slot(col, row)}
+        </:col>
+        <:empty :if={@query != ""}>
+          <.no_results
+            id={@id <> "-no-results"}
+            query={@query}
+            search_event={@search_event}
+            title={@no_results_title}
+            label={@no_results_label}
+            clear_label={@clear_label}
+          />
+        </:empty>
+      </Organisms.data_table>
+      <Molecules.pagination
+        id={@id <> "-pagination"}
+        page={@page}
+        pages={@pages}
+        first={@first}
+        last={@last}
+        total={@total}
+        page_event={@page_event}
+        page_size={@page_size}
+        page_sizes={@page_sizes}
+        size_event={@size_event}
+        label={@label}
+        previous_label={@previous_label}
+        next_label={@next_label}
+        page_size_label={@page_size_label}
+        range_label={@range_label}
+      />
+      <:details>{render_slot(@details)}</:details>
+    </.inspector_workflow>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:class, :string, required: true)
+  attr(:selection_label, :string, required: true)
+  attr(:inspector_title, :string, required: true)
+  attr(:skip_label, :string, required: true)
+  slot(:inner_block, required: true)
+  slot(:details, required: true)
+
+  # The frame the inspector templates share: a skip link to the inspector, a
+  # polite selection status, and the browsing region beside the inspector.
+  defp inspector_workflow(assigns) do
     assigns =
-      assign(assigns,
-        skip_label: assigns.skip_label || "Skip to " <> assigns.inspector_title,
-        no_results_label: assigns.no_results_label || (&default_no_results_label/1)
-      )
+      assign(assigns, :skip_label, assigns.skip_label || "Skip to " <> assigns.inspector_title)
 
     ~H"""
-    <div id={@id} class={["armature-table-inspector"]}>
+    <div id={@id} class={["armature-inspector-workflow", @class]}>
       <Atoms.link href={"##{@id}-inspector"}>{@skip_label}</Atoms.link>
       <p
         id={@id <> "-selection"}
@@ -164,65 +238,7 @@ defmodule Armature.Components.Templates do
         {@selection_label}
       </p>
       <Layouts.split>
-        <Molecules.table_toolbar
-          id={@id <> "-toolbar"}
-          search_event={@search_event}
-          search_label={@search_label}
-          clear_label={@clear_label}
-          count_label={@count_label}
-          query={@query}
-          total={@total}
-        >
-          <:actions>{render_slot(@actions)}</:actions>
-        </Molecules.table_toolbar>
-        <Organisms.data_table
-          id={@id <> "-table"}
-          rows={@rows}
-          caption={@caption}
-          density={@density}
-          sort_by={@sort_by}
-          sort_direction={@sort_direction}
-          sort_event={@sort_event}
-          sort_label={@sort_label}
-          row_id={@row_id}
-          select_event={@select_event}
-          selected_id={@selected_id}
-          inspector_id={@id <> "-inspector"}
-        >
-          <:col :let={row} :for={col <- @col} {Map.drop(col, [:__slot__, :inner_block])}>
-            {render_slot(col, row)}
-          </:col>
-          <:empty :if={@query != ""}>
-            <Molecules.empty_state id={@id <> "-no-results"} title={@no_results_title}>
-              {@no_results_label.(@query)}
-              <:actions>
-                <Atoms.button
-                  id={@id <> "-no-results-clear"}
-                  variant="secondary"
-                  phx-click={@search_event}
-                  phx-value-query=""
-                >{@clear_label}</Atoms.button>
-              </:actions>
-            </Molecules.empty_state>
-          </:empty>
-        </Organisms.data_table>
-        <Molecules.pagination
-          id={@id <> "-pagination"}
-          page={@page}
-          pages={@pages}
-          first={@first}
-          last={@last}
-          total={@total}
-          page_event={@page_event}
-          page_size={@page_size}
-          page_sizes={@page_sizes}
-          size_event={@size_event}
-          label={@label}
-          previous_label={@previous_label}
-          next_label={@next_label}
-          page_size_label={@page_size_label}
-          range_label={@range_label}
-        />
+        {render_slot(@inner_block)}
         <:secondary>
           <Organisms.inspector id={@id <> "-inspector"} title={@inspector_title}>
             {render_slot(@details)}
@@ -230,6 +246,34 @@ defmodule Armature.Components.Templates do
         </:secondary>
       </Layouts.split>
     </div>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:query, :string, required: true)
+  attr(:search_event, :string, required: true)
+  attr(:title, :string, required: true)
+  attr(:label, :any, required: true)
+  attr(:clear_label, :string, required: true)
+
+  # What the inspector templates show when a search finds nothing. Its action
+  # clears the query as the toolbar's clear button does; that button leaves in
+  # the same render and returns focus to the search input.
+  defp no_results(assigns) do
+    assigns = assign(assigns, :label, assigns.label || (&default_no_results_label/1))
+
+    ~H"""
+    <Molecules.empty_state id={@id} title={@title}>
+      {@label.(@query)}
+      <:actions>
+        <Atoms.button
+          id={@id <> "-clear"}
+          variant="secondary"
+          phx-click={@search_event}
+          phx-value-query=""
+        >{@clear_label}</Atoms.button>
+      </:actions>
+    </Molecules.empty_state>
     """
   end
 
