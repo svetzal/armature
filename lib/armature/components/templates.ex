@@ -211,6 +211,109 @@ defmodule Armature.Components.Templates do
     """
   end
 
+  @doc """
+  A searchable list of records beside the details of the selected one.
+
+  It is `table_inspector/1` for records that need no columns, sorting or
+  paging. The caller owns `items`, `query` and selection, as there. The
+  toolbar's search sends `%{"query" => query}` to `search_event` on change
+  and an empty `query` when cleared. Each item is one row in a list named by
+  `list_label`, and each row is one native button that sends
+  `%{"id" => id}` to `select_event`, with `aria-pressed` and `aria-controls`
+  pointing at the inspector. The `item` slot is the row's label and its
+  accessible name; the optional `secondary` slot is a muted second line that
+  describes the row. Both receive the item. `item_id` is a function from an
+  item to its unique, DOM-safe identifier (default: its `:id`); match
+  `selected_id` to its return type. Selected rows use the same surface and
+  marker bar as selected `data_table/1` rows.
+
+  The skip link, selection announcement and narrow-layout stacking follow
+  `table_inspector/1`, with the same `selection_label`, `inspector_title` and
+  `skip_label`. So does the no-results empty state: `no_results_title`,
+  `no_results_label` and a clear action reading `clear_label`, after which
+  focus returns to the search input. With no query and no items the list
+  shows `empty_label` (default "No records to display.").
+  """
+  attr(:id, :string, required: true)
+  attr(:items, :list, required: true)
+  attr(:list_label, :string, required: true)
+  attr(:search_event, :string, required: true)
+  attr(:select_event, :string, required: true)
+  attr(:item_id, :any, default: nil)
+  attr(:selected_id, :any, default: nil)
+  attr(:empty_label, :string, default: "No records to display.")
+  for {name, type, opts} <- @inspector_attributes, do: attr(name, type, opts)
+  for {name, type, opts} <- @toolbar_attributes, do: attr(name, type, opts)
+  slot(:item, required: true)
+  slot(:secondary)
+  slot(:actions)
+  slot(:details, required: true)
+
+  def list_inspector(assigns) do
+    assigns = assign(assigns, :item_id, item_identity(assigns))
+
+    ~H"""
+    <.inspector_workflow
+      id={@id}
+      class="armature-list-inspector"
+      selection_label={@selection_label}
+      inspector_title={@inspector_title}
+      skip_label={@skip_label}
+    >
+      <Molecules.table_toolbar
+        id={@id <> "-toolbar"}
+        search_event={@search_event}
+        search_label={@search_label}
+        clear_label={@clear_label}
+        count_label={@count_label}
+        query={@query}
+        total={length(@items)}
+      >
+        <:actions>{render_slot(@actions)}</:actions>
+      </Molecules.table_toolbar>
+      <div id={@id <> "-list"} class={["armature-list-scroll"]}>
+        <ul :if={@items != []} id={@id <> "-items"} class={["armature-list"]} aria-label={@list_label}>
+          <li
+            :for={item <- @items}
+            id={"#{@id}-item-#{@item_id.(item)}"}
+            class={["armature-list-item", @selected_id == @item_id.(item) && "armature-row-selected"]}
+          >
+            <Atoms.button
+              variant="secondary"
+              phx-click={@select_event}
+              phx-value-id={@item_id.(item)}
+              aria-pressed={to_string(@selected_id == @item_id.(item))}
+              aria-controls={@id <> "-inspector"}
+              aria-labelledby={"#{@id}-item-#{@item_id.(item)}-label"}
+              aria-describedby={@secondary != [] && "#{@id}-item-#{@item_id.(item)}-secondary"}
+            >
+              <span id={"#{@id}-item-#{@item_id.(item)}-label"}>{render_slot(@item, item)}</span>
+              <span
+                :if={@secondary != []}
+                id={"#{@id}-item-#{@item_id.(item)}-secondary"}
+                class={["armature-list-secondary"]}
+              >{render_slot(@secondary, item)}</span>
+            </Atoms.button>
+          </li>
+        </ul>
+        <.no_results
+          :if={@items == [] && @query != ""}
+          id={@id <> "-no-results"}
+          query={@query}
+          search_event={@search_event}
+          title={@no_results_title}
+          label={@no_results_label}
+          clear_label={@clear_label}
+        />
+        <p :if={@items == [] && @query == ""} id={@id <> "-empty"} class={["armature-list-empty"]}>
+          {@empty_label}
+        </p>
+      </div>
+      <:details>{render_slot(@details)}</:details>
+    </.inspector_workflow>
+    """
+  end
+
   attr(:id, :string, required: true)
   attr(:class, :string, required: true)
   attr(:selection_label, :string, required: true)
@@ -275,6 +378,17 @@ defmodule Armature.Components.Templates do
       </:actions>
     </Molecules.empty_state>
     """
+  end
+
+  defp item_identity(%{item_id: item_id}) when is_function(item_id, 1), do: item_id
+
+  defp item_identity(assigns) do
+    if Enum.all?(assigns.items, &(is_map(&1) and Map.has_key?(&1, :id))) do
+      & &1.id
+    else
+      raise ArgumentError,
+            "list_inspector needs an item identifier: pass item_id, or give every item an :id"
+    end
   end
 
   defp default_no_results_label(query), do: "No records match “#{query}”."

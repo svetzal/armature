@@ -22,6 +22,15 @@ Until 1.0.0, a minor version can change the public surface.
   sends an empty query to `search_event`. An empty collection with no search
   still shows the table's `empty_label`. `table_inspector` now uses `button`
   and `empty_state` in the registry.
+- A `list_inspector` template: a labelled search, a list of selectable rows
+  and the inspector beside them, for records that need no columns, sorting or
+  paging. It matches armature-egui's `ListInspector`. The caller owns
+  `items`, `query` and selection; `search_event` and `select_event` carry
+  them. The `item` slot names each row and the optional `secondary` slot
+  describes it. Rows use the selected-row surface and marker bar of
+  `data_table`. It shares `table_inspector`'s skip link, selection
+  announcement, no-results empty state and focus return, and its
+  `empty_label` reads "No records to display." by default.
 - `data_table` takes an optional `empty` slot, rendered in its scroll region
   in place of `empty_label` when there are no rows.
 - A `label` atom: a native label bound to its control by `for`, with
@@ -32,6 +41,10 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- The layout rules `table_inspector` used now target a shared
+  `armature-inspector-workflow` class, which both inspector templates carry.
+  `table_inspector` keeps its `armature-table-inspector` class, so a
+  consumer rule on that class still matches.
 - `Armature.Registry.snapshot/2` returns an `%Armature.Registry.Snapshot{}`
   struct instead of a bare map, and `Armature.Tokens.all/0` returns
   `%Armature.Tokens.Token{}` structs whose `contrast` field is always present

@@ -901,6 +901,72 @@ defmodule Armature.CatalogueTest do
     end
   end
 
+  describe "list examples" do
+    setup do
+      {:ok, view, _} = live(build_conn(), "/ui?node=list_inspector")
+      %{view: view}
+    end
+
+    test "search narrows the listed records", %{view: view} do
+      list_search(view, "R-173")
+      assert has_element?(view, "#example-list-toolbar-count", "1 results")
+    end
+
+    test "selecting a row presses it", %{view: view} do
+      select_listed_r173(view)
+      assert has_element?(view, "#example-list-item-R-173 button[aria-pressed=true]")
+    end
+
+    test "selecting a row announces the selection", %{view: view} do
+      select_listed_r173(view)
+      assert has_element?(view, "#example-list-selection", "Selected R-173, Example 001.")
+    end
+
+    test "selecting a row shows its details", %{view: view} do
+      select_listed_r173(view)
+      assert has_element?(view, "#example-list-inspector #example-selected-record", "R-173")
+    end
+
+    test "selection survives a re-render from another search", %{view: view} do
+      select_listed_r173(view)
+      list_search(view, "Group 2")
+      assert has_element?(view, "#example-list-selection", "Selected R-173, Example 001.")
+    end
+
+    test "a search with no matches shows the no-results empty state", %{view: view} do
+      list_search(view, "no match")
+      assert has_element?(view, "#example-list-no-results", "No records match “no match”.")
+    end
+
+    test "the empty state's action restores every record", %{view: view} do
+      list_search(view, "no match")
+      view |> element("#example-list-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-list-toolbar-count", "200 results")
+    end
+
+    test "the empty state's action empties the search input", %{view: view} do
+      list_search(view, "no match")
+      view |> element("#example-list-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-list-toolbar-search[value='']")
+    end
+
+    test "the empty state's action keeps the selection", %{view: view} do
+      select_listed_r173(view)
+      list_search(view, "no match")
+      view |> element("#example-list-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-list-item-R-173 button[aria-pressed=true]")
+    end
+  end
+
+  defp list_search(view, query) do
+    view |> form("#example-list-toolbar-search-form", %{"query" => query}) |> render_change()
+  end
+
+  defp select_listed_r173(view) do
+    list_search(view, "R-173")
+    view |> element("#example-list-item-R-173 button") |> render_click()
+  end
+
   describe "aliased nested scope" do
     setup do
       {:ok, view, _} = live(build_conn(), "/nested/ui?node=marker")

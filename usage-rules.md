@@ -63,6 +63,11 @@ and register what you add. Full guides: `deps/armature/README.md` and
   mark one column `row_label`. That column's content becomes the row's only
   button. A selectable row contains exactly one action. For rows that need more
   actions, use a non-selectable table with links, or a details pattern.
+- For records that need no columns, sorting or paging, use `list_inspector`:
+  `items`, a `list_label`, an `item` slot for each row's name and an optional
+  `secondary` slot for its second line. Each row is one button; do not put
+  other controls in the slots. Search, selection and the no-results empty
+  state work as in `table_inspector`.
 - For an empty collection, put an `empty_state` in the table's `empty` slot.
   `table_inspector` already shows one, with a Clear search action, when a
   search finds nothing.

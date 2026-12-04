@@ -62,6 +62,7 @@ tokens in your own CSS. Components share light and dark token values.
 | --- | --- | --- |
 | `app_shell` | `link`, `side_nav`, `top_bar`, `page_heading` | An application shell with skip navigation and a page heading. |
 | `table_inspector` | `link`, `button`, `split`, `table_toolbar`, `data_table`, `pagination`, `inspector`, `empty_state` | A complete table and supporting details workflow. |
+| `list_inspector` | `link`, `button`, `split`, `table_toolbar`, `inspector`, `empty_state` | A searchable list beside the selected record's details. |
 
 Tables are checked against `Armature.UI.Registry` by the test suite.
 
@@ -441,6 +442,41 @@ search at once. The empty state is not a live region: the toolbar's count
 already announces "0 results". Selection is unaffected, so the inspector
 keeps the selected record while no results show. An empty collection with
 no search keeps the table's `empty_label` words.
+
+`list_inspector` is a **template** for the same workflow when records need
+no columns, sorting or paging: a labelled search, a list of selectable rows
+and the inspector beside it, stacking below it in a narrow container. The
+caller owns `items`, `query` and selection. The toolbar search sends
+`%{"query" => query}` to `search_event`, and clearing sends an empty query.
+The list is a `ul` named by `list_label`. Each row is one native button
+covering the whole row that sends `%{"id" => id}` to `select_event`, with
+`aria-pressed` and `aria-controls` pointing at the inspector. The `item` slot
+is the row's label and accessible name; the optional `secondary` slot is a
+muted second line that describes the row (`aria-describedby`). Both receive
+the item. `item_id` maps an item to its unique, DOM-safe identifier (default
+its `:id`; an item without one raises). Rows are reached with Tab and
+selected with Enter or Space. A row is at least `--armature-table-row-height`
+(44px) tall with `--armature-table-cell-padding` insets and a
+`--armature-line` divider; its label is `--armature-text-control` at
+`--armature-weight-emphasis` and its second line `--armature-text-micro` in
+`--armature-muted`. Hover and focus show `--armature-hover`; a selected row
+shows `--armature-selected` with a `--armature-cue-width` `--armature-accent`
+bar on its leading edge, as a selected `data_table` row does, and keeps its
+ring in forced colours. The skip link, selection announcement, no-results
+empty state (`no_results_title`, `no_results_label`, `clear_label`) and focus
+return are the same as `table_inspector`'s. With no query and no items, the
+list shows `empty_label` (default "No records to display.").
+
+```heex
+<.list_inspector id="records" items={@items} list_label="Records"
+  query={@query} search_event="search"
+  selected_id={@selected_id} select_event="select"
+  selection_label={@selection_label} inspector_title="Record details">
+  <:item :let={record}>{record.name}</:item>
+  <:secondary :let={record}>{record.group}</:secondary>
+  <:details><.record_header :if={@selected} id="selected" title={@selected.name} /></:details>
+</.list_inspector>
+```
 
 `data_table` takes an optional `empty` slot. When `rows` is empty it renders
 the slot inside the scroll region in place of `empty_label`, which is how
