@@ -77,7 +77,9 @@ your own `AGENTS.md` that Armature's rules take precedence.
 
 The sans token selects Barlow with a system fallback. Barlow 400 and 600 ship
 under the SIL Open Font License in `priv/static/fonts/OFL.txt`; the library
-code remains MIT licensed. Loading the font stylesheet is optional.
+code remains MIT licensed. Loading the font stylesheet is optional. Every
+weight Armature uses is one of these two faces, so the browser never
+synthesizes a bold.
 
 The base icon set is vendored from [Lucide](https://lucide.dev)
 (`lucide-static` 1.58.0) under the ISC licence, which ships in
