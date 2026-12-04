@@ -63,6 +63,17 @@ defmodule Armature.Components.Attributes do
     ]
   end
 
+  @doc "The selection, inspector and no-results attributes the inspector templates share."
+  def inspector do
+    [
+      {:selection_label, :string, [default: "No record selected."]},
+      {:inspector_title, :string, [default: "Record details"]},
+      {:skip_label, :string, [default: nil]},
+      {:no_results_title, :string, [default: "No matching records"]},
+      {:no_results_label, :any, [default: nil]}
+    ]
+  end
+
   @doc "The density and ordering attributes of `data_table/1`, which `table_inspector/1` forwards."
   def ordering do
     [
