@@ -15,6 +15,15 @@ Until 1.0.0, a minor version can change the public surface.
   a live region and has no surface of its own, so it sits inside a list,
   panel or inspector. The catalogue shows it in a panel and an inspector, and
   the `panel` example's empty panel now uses it.
+- `table_inspector` shows an `empty_state` in its table region when a search
+  finds nothing. Its words are the new attributes `no_results_title` (default
+  "No matching records") and `no_results_label` (a function from the query to
+  the explanation), and its "Clear search" action reads `clear_label` and
+  sends an empty query to `search_event`. An empty collection with no search
+  still shows the table's `empty_label`. `table_inspector` now uses `button`
+  and `empty_state` in the registry.
+- `data_table` takes an optional `empty` slot, rendered in its scroll region
+  in place of `empty_label` when there are no rows.
 - A `label` atom: a native label bound to its control by `for`, with
   `visually_hidden` to name a control for assistive technology only.
   `use Armature.Components` now imports `label/1`, which clashes with a

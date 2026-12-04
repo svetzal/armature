@@ -61,7 +61,7 @@ tokens in your own CSS. Components share light and dark token values.
 | Component | Uses | Purpose |
 | --- | --- | --- |
 | `app_shell` | `link`, `side_nav`, `top_bar`, `page_heading` | An application shell with skip navigation and a page heading. |
-| `table_inspector` | `link`, `split`, `table_toolbar`, `data_table`, `pagination`, `inspector` | A complete table and supporting details workflow. |
+| `table_inspector` | `link`, `button`, `split`, `table_toolbar`, `data_table`, `pagination`, `inspector`, `empty_state` | A complete table and supporting details workflow. |
 
 Tables are checked against `Armature.UI.Registry` by the test suite.
 
@@ -428,6 +428,25 @@ filtered and paged collection so it survives those operations. The skip link
 reads `skip_label` (default "Skip to " followed by `inspector_title`), and
 `sort_label` passes to the table.
 
+When a search finds nothing (`rows` is empty and `query` is not), the table's
+scroll region shows an `empty_state` instead of the table, with the id
+`<id>-no-results`. Its title reads `no_results_title` (default "No matching
+records"). Its explanation is `no_results_label`, a function from the query
+to the text (default "No records match “query”."), so a translation controls
+the word order. Its one action, `<id>-no-results-clear`, reads `clear_label`
+and sends an empty `query` to `search_event`, as the toolbar's clear button
+does. Clearing removes the toolbar's clear button in the same render, which
+returns focus to the search input, so a keyboard user can type the next
+search at once. The empty state is not a live region: the toolbar's count
+already announces "0 results". Selection is unaffected, so the inspector
+keeps the selected record while no results show. An empty collection with
+no search keeps the table's `empty_label` words.
+
+`data_table` takes an optional `empty` slot. When `rows` is empty it renders
+the slot inside the scroll region in place of `empty_label`, which is how
+`table_inspector` hosts its empty state. Put an `empty_state` there for your
+own empty collections.
+
 ```heex
 <.table_inspector id="records" rows={@rows} caption="Example records"
   query={@query} search_event="search" total={@total}
@@ -450,7 +469,8 @@ reads `skip_label` (default "Skip to " followed by `inspector_title`), and
 
 The mountable catalogue (also served by `examples/preview.exs`) demonstrates this contract with 200 generated records,
 search across the complete set, text and numeric sorting, 10/25/50 page sizes,
-and selection retained across search and paging. Its theme controls exercise
+selection retained across search and paging, and the no-results empty state
+(search for "no match"). Its theme controls exercise
 the same table, hover, selected and focus tokens in light and dark modes.
 
 ## Density and facts

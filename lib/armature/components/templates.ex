@@ -10,6 +10,7 @@ defmodule Armature.Components.Templates do
   alias Armature.Components.Layouts
   alias Armature.Components.Molecules
   alias Armature.Components.Organisms
+  alias Phoenix.LiveView.JS
 
   @column_attributes Attributes.columns()
   @paging_attributes Attributes.paging()
@@ -58,7 +59,7 @@ defmodule Armature.Components.Templates do
       <Atoms.link
         href={"#" <> @heading_id}
         class={["armature-skip-link"]}
-        phx-click={Phoenix.LiveView.JS.focus(to: "#" <> @heading_id)}
+        phx-click={JS.focus(to: "#" <> @heading_id)}
       >{@skip_label}</Atoms.link>
       <div class={["armature-app-shell-grid"]}>
         <Organisms.side_nav
@@ -108,6 +109,16 @@ defmodule Armature.Components.Templates do
   followed by `inspector_title`); narrow layouts place the inspector below the table.
   `search_label`, `clear_label` and `count_label` pass to `table_toolbar/1`, and
   `sort_label` passes to `data_table/1`.
+
+  When a search finds nothing (`rows` is empty and `query` is not), the table
+  region shows an `empty_state/1` in place of the table. Its title reads
+  `no_results_title` (default "No matching records"), its explanation is
+  `no_results_label`, a function from the query to the text (default "No
+  records match “query”."), and its one action reads `clear_label` and sends
+  an empty `query` to `search_event`, as the toolbar's clear button does.
+  Clearing removes the toolbar's clear button in the same render, which
+  returns focus to the search input. An empty collection with no search keeps
+  the table's own empty words.
   """
   attr(:id, :string, required: true)
   attr(:rows, :list, required: true)
@@ -120,6 +131,8 @@ defmodule Armature.Components.Templates do
   attr(:selection_label, :string, default: "No record selected.")
   attr(:inspector_title, :string, default: "Record details")
   attr(:skip_label, :string, default: nil)
+  attr(:no_results_title, :string, default: "No matching records")
+  attr(:no_results_label, :any, default: nil)
   for {name, type, opts} <- @toolbar_attributes, do: attr(name, type, opts)
   for {name, type, opts} <- @ordering_attributes, do: attr(name, type, opts)
   for {name, type, opts} <- @paging_attributes, do: attr(name, type, opts)
@@ -133,7 +146,10 @@ defmodule Armature.Components.Templates do
 
   def table_inspector(assigns) do
     assigns =
-      assign(assigns, :skip_label, assigns.skip_label || "Skip to " <> assigns.inspector_title)
+      assign(assigns,
+        skip_label: assigns.skip_label || "Skip to " <> assigns.inspector_title,
+        no_results_label: assigns.no_results_label || (&default_no_results_label/1)
+      )
 
     ~H"""
     <div id={@id} class={["armature-table-inspector"]}>
@@ -176,6 +192,19 @@ defmodule Armature.Components.Templates do
           <:col :let={row} :for={col <- @col} {Map.drop(col, [:__slot__, :inner_block])}>
             {render_slot(col, row)}
           </:col>
+          <:empty :if={@query != ""}>
+            <Molecules.empty_state id={@id <> "-no-results"} title={@no_results_title}>
+              {@no_results_label.(@query)}
+              <:actions>
+                <Atoms.button
+                  id={@id <> "-no-results-clear"}
+                  variant="secondary"
+                  phx-click={@search_event}
+                  phx-value-query=""
+                >{@clear_label}</Atoms.button>
+              </:actions>
+            </Molecules.empty_state>
+          </:empty>
         </Organisms.data_table>
         <Molecules.pagination
           id={@id <> "-pagination"}
@@ -203,4 +232,6 @@ defmodule Armature.Components.Templates do
     </div>
     """
   end
+
+  defp default_no_results_label(query), do: "No records match “#{query}”."
 end

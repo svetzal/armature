@@ -184,7 +184,11 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(id) when id in [:stack, :cluster, :grid, :split],
     do: "Resize the page to explore wrapping and arrangement."
 
-  defp description(id) when id in [:data_table, :table_toolbar, :pagination, :table_inspector],
+  defp description(:table_inspector),
+    do:
+      "Synthetic records in compact density with local search, sorting, paging and selection. Search for \"no match\" to see the empty state and clear it. State carries across examples."
+
+  defp description(id) when id in [:data_table, :table_toolbar, :pagination],
     do:
       "Synthetic records in compact density with local search, sorting, paging and selection. State carries across examples."
 

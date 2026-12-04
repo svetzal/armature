@@ -25,12 +25,14 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - Text a component renders on its own is an attribute with a neutral English
   default: `skip_label`, `label`, `previous_label`, `next_label`,
   `page_size_label`, `search_label`, `clear_label`, `count_label`, `prompt`,
-  `hint`, `empty_label`, `sort_label`, `home_label`, `auto_label`,
-  `light_label`, `dark_label` and `range_label`. Pass the application's
-  Gettext strings there. `count_label` is a function from the total to the
-  count text, `sort_label` a function from the column label to the sort
-  button's name, and `range_label` a function from the first, last and total
-  to the range text, so a translation controls the word order.
+  `hint`, `empty_label`, `no_results_title`, `no_results_label`,
+  `sort_label`, `home_label`, `auto_label`, `light_label`, `dark_label` and
+  `range_label`. Pass the application's Gettext strings there. `count_label`
+  is a function from the total to the count text, `no_results_label` a
+  function from the query to the no-results explanation, `sort_label` a
+  function from the column label to the sort button's name, and
+  `range_label` a function from the first, last and total to the range text,
+  so a translation controls the word order.
 - Application frame: build page frames from `app_shell`, `side_nav`, `top_bar`,
   `page_heading` and `grouped_nav`. Use `theme_switch` for light, dark and
   automatic themes. It renders three radios named "theme" with the values
@@ -61,6 +63,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   mark one column `row_label`. That column's content becomes the row's only
   button. A selectable row contains exactly one action. For rows that need more
   actions, use a non-selectable table with links, or a details pattern.
+- For an empty collection, put an `empty_state` in the table's `empty` slot.
+  `table_inspector` already shows one, with a Clear search action, when a
+  search finds nothing.
 - Use `density="compact"` for data-heavy screens.
 
 ## Controller-rendered pages
