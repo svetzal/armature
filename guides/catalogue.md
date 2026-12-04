@@ -21,6 +21,7 @@ if Application.compile_env(:example, :dev_routes) do
       registry: Example.UI.Registry,
       examples: Example.UI.Examples,
       title: "Armature",
+      font_stylesheet: "/armature/armature-fonts.css",
       token_stylesheets: ["assets/css/tokens.css"]
   end
 end
@@ -90,6 +91,12 @@ swatches, every required contrast pair, the sans type scale and tabular
 numerals, spacing, radii, control and row density, cue width and focus rings.
 Samples render with `var(--armature-…)`, so the theme control and the token
 stylesheets loaded in your layout govern their appearance.
+
+The optional `:font_stylesheet` router option is the URL at which your
+application serves `armature-fonts.css`, as in the README's static setup.
+Examples that render in their own document, such as `app_shell` and
+`record_header`, link it, so they draw in Barlow like the rest of the
+catalogue. Without it those previews use the system fallback font.
 
 The optional `:token_stylesheets` router option lists consumer CSS files in
 load order, relative to the application's working directory (absolute paths

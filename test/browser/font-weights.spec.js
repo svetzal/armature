@@ -1,8 +1,8 @@
 const { test, expect } = require('./helpers');
 
 // Every weight Armature uses is a Barlow face it ships, so the browser never
-// synthesizes a bold. Each element that shows text must ask for a weight that
-// a loaded @font-face provides.
+// synthesizes a bold. Each element that shows text, on the page and in every
+// preview document, must ask for a weight that a loaded @font-face provides.
 async function unmatchedWeights(frame) {
   return frame.evaluate(async () => {
     await document.fonts.ready;
@@ -22,21 +22,25 @@ async function unmatchedWeights(frame) {
   });
 }
 
-const pages = ['/ui', '/ui?section=tokens', '/ui?node=app_shell', '/ui?node=record_header',
-  '/ui?node=data_table', '/ui?node=table_inspector', '/ui?node=panel', '/ui?node=page_heading',
-  '/ui?node=empty_state', '/ui?node=facts', '/ui?node=notice', '/ui?node=tabs', '/ui?node=grouped_nav'];
-
 for (const theme of ['light', 'dark']) {
   test(`every text weight in the catalogue is a shipped Barlow face (${theme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     const problems = [];
-    for (const path of pages) {
+    let previews = 0;
+    await page.goto('/ui');
+    const nodes = await page.locator('[id^="catalogue-node-"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
+    for (const path of ['/ui', '/ui?section=tokens', ...nodes]) {
       await page.goto(path);
       await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
-      const { faces, unmatched } = await unmatchedWeights(page.mainFrame());
-      expect(faces).toEqual(['400', '600']);
-      problems.push(...unmatched.map(item => `${path}: ${item}`));
+      // The page and each preview that renders in its own document.
+      for (const frame of page.frames()) {
+        if (frame !== page.mainFrame()) previews += 1;
+        const { faces, unmatched } = await unmatchedWeights(frame);
+        expect(faces, `${path} ${frame === page.mainFrame() ? 'page' : 'preview'}`).toEqual(['400', '600']);
+        problems.push(...unmatched.map(item => `${path}: ${item}`));
+      }
     }
+    expect(previews).toBeGreaterThan(0);
     expect(problems).toEqual([]);
   });
 }

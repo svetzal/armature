@@ -52,11 +52,11 @@ defmodule Armature.Catalogue.PreviewTest do
     end
   end
 
-  describe "document/3" do
+  describe "document/4" do
     defp parse(html), do: LazyHTML.from_document(html)
 
     test "sets the language and an explicit theme on the root element" do
-      document = parse(Preview.document("<p>x</p>", "dark", ":root{}"))
+      document = parse(Preview.document("<p>x</p>", "dark", ":root{}", nil))
       html = LazyHTML.query(document, "html")
 
       assert LazyHTML.attribute(html, "lang") == ["en"]
@@ -64,21 +64,35 @@ defmodule Armature.Catalogue.PreviewTest do
     end
 
     test "leaves the theme attribute off when the theme is auto" do
-      document = parse(Preview.document("<p>x</p>", "auto", ":root{}"))
+      document = parse(Preview.document("<p>x</p>", "auto", ":root{}", nil))
 
       assert LazyHTML.attribute(LazyHTML.query(document, "html"), "data-armature-theme") == []
     end
 
     test "embeds the stylesheet and the body margin rule" do
-      document = parse(Preview.document("<p>x</p>", "auto", ":root{}"))
+      document = parse(Preview.document("<p>x</p>", "auto", ":root{}", nil))
       style = document |> LazyHTML.query("style") |> LazyHTML.text()
 
       assert style =~ ":root{}"
       assert style =~ "body { margin: var(--armature-space-zero); }"
     end
 
+    test "links the font stylesheet when the host serves one" do
+      document =
+        parse(Preview.document("<p>x</p>", "auto", ":root{}", "/armature/armature-fonts.css"))
+
+      assert LazyHTML.attribute(LazyHTML.query(document, "head link[rel=stylesheet]"), "href") ==
+               ["/armature/armature-fonts.css"]
+    end
+
+    test "links no font stylesheet without one" do
+      document = parse(Preview.document("<p>x</p>", "auto", ":root{}", nil))
+
+      assert LazyHTML.query(document, "link") |> Enum.to_list() == []
+    end
+
     test "places the example markup in the body" do
-      document = parse(Preview.document(~s(<p id="example">x</p>), "auto", ":root{}"))
+      document = parse(Preview.document(~s(<p id="example">x</p>), "auto", ":root{}", nil))
 
       assert document |> LazyHTML.query("body #example") |> LazyHTML.text() == "x"
     end

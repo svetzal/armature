@@ -37,17 +37,26 @@ defmodule Armature.Catalogue.Preview do
     end
   end
 
-  @spec document(String.t(), String.t(), String.t()) :: String.t()
-  def document(html, theme, stylesheet) do
+  @spec document(String.t(), String.t(), String.t(), String.t() | nil) :: String.t()
+  def document(html, theme, stylesheet, font_stylesheet) do
     {:safe, theme} =
       Phoenix.HTML.attributes_escape([
         {"data-armature-theme", Armature.Components.theme_attribute(theme)}
       ])
 
-    ~s(<!doctype html><html lang="en"#{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>) <>
+    ~s(<!doctype html><html lang="en"#{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">) <>
+      font_link(font_stylesheet) <>
+      "<style>" <>
       stylesheet <>
       "body { margin: var(--armature-space-zero); }</style></head><body>" <>
       html <> "</body></html>"
+  end
+
+  defp font_link(nil), do: ""
+
+  defp font_link(href) do
+    {:safe, attributes} = Phoenix.HTML.attributes_escape(rel: "stylesheet", href: href)
+    "<link#{attributes}>"
   end
 
   defp drop_to(stack, name) do
