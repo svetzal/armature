@@ -10,6 +10,13 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `tabs` organism and a `tab` atom: a named tab list with one panel per
+  tab, under the APG tabs pattern with manual activation. The caller owns
+  `selected`; a click, Enter or Space sends `event` with the tab's key, and
+  only the selected tab's panel renders. The new `ArmatureTabs` hook
+  (`priv/static/armature-tabs.js`) makes the tab list one Tab stop with
+  Left and Right (Up and Down when vertical), Home and End. UX-CONTRACT.md
+  gains the tabs section and the reason for manual activation.
 - A `sheet` organism: a dialog at the inline-end edge, the full height of
   the viewport, with the attributes and slots of `dialog`. Modal by default,
   it behaves as `dialog`. With `modal={false}` the page stays usable, for a

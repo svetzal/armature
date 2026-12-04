@@ -4,8 +4,8 @@ This guide compares Armature with the component list of
 [shadcn/ui](https://ui.shadcn.com/docs/components), read on 2026-12-04, and
 orders the missing components that fit the charter by their value to Bedrock,
 Roost and the Bedrock system template. It is one living document: update it
-when a component ships or a judgement changes. Nothing here is built yet, and
-nothing here is a commitment.
+when a component ships or a judgement changes. The first five are built;
+nothing after them is a commitment.
 
 Each new component also needs its entry in `UX-CONTRACT.md` and a matching
 component in armature-egui, so a row's cost counts both libraries.
@@ -38,12 +38,8 @@ each repository's source on 2026-12-04:
 2. **Toast (flash).** Built as `toast_group`.
 3. **Dialog.** Built as `dialog`.
 4. **Sheet.** Built as `sheet`, modal or non-modal.
-5. **Tabs.** Roost's runtime graph groups are hand-built tabs. An organism
-   with a tablist, tabs and panels, the selected tab owned by the server.
-   APG: Tabs, with manual activation so a re-render does not fight the arrow
-   keys; one Tab stop for the tablist, Left and Right move, Home and End.
-   Do not confuse it with section navigation, which links pages with
-   `aria-current` and stays a navigation component. Medium cost.
+5. **Tabs.** Built as `tabs`, with manual activation because Roost's graph
+   groups render on the server.
 6. **Switch.** An on or off setting that acts at once, such as a feature
    toggle on a settings page. A native checkbox with `role="switch"`, as an
    atom with a `field` type. APG: Switch. Low cost after Checkbox.
@@ -80,7 +76,7 @@ record.
 | Aspect Ratio | — | Equivalent | CSS `aspect-ratio` on the consumer's media. No component needed. |
 | Attachment | — | Missing | Part of shadcn's conversation set; not judged yet. Read its docs before judging. |
 | Avatar | — | Missing | Weak fit. An image with initials as fallback, an atom. No consumer shows a need. |
-| Badge | `status` | Has | armature-egui calls it `badge`. Whether to rename `status` is an open decision. |
+| Badge | `status` | Has | Both libraries call it `status`. |
 | Breadcrumb | — | Missing | Fits. A navigation landmark with an ordered list of `link` atoms and `aria-current` on the last. Molecule. APG: Breadcrumb. |
 | Bubble | — | Missing | Conversation set; not judged yet. |
 | Button | `button` | Has | Primary and secondary, `tone="error"`. |
@@ -132,7 +128,7 @@ record.
 | Spinner | — | Missing | Fits. Top ten #9. |
 | Switch | — | Missing | Fits. Top ten #6. |
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
-| Tabs | — | Missing | Fits. Top ten #5. |
+| Tabs | `tabs` | Has | APG Tabs with manual activation; see the UX contract. |
 | Textarea | `textarea` | Has | |
 | Toast | `toast_group` | Has | Phoenix flash as toasts; see the UX contract's rules. |
 | Toggle | `icon_button` with `pressed` | Has | |

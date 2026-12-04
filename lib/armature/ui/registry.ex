@@ -143,6 +143,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :tab,
+        level: :atom,
+        module: Atoms,
+        function: :tab,
+        purpose: "One tab in a tab list.",
+        uses: []
+      },
+      %Node{
         id: :status,
         level: :atom,
         module: Atoms,
@@ -309,6 +317,14 @@ defmodule Armature.UI.Registry do
         function: :toast_group,
         purpose: "Phoenix flash messages as announced, dismissible toasts.",
         uses: [:notice, :icon_button]
+      },
+      %Node{
+        id: :tabs,
+        level: :organism,
+        module: Organisms,
+        function: :tabs,
+        purpose: "A tab list with one panel per tab, the selected tab owned by the caller.",
+        uses: [:tab]
       },
       %Node{
         id: :inspector,

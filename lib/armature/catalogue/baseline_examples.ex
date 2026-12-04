@@ -60,7 +60,10 @@ defmodule Armature.Catalogue.BaselineExamples do
       record_name: "Example record",
       rename_form: to_form(%{"name" => "Example record"}, as: :rename),
       sheet_tree: nil,
-      filters_open: false
+      filters_open: false,
+      tab: "overview",
+      tree_tab: "alder",
+      tabs_refreshed: 0
     })
   end
 
@@ -185,6 +188,17 @@ defmodule Armature.Catalogue.BaselineExamples do
   def handle_event("example:filters", %{"open" => open}, state),
     do: %{state | filters_open: open == "true"}
 
+  def handle_event("example:tab", %{"tab" => tab}, state)
+      when tab in ~w(overview growth notes),
+      do: %{state | tab: tab}
+
+  def handle_event("example:tree-tab", %{"tab" => tab}, state)
+      when tab in ~w(alder birch cedar),
+      do: %{state | tree_tab: tab}
+
+  def handle_event("example:tabs-refresh", _params, state),
+    do: %{state | tabs_refreshed: state.tabs_refreshed + 1}
+
   def handle_event(_event, _params, state), do: state
 
   defp toast_message("info"), do: "The example record is open in another tab."
@@ -270,6 +284,13 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:dialog),
     do:
       "Rename starts on its field, Details on its first link, and About, with no other control, on Close."
+
+  defp description(:tab),
+    do: "A selected and an unselected tab; only the selected tab is a Tab stop."
+
+  defp description(:tabs),
+    do:
+      "The arrow keys move between tabs without selecting; Enter or Space selects. Refresh redraws the panel while focus stays on a tab."
 
   defp description(:sheet),
     do:
@@ -395,6 +416,31 @@ defmodule Armature.Catalogue.BaselineExamples do
           </Atoms.menu_item>
         </div>
         <p role="status">{@state.menu_status}</p>
+      <% :tab -> %>
+        <div role="tablist" aria-label="Example tabs" class={["armature-tablist"]}>
+          <Atoms.tab id="example-tab-first" selected controls="example-tab-first-panel">
+            First
+          </Atoms.tab>
+          <Atoms.tab id="example-tab-second" controls="example-tab-second-panel">Second</Atoms.tab>
+        </div>
+        <div
+          id="example-tab-first-panel"
+          class={["armature-tabpanel"]}
+          role="tabpanel"
+          aria-labelledby="example-tab-first"
+          tabindex="0"
+        >
+          <p>The first tab's panel.</p>
+        </div>
+        <div
+          id="example-tab-second-panel"
+          class={["armature-tabpanel"]}
+          role="tabpanel"
+          aria-labelledby="example-tab-second"
+          tabindex="0"
+          hidden
+        >
+        </div>
       <% :status -> %>
         <Layouts.cluster>
           <Atoms.status
@@ -942,6 +988,45 @@ defmodule Armature.Catalogue.BaselineExamples do
             <Atoms.button phx-click="example:filters" phx-value-open="false">Apply</Atoms.button>
           </:actions>
         </Organisms.sheet>
+      <% :tabs -> %>
+        <Layouts.stack>
+          <Layouts.cluster>
+            <Atoms.button
+              id="example-tabs-refresh"
+              variant="secondary"
+              phx-click="example:tabs-refresh"
+            >
+              Refresh
+            </Atoms.button>
+          </Layouts.cluster>
+          <Organisms.tabs
+            id="example-tabs"
+            label="Example record"
+            selected={@state.tab}
+            event="example:tab"
+          >
+            <:tab key="overview" label="Overview">
+              <p>Refreshed {@state.tabs_refreshed} times.</p>
+            </:tab>
+            <:tab key="growth" label="Growth">
+              <p><Atoms.link href="#catalogue-usage">Read about growth</Atoms.link></p>
+            </:tab>
+            <:tab key="notes" label="Notes">
+              <p>No notes yet.</p>
+            </:tab>
+          </Organisms.tabs>
+          <Organisms.tabs
+            id="example-tree-tabs"
+            label="Trees"
+            selected={@state.tree_tab}
+            event="example:tree-tab"
+            orientation="vertical"
+          >
+            <:tab :for={tree <- ~w(Alder Birch Cedar)} key={String.downcase(tree)} label={tree}>
+              <p>{tree} is one of three example trees.</p>
+            </:tab>
+          </Organisms.tabs>
+        </Layouts.stack>
       <% :toast_group -> %>
         <Layouts.cluster>
           <Atoms.button

@@ -6,10 +6,11 @@ import ArmatureGrid from '/assets/armature-grid.js';
 import ArmatureMenu from '/assets/armature-menu.js';
 import ArmatureDialog from '/assets/armature-dialog.js';
 import ArmatureToasts from '/assets/armature-toasts.js';
+import ArmatureTabs from '/assets/armature-tabs.js';
 
 if (document.querySelector('[data-phx-main]')) {
   const liveSocket = new LiveSocket('/live', Socket, {
-    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts },
+    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs },
     params: { _csrf_token: document.querySelector('meta[name="csrf-token"]').content },
   });
   liveSocket.connect();

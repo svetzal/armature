@@ -74,6 +74,13 @@ and register what you add. Full guides: `deps/armature/README.md` and
   modal unless the page must stay usable while it is open, as when it follows
   a selection; then set `modal={false}` and render it after the list it
   describes.
+- To show one of several views of the same thing in one place, such as
+  groups of graphs, use `tabs`: one `tab` slot per view with a `key` and a
+  `label`, `selected` kept in the LiveView, and an `event` that sets it from
+  the `tab` value. Put each view's content in its slot; only the selected one
+  renders. Register the `ArmatureTabs` hook from
+  `deps/armature/priv/static/armature-tabs.js`. Do not use tabs to link
+  pages; that is navigation.
 - Show the Phoenix flash with one `toast_group` in the layout, in place of
   Phoenix's generated flash group, and register the `ArmatureToasts` hook
   from `deps/armature/priv/static/armature-toasts.js`. Use the info,

@@ -274,6 +274,86 @@ defmodule Armature.Components.Organisms do
   end
 
   @doc """
+  A tab list with one panel per tab; the caller owns which tab is selected.
+
+  Each `tab` slot has a `key` and a `label`. Keys must be unique and DOM-safe.
+  The slot's content is the tab's panel, rendered only while the tab is
+  selected, so a panel that needs work on the server costs nothing until a
+  person chooses it. `selected` is the selected tab's key; a key that matches
+  no tab raises `ArgumentError`. A click, Enter or Space on a tab sends
+  `event` with the tab's key as `tab`. `label` names the tab list.
+  `orientation="vertical"` stands the tab list at the panel's inline start.
+
+  The `ArmatureTabs` hook from `armature-tabs.js` adds the keyboard model of
+  the APG tabs pattern with manual activation: the tab list is one Tab stop,
+  on the selected tab; Left and Right (Up and Down when vertical) move focus
+  and wrap; Home and End go to the first and last tab; Tab moves into the
+  panel. Moving focus does not select. Without the hook, Tab reaches the
+  selected tab and a click selects.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:selected, :string, required: true)
+  attr(:event, :string, required: true)
+  attr(:orientation, :string, default: "horizontal", values: ~w(horizontal vertical))
+  attr(:rest, :global)
+
+  slot :tab, required: true do
+    attr(:key, :string, required: true)
+    attr(:label, :string, required: true)
+  end
+
+  def tabs(assigns) do
+    unless Enum.any?(assigns.tab, &(&1.key == assigns.selected)) do
+      raise ArgumentError,
+            "tabs has no tab with the selected key #{inspect(assigns.selected)}"
+    end
+
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-tabs", @orientation == "vertical" && "armature-tabs-vertical"]}
+      phx-hook="ArmatureTabs"
+      {@rest}
+    >
+      <div
+        class={["armature-tablist"]}
+        role="tablist"
+        aria-label={@label}
+        aria-orientation={@orientation}
+      >
+        <Atoms.tab
+          :for={tab <- @tab}
+          id={tab_id(@id, tab)}
+          selected={tab.key == @selected}
+          controls={tab_panel_id(@id, tab)}
+          phx-click={@event}
+          phx-value-tab={tab.key}
+        >
+          {tab.label}
+        </Atoms.tab>
+      </div>
+      <div
+        :for={tab <- @tab}
+        id={tab_panel_id(@id, tab)}
+        class={["armature-tabpanel"]}
+        role="tabpanel"
+        aria-labelledby={tab_id(@id, tab)}
+        tabindex="0"
+        hidden={tab.key != @selected}
+      >
+        <%= if tab.key == @selected do %>
+          {render_slot(tab)}
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
+  defp tab_id(id, tab), do: "#{id}-tab-#{tab.key}"
+  defp tab_panel_id(id, tab), do: "#{id}-panel-#{tab.key}"
+
+  @doc """
   A named paper-surface region with an h2, optional actions and caller-owned content.
   Place panels in `grid/1` for responsive tiling. Use notices and status labels in
   the content to express loading, empty, invalid or error states in words.
