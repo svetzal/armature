@@ -12,8 +12,8 @@ Every interactive component has the full keyboard model of its
 [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) pattern, and the
 Playwright suite presses each key below in a real browser. A composite
 widget is one Tab stop with arrow-key movement inside; its hook gives it that
-(see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook)
-and [the grid hook](#the-grid-hook)). Without its hook each composite still
+(see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook),
+[the grid hook](#the-grid-hook) and [the menu hook](#the-menu-hook)). Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -24,6 +24,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
+| `action_menu` | Menu button | Enter, Space or Down on the trigger opens the menu on the first item; Up opens it on the last. Down and Up move and wrap; Home and End go to the first and last item; a character moves to the next item that starts with it. Enter and Space activate and close. Escape closes and returns focus to the trigger; Tab closes and moves on. A disabled item is reached and does nothing. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
@@ -43,6 +44,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `select` | — | A native option control. |
 | `textarea` | — | A native multiline control. |
 | `label` | — | A native label bound to its control. |
+| `menu_item` | — | One action in a menu. |
 | `status` | — | A status expressed in words. |
 
 ## Layouts
@@ -80,6 +82,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `top_bar` | `cluster` | A context band with actions. |
 | `side_nav` | `eyebrow`, `link` | Named section navigation with a brand and footnote. |
 | `data_table` | `button`, `icon` | A sortable native table with named record selection. |
+| `action_menu` | `button`, `icon`, `icon_button`, `menu_item` | A button that opens a short menu of actions. |
 | `inspector` | — | A named complementary details landmark. |
 
 ## Templates
@@ -335,6 +338,82 @@ logs that the hook is unknown and the toolbar keeps working with Tab. On a
 controller page the `phx-hook` attribute is inert, so the toolbar is a row of
 ordinary Tab stops. The hook has no inline script or `eval` and sets no
 inline styles, so it runs under `script-src 'self'`.
+
+## Menus
+
+`action_menu` is an **organism**: a trigger button that opens a short menu
+of actions, under the ARIA menu button pattern. Use it for the actions of a
+record or a table row when they do not fit as buttons, and for actions that
+are rarely used. Do not use it for navigation or to choose a value.
+
+`label` names the trigger and the menu. Without `text`, the trigger is an
+`icon_button` that shows `icon` (default `"ellipsis"`) and is named by
+`label`, such as "Actions for Example 001". With `text`, the trigger is a
+secondary `button` that shows those words and a chevron. The trigger has
+`aria-haspopup="menu"` and an `aria-expanded` state that follows the menu.
+
+Each `item` slot is one action, rendered as a `menu_item` atom with the
+`menuitem` role. Its content is the action's words. `event` is its
+`phx-click` (an event name or a `JS` command), and `value` is a map sent as
+`phx-value-*` attributes. `disabled` keeps the item focusable with
+`aria-disabled="true"` and sends nothing, so a person can find the action and
+see that it is not available. `tone="error"` shows a destructive action in
+`--armature-error-emphasis`; the words still say what it does. Consecutive
+items with the same `group` form a `role="group"` named by that text, and a
+`role="separator"` divides one group from the next.
+
+```heex
+<.action_menu id={"row-#{@record.id}-menu"} label={"Actions for #{@record.name}"}>
+  <:item id={"row-#{@record.id}-rename"} event="rename" value={%{id: @record.id}} group="Edit">
+    Rename
+  </:item>
+  <:item id={"row-#{@record.id}-export"} disabled={not @can_export} group="Edit">
+    Export
+  </:item>
+  <:item id={"row-#{@record.id}-archive"} event="archive" value={%{id: @record.id}}
+    tone="error" group="Remove">
+    Archive
+  </:item>
+</.action_menu>
+```
+
+The menu is a native popover in the top layer, so no ancestor clips it. It
+opens below the trigger, or above it when there is no room below, aligned to
+the trigger's start edge, or its end edge when there is no room. A click on
+an enabled item closes the menu and returns focus to the trigger before the
+item's event runs. The menu holds no application state: the caller owns each
+item's event, value and disabled state.
+
+### The menu hook
+
+The server-rendered menu works on its own: the trigger opens the popover
+through `popovertarget`, a click outside or Escape closes it, focus returns to
+the trigger, and Tab reaches the items. The `ArmatureMenu` hook adds the rest
+of the pattern. Enter, Space or Down on the trigger opens the menu with focus
+on the first item, and Up opens it on the last. Down and Up move between
+items and wrap; Home and End go to the first and last item. A printable
+character moves to the next item whose words start with it. Enter and Space
+activate the item and close the menu. Escape closes the menu and returns
+focus to the trigger. Tab closes the menu and moves on from the trigger. A
+click on the trigger opens the menu with focus on the first item. While the
+menu is open, it follows the trigger when the page scrolls or resizes, and
+`aria-expanded` stays correct across a LiveView patch.
+
+The hook is in `priv/static/armature-menu.js`, an ES module whose default
+export is the hook. Register it beside the others:
+
+```javascript
+import ArmatureMenu from "../../deps/armature/priv/static/armature-menu.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+The hook sets the menu's position through the CSSOM, which a strict content
+security policy allows. It has no dependencies, no inline script and no
+`eval`.
 
 ## Feedback
 

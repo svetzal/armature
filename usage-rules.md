@@ -51,6 +51,13 @@ and register what you add. Full guides: `deps/armature/README.md` and
   `deps/armature/priv/static/armature-toolbar.js` in the LiveSocket's hooks
   so the toolbar is one tab stop with arrow-key movement. Do not write your
   own roving tabindex.
+- For a record's or a row's secondary actions, use `action_menu` with a
+  `label` that names the record and one `item` slot per action. Mark a
+  destructive action `tone="error"` and an unavailable one `disabled`; group
+  related actions with `group`. Register the `ArmatureMenu` hook from
+  `deps/armature/priv/static/armature-menu.js` beside the others. Do not use
+  it for navigation or to choose a value, and do not build your own popup
+  menu.
 - Do not put Tailwind or other utility classes on Armature components or copy
   their markup. Extend instead (see below).
 

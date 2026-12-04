@@ -273,6 +273,43 @@ defmodule Armature.Components.AtomsTest do
     assert warnings =~ ~s(got: "missing")
   end
 
+  describe "menu_item" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.menu_item id="rename" phx-click="rename">Rename</Atoms.menu_item>
+          <Atoms.menu_item id="download" disabled>Download</Atoms.menu_item>
+          <Atoms.menu_item id="archive" tone="error">Archive</Atoms.menu_item>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a native button with the menuitem role", %{doc: doc} do
+      assert present?(doc, "button#rename[type=button][role=menuitem]")
+    end
+
+    test "forwards its action", %{doc: doc} do
+      assert present?(doc, "#rename[phx-click=rename]")
+    end
+
+    test "a disabled item stays focusable", %{doc: doc} do
+      assert present?(doc, "#download[aria-disabled=true]")
+      refute present?(doc, "#download[disabled]")
+    end
+
+    test "an enabled item is not marked disabled", %{doc: doc} do
+      refute present?(doc, "#rename[aria-disabled]")
+    end
+
+    test "the error tone marks a destructive item", %{doc: doc} do
+      assert present?(doc, "#archive.armature-menu-item-error")
+      refute present?(doc, "#rename.armature-menu-item-error")
+    end
+  end
+
   describe "the vendored icon set" do
     test "lists its names in order" do
       assert Armature.Icons.names() == Enum.sort(Armature.Icons.names())

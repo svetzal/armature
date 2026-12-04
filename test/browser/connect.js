@@ -3,10 +3,11 @@ import { LiveSocket } from '/live-view/phoenix_live_view.esm.js';
 import ArmatureToolbar from '/assets/armature-toolbar.js';
 import ArmatureList from '/assets/armature-list.js';
 import ArmatureGrid from '/assets/armature-grid.js';
+import ArmatureMenu from '/assets/armature-menu.js';
 
 if (document.querySelector('[data-phx-main]')) {
   const liveSocket = new LiveSocket('/live', Socket, {
-    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid },
+    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu },
     params: { _csrf_token: document.querySelector('meta[name="csrf-token"]').content },
   });
   liveSocket.connect();
