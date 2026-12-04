@@ -436,7 +436,8 @@ A control outside `field` takes the `label` atom, which binds to it by `for`.
 
 Data components include `data_table`, `table_toolbar`, `pagination`, `inspector`
 and `record_header`. The `table_inspector` template composes the browsing workflow
-with named selection buttons, a skip link and polite selection announcements.
+with named selection buttons, a skip link, polite selection announcements and
+an `empty_state` with a Clear search action when a search finds nothing.
 Consumers own searching, sorting, paging and selection. Run `elixir examples/preview.exs`
 to explore 200 synthetic records in both themes; see the component guide for event
 payloads and composition examples.

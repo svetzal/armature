@@ -182,7 +182,9 @@ defmodule Armature.Components.Organisms do
   raise an error. For additional actions use a non-selectable table with explicit
   links or a details pattern. Selection also works by clicking anywhere on the row.
   `density="compact"` reduces cell padding and row height on fine pointers.
-  `caption_hidden` hides only the caption visually. Empty results use words.
+  `caption_hidden` hides only the caption visually. Empty results use words:
+  `empty_label` by default, or the optional `empty` slot, such as an
+  `empty_state/1`, in its place, inside the table's scroll region.
   The sort button's name is `sort_label`, a function from the column label
   (default "Sort by Name"), so a translation controls word order.
   """
@@ -202,6 +204,8 @@ defmodule Armature.Components.Organisms do
   slot :col, required: true do
     for {name, type, opts} <- @column_attributes, do: attr(name, type, opts)
   end
+
+  slot(:empty)
 
   def data_table(assigns) do
     if assigns.select_event && !assigns.inspector_id do
@@ -223,7 +227,10 @@ defmodule Armature.Components.Organisms do
       role="region"
       aria-label={@caption}
     >
-      <p :if={@rows == []} id={@id <> "-empty"} class={["armature-table-empty"]}>{@empty_label}</p>
+      <p :if={@rows == [] && @empty == []} id={@id <> "-empty"} class={["armature-table-empty"]}>
+        {@empty_label}
+      </p>
+      {if @rows == [], do: render_slot(@empty)}
       <table
         :if={@rows != []}
         id={@id}

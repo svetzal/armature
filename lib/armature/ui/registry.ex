@@ -268,7 +268,16 @@ defmodule Armature.UI.Registry do
         module: Templates,
         function: :table_inspector,
         purpose: "A complete table and supporting details workflow.",
-        uses: [:link, :split, :table_toolbar, :data_table, :pagination, :inspector]
+        uses: [
+          :link,
+          :button,
+          :split,
+          :table_toolbar,
+          :data_table,
+          :pagination,
+          :inspector,
+          :empty_state
+        ]
       }
     ]
   end

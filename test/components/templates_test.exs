@@ -220,6 +220,125 @@ defmodule Armature.Components.TemplatesTest do
     end
   end
 
+  describe "table_inspector when a search finds nothing" do
+    setup do
+      %{doc: empty_inspector_document(%{query: "zz"}), query: "zz"}
+    end
+
+    test "shows an empty state in the table region", %{doc: doc} do
+      assert present?(doc, "#empty-table-scroll > #empty-no-results.armature-empty-state")
+    end
+
+    test "titles the empty state with the default words", %{doc: doc} do
+      assert text(doc, "#empty-no-results .armature-empty-state-title") == "No matching records"
+    end
+
+    test "explains the empty state with the query", %{doc: doc} do
+      assert text(doc, "#empty-no-results .armature-empty-state-description") ==
+               "No records match “zz”."
+    end
+
+    test "offers a clear action named by clear_label", %{doc: doc} do
+      assert text(doc, "#empty-no-results button#empty-no-results-clear") == "Clear search"
+    end
+
+    test "its clear action sends an empty query to the search event", %{doc: doc} do
+      assert present?(
+               doc,
+               "#empty-no-results-clear[type=button][phx-click=search][phx-value-query='']"
+             )
+    end
+
+    test "replaces the table's own empty words", %{doc: doc} do
+      refute present?(doc, "#empty-table-empty")
+    end
+
+    test "is not a live region", %{doc: doc} do
+      refute present?(doc, "#empty-no-results[role], #empty-no-results [aria-live]")
+    end
+  end
+
+  test "a table_inspector with no search keeps the table's empty words" do
+    doc = empty_inspector_document(%{query: ""})
+
+    refute present?(doc, "#empty-no-results")
+    assert text(doc, "#empty-table-empty") == "No records to display."
+  end
+
+  test "a table_inspector with results shows no empty state" do
+    doc = empty_inspector_document(%{query: "Ex", rows: [%{id: "R-1", name: "Example"}]})
+    refute present?(doc, "#empty-no-results")
+  end
+
+  describe "table_inspector given its no-results words" do
+    setup do
+      doc =
+        empty_inspector_document(%{
+          query: "zz",
+          no_results_title: "Aucun résultat",
+          no_results_label: &"Rien ne correspond à « #{&1} ».",
+          clear_label: "Effacer la recherche"
+        })
+
+      %{doc: doc}
+    end
+
+    test "titles the empty state with no_results_title", %{doc: doc} do
+      assert text(doc, "#empty-no-results .armature-empty-state-title") == "Aucun résultat"
+    end
+
+    test "explains the empty state with no_results_label", %{doc: doc} do
+      assert text(doc, "#empty-no-results .armature-empty-state-description") ==
+               "Rien ne correspond à « zz »."
+    end
+
+    test "names the clear action with clear_label", %{doc: doc} do
+      assert text(doc, "#empty-no-results-clear") == "Effacer la recherche"
+    end
+  end
+
+  defp empty_inspector_document(overrides) do
+    assigns =
+      Map.merge(
+        %{
+          rows: [],
+          no_results_title: "No matching records",
+          no_results_label: nil,
+          clear_label: "Clear search"
+        },
+        overrides
+      )
+
+    document(
+      fn assigns ->
+        ~H"""
+        <Templates.table_inspector
+          id="empty"
+          rows={@rows}
+          caption="Records"
+          query={@query}
+          total={length(@rows)}
+          page={1}
+          pages={1}
+          first={0}
+          last={0}
+          search_event="search"
+          sort_event="sort"
+          page_event="page"
+          select_event="select"
+          no_results_title={@no_results_title}
+          no_results_label={@no_results_label}
+          clear_label={@clear_label}
+        >
+          <:col :let={row} label="Name" row_label>{row.name}</:col>
+          <:details>Nothing selected</:details>
+        </Templates.table_inspector>
+        """
+      end,
+      assigns
+    )
+  end
+
   describe "app_shell" do
     setup do
       %{doc: shell_document()}

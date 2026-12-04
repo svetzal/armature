@@ -278,6 +278,40 @@ defmodule Armature.Components.OrganismsTest do
     assert text(doc, "#plain-empty") == "No records to display."
   end
 
+  describe "a table given empty content" do
+    setup do
+      table = fn rows ->
+        document(
+          fn assigns ->
+            ~H"""
+            <Organisms.data_table id="items" rows={@rows} caption="Items">
+              <:col :let={row} label="Name">{row.name}</:col>
+              <:empty>
+                <p id="no-items">Add an item to begin.</p>
+              </:empty>
+            </Organisms.data_table>
+            """
+          end,
+          %{rows: rows}
+        )
+      end
+
+      %{empty: table.([]), filled: table.([%{id: "I-1", name: "Item"}])}
+    end
+
+    test "shows the empty content in its scroll region when there are no rows", %{empty: doc} do
+      assert text(doc, "#items-scroll > #no-items") == "Add an item to begin."
+    end
+
+    test "replaces the empty words with the empty content", %{empty: doc} do
+      refute present?(doc, "#items-empty")
+    end
+
+    test "hides the empty content when there are rows", %{filled: doc} do
+      refute present?(doc, "#no-items")
+    end
+  end
+
   test "tables render default density" do
     doc = density_document("default")
 

@@ -855,6 +855,52 @@ defmodule Armature.CatalogueTest do
     end
   end
 
+  describe "a search with no matches" do
+    setup do
+      {:ok, view, _} = live(build_conn(), "/ui?node=table_inspector")
+      select_first_record(view)
+      search(view, "no match")
+      %{view: view}
+    end
+
+    test "shows the no-results empty state", %{view: view} do
+      assert has_element?(view, "#example-records-no-results", "No matching records")
+    end
+
+    test "names the query in the empty state", %{view: view} do
+      assert has_element?(view, "#example-records-no-results", "No records match “no match”.")
+    end
+
+    test "keeps the selected record in the inspector", %{view: view} do
+      assert has_element?(view, "#example-selected-record", "R-001")
+    end
+
+    test "the empty state's action empties the search input", %{view: view} do
+      view |> element("#example-records-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-records-toolbar-search[value='']")
+    end
+
+    test "the empty state's action restores the full result count", %{view: view} do
+      view |> element("#example-records-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-records-toolbar-count", "200 results")
+    end
+
+    test "the empty state's action removes the empty state", %{view: view} do
+      view |> element("#example-records-no-results-clear") |> render_click()
+      refute has_element?(view, "#example-records-no-results")
+    end
+
+    test "the selection stays announced after clearing the search", %{view: view} do
+      view |> element("#example-records-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-records-selection", "Selected R-001, Example 037.")
+    end
+
+    test "the inspector keeps the selection after clearing the search", %{view: view} do
+      view |> element("#example-records-no-results-clear") |> render_click()
+      assert has_element?(view, "#example-selected-record", "R-001")
+    end
+  end
+
   describe "aliased nested scope" do
     setup do
       {:ok, view, _} = live(build_conn(), "/nested/ui?node=marker")
