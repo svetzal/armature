@@ -54,7 +54,10 @@ defmodule Armature.Catalogue.BaselineExamples do
       confirming: nil,
       confirm_status: "Nothing removed yet.",
       toasts: %{},
-      toasts_shown: 0
+      toasts_shown: 0,
+      dialog: nil,
+      record_name: "Example record",
+      rename_form: to_form(%{"name" => "Example record"}, as: :rename)
     })
   end
 
@@ -148,6 +151,29 @@ defmodule Armature.Catalogue.BaselineExamples do
   def handle_event("example:clear-toast", %{"key" => kind}, state),
     do: %{state | toasts: Map.delete(state.toasts, kind)}
 
+  def handle_event("example:dialog-open", %{"dialog" => dialog}, state)
+      when dialog in ~w(rename details about),
+      do: %{
+        state
+        | dialog: dialog,
+          rename_form: to_form(%{"name" => state.record_name}, as: :rename)
+      }
+
+  def handle_event("example:dialog-close", _params, state), do: %{state | dialog: nil}
+
+  def handle_event("example:rename", %{"rename" => %{"name" => name} = params}, state) do
+    case String.trim(name) do
+      "" ->
+        %{
+          state
+          | rename_form: to_form(params, as: :rename, errors: [name: {"Enter a name.", []}])
+        }
+
+      trimmed ->
+        %{state | record_name: trimmed, dialog: nil}
+    end
+  end
+
   def handle_event(_event, _params, state), do: state
 
   defp toast_message("info"), do: "The example record is open in another tab."
@@ -229,6 +255,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:icon_button),
     do:
       "Secondary, primary, disabled and pressed icon-only buttons, each named in words; activation updates a local count."
+
+  defp description(:dialog),
+    do:
+      "Rename starts on its field, Details on its first link, and About, with no other control, on Close."
 
   defp description(:toast_group),
     do:
@@ -760,6 +790,70 @@ defmodule Armature.Catalogue.BaselineExamples do
           <:col :let={row} label="Name" row_label>{row.name}{" "}<small>{row.group}</small></:col>
           <:col :let={row} label="Score" numeric>{row.score}</:col>
         </Organisms.data_table>
+      <% :dialog -> %>
+        <p id="example-dialog-name">Record name: {@state.record_name}</p>
+        <Layouts.cluster>
+          <Atoms.button
+            id="example-dialog-rename"
+            phx-click="example:dialog-open"
+            phx-value-dialog="rename"
+          >
+            Rename…
+          </Atoms.button>
+          <Atoms.button
+            id="example-dialog-details"
+            variant="secondary"
+            phx-click="example:dialog-open"
+            phx-value-dialog="details"
+          >
+            Details
+          </Atoms.button>
+          <Atoms.button
+            id="example-dialog-about"
+            variant="secondary"
+            phx-click="example:dialog-open"
+            phx-value-dialog="about"
+          >
+            About
+          </Atoms.button>
+        </Layouts.cluster>
+        <Organisms.dialog
+          id="example-rename"
+          open={@state.dialog == "rename"}
+          title="Rename the record"
+          on_close="example:dialog-close"
+          initial_focus="example-rename-name"
+        >
+          <p>
+            Names follow the <Atoms.link href="#catalogue-usage">naming guidance</Atoms.link>.
+          </p>
+          <.form for={@state.rename_form} id="example-rename-form" phx-submit="example:rename">
+            <Molecules.field id="example-rename-name" field={@state.rename_form[:name]} label="Name" />
+          </.form>
+          <:actions>
+            <Atoms.button variant="secondary" phx-click="example:dialog-close">Cancel</Atoms.button>
+            <Atoms.button id="example-rename-save" type="submit" form="example-rename-form">
+              Save
+            </Atoms.button>
+          </:actions>
+        </Organisms.dialog>
+        <Organisms.dialog
+          id="example-details"
+          open={@state.dialog == "details"}
+          title="Record details"
+          on_close="example:dialog-close"
+        >
+          <p>The example record belongs to the Examples group and was last changed today.</p>
+          <p><Atoms.link href="#catalogue-usage">Read the record's history</Atoms.link></p>
+        </Organisms.dialog>
+        <Organisms.dialog
+          id="example-about"
+          open={@state.dialog == "about"}
+          title="About records"
+          on_close="example:dialog-close"
+        >
+          <p>A record is one row of example data.</p>
+        </Organisms.dialog>
       <% :action_menu -> %>
         <Layouts.cluster>
           <Organisms.action_menu id="example-menu" label="Actions for the example record">

@@ -431,6 +431,64 @@ defmodule Armature.Components.Organisms do
   end
 
   @doc """
+  A modal dialog for a short task, such as a small form, following the ARIA
+  modal dialog pattern.
+
+  `title` names the dialog in its title bar, beside a Close `icon_button`
+  named by `close_label` that sends `on_close` (an event name or a `JS`
+  command). The content follows, and the optional `actions` slot holds the
+  buttons that finish the task. The caller owns `open`; `on_close` should set
+  it to false.
+
+  The `ArmatureDialog` hook shows the native `<dialog>` as a modal, so the
+  rest of the page is inert. Focus goes to the element whose id is
+  `initial_focus`, else to the first focusable element after the title bar,
+  else to Close. Tab wraps inside the dialog, and Escape sends `on_close`.
+  When `open` becomes false, focus returns to the element that had it when
+  the dialog opened, or, if that element is gone, to `return_focus`.
+  """
+  attr(:id, :string, required: true)
+  attr(:open, :boolean, default: false)
+  attr(:title, :string, required: true)
+  attr(:on_close, :any, required: true)
+  attr(:close_label, :string, default: "Close")
+  attr(:initial_focus, :string, default: nil)
+  attr(:return_focus, :string, default: nil)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+  slot(:actions)
+
+  def dialog(assigns) do
+    ~H"""
+    <dialog
+      id={@id}
+      class={["armature-dialog"]}
+      aria-labelledby={"#{@id}-title"}
+      data-armature-open={to_string(@open)}
+      data-armature-modal="true"
+      data-armature-initial-focus={@initial_focus}
+      data-armature-return-focus={@return_focus}
+      phx-hook="ArmatureDialog"
+      phx-mounted={JS.ignore_attributes(["open"])}
+      {@rest}
+    >
+      <div class={["armature-dialog-header"]}>
+        <h2 id={"#{@id}-title"} class={["armature-dialog-title"]}>{@title}</h2>
+        <Molecules.icon_button
+          id={"#{@id}-close"}
+          icon="x"
+          label={@close_label}
+          phx-click={@on_close}
+          data-armature-dismiss
+        />
+      </div>
+      <div class={["armature-dialog-body"]}>{render_slot(@inner_block)}</div>
+      <div :if={@actions != []} class={["armature-dialog-actions"]}>{render_slot(@actions)}</div>
+    </dialog>
+    """
+  end
+
+  @doc """
   A stack of toasts for the Phoenix flash, at the top inline-end corner of
   the viewport.
 

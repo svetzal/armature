@@ -484,6 +484,69 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "dialog" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.dialog
+            id="rename"
+            open
+            title="Rename Birch"
+            on_close="close_rename"
+            initial_focus="rename-name"
+            return_focus="trees-heading"
+          >
+            <p>Choose a new name.</p>
+            <:actions><Atoms.button id="rename-save">Save</Atoms.button></:actions>
+          </Organisms.dialog>
+          <Organisms.dialog id="plain" title="About" on_close="close_about">
+            <p>Version 1.</p>
+          </Organisms.dialog>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a modal native dialog driven by its hook", %{doc: doc} do
+      assert present?(doc, "dialog#rename[phx-hook=ArmatureDialog][data-armature-modal=true]")
+      refute present?(doc, "dialog[role]")
+    end
+
+    test "is named by its title", %{doc: doc} do
+      assert text(doc, "#rename .armature-dialog-header h2#rename-title") == "Rename Birch"
+      assert present?(doc, "dialog#rename[aria-labelledby=rename-title]")
+    end
+
+    test "tells the hook whether it is open, without the native open attribute", %{doc: doc} do
+      assert present?(doc, "dialog#rename[data-armature-open=true]")
+      assert present?(doc, "dialog#plain[data-armature-open=false]")
+      refute present?(doc, "dialog[open]")
+    end
+
+    test "has a named Close button in its title bar that sends on_close", %{doc: doc} do
+      assert present?(
+               doc,
+               "#rename .armature-dialog-header button#rename-close[data-armature-dismiss][phx-click=close_rename]"
+             )
+
+      assert text(doc, "#rename-close .armature-sr-only") == "Close"
+    end
+
+    test "renders its content and actions", %{doc: doc} do
+      assert text(doc, "#rename .armature-dialog-body") == "Choose a new name."
+      assert present?(doc, "#rename .armature-dialog-actions button#rename-save")
+      refute present?(doc, "#plain .armature-dialog-actions")
+    end
+
+    test "names its initial focus and return focus for the hook", %{doc: doc} do
+      assert present?(doc, "dialog#rename[data-armature-initial-focus=rename-name]")
+      assert present?(doc, "dialog#rename[data-armature-return-focus=trees-heading]")
+      refute present?(doc, "dialog#plain[data-armature-initial-focus]")
+    end
+  end
+
   describe "toast_group" do
     setup do
       doc =

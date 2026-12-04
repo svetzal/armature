@@ -296,7 +296,12 @@ defmodule Armature.Components.Molecules do
         {render_slot(@inner_block)}
       </div>
       <div class={["armature-dialog-actions"]}>
-        <Atoms.button id={"#{@id}-cancel"} variant="secondary" phx-click={@on_cancel}>
+        <Atoms.button
+          id={"#{@id}-cancel"}
+          variant="secondary"
+          phx-click={@on_cancel}
+          data-armature-dismiss
+        >
           {@cancel_label}
         </Atoms.button>
         <Atoms.button id={"#{@id}-confirm"} tone={@tone} phx-click={@on_confirm}>

@@ -65,6 +65,10 @@ and register what you add. Full guides: `deps/armature/README.md` and
   the opener. Register the `ArmatureDialog` hook from
   `deps/armature/priv/static/armature-dialog.js`; the dialog needs it to open.
   Do not hand-build a modal.
+- For a short task that must finish or be abandoned before the person goes
+  on, such as a small form, use `dialog` with a `title`, an `on_close` that
+  sets `open` to false, and the finishing buttons in `actions`. Name the
+  first field in `initial_focus` when a link or text control comes first.
 - Show the Phoenix flash with one `toast_group` in the layout, in place of
   Phoenix's generated flash group, and register the `ArmatureToasts` hook
   from `deps/armature/priv/static/armature-toasts.js`. Use the info,
