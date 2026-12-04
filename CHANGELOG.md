@@ -10,6 +10,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `sheet` organism: a dialog at the inline-end edge, the full height of
+  the viewport, with the attributes and slots of `dialog`. Modal by default,
+  it behaves as `dialog`. With `modal={false}` the page stays usable, for a
+  sheet that follows a selection: opening leaves focus where it is, Tab does
+  not wrap, and Escape closes it while focus is in it. The `ArmatureDialog`
+  hook now skips hidden inputs when it chooses the first control.
 - A `dialog` organism, following the WAI-ARIA modal dialog pattern: a title
   bar with a Close `icon_button`, the content, and an optional `actions`
   slot. It shares the `ArmatureDialog` hook with `confirm_dialog`. Opening

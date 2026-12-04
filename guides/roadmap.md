@@ -37,10 +37,7 @@ each repository's source on 2026-12-04:
    entry and keyboard tests are now in place.
 2. **Toast (flash).** Built as `toast_group`.
 3. **Dialog.** Built as `dialog`.
-4. **Sheet.** Bedrock's `side_sheet` shows the need: a panel that slides in
-   from the inline end for a record's detail or edit form. The same native
-   modal dialog and hook as Dialog, placed at the edge. APG: Dialog (Modal).
-   Low cost once Dialog exists.
+4. **Sheet.** Built as `sheet`, modal or non-modal.
 5. **Tabs.** Roost's runtime graph groups are hand-built tabs. An organism
    with a tablist, tabs and panels, the selected tab owned by the server.
    APG: Tabs, with manual activation so a re-render does not fight the arrow
@@ -102,7 +99,7 @@ record.
 | Date Picker | — | Equivalent | A native `date` input in `field` is the planned route (see "Next after the ten"). |
 | Dialog | `dialog` | Has | APG Dialog (Modal); shares its hook with `confirm_dialog`. |
 | Direction | — | Equivalent | The stylesheet uses logical properties, so right-to-left follows the document's `dir`. |
-| Drawer | — | Missing | Covered by Sheet (top ten #4); a bottom drawer is a mobile variant of the same modal. |
+| Drawer | `sheet` | Equivalent | A bottom drawer is a mobile variant of the same dialog. |
 | Dropdown Menu | `action_menu` | Has | APG Menu Button. |
 | Empty | `empty_state` | Has | |
 | Field | `field` | Has | Label, hint and errors bound to text, select and textarea. |
@@ -128,7 +125,7 @@ record.
 | Scroll Area | — | Equivalent | Native scrolling with focusable scroll regions, as `data_table` does. Custom scrollbars hurt more than they help. |
 | Select | `select` | Equivalent | The native select. A custom listbox select costs much and adds little. |
 | Separator | toolbar and menu separators | Equivalent | Inside composites. A standalone divider is CSS on the consumer's layout. |
-| Sheet | — | Missing | Fits. Top ten #4. |
+| Sheet | `sheet` | Has | Modal, or non-modal for a sheet that follows a selection. |
 | Sidebar | `app_shell`, `side_nav` | Has | |
 | Skeleton | — | Missing | Weak fit for now. See top ten #9. |
 | Slider | — | Missing | Weak fit. A native range input in `field` if a consumer needs one. APG: Slider. |

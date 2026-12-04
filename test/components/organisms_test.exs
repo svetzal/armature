@@ -511,6 +511,7 @@ defmodule Armature.Components.OrganismsTest do
 
     test "is a modal native dialog driven by its hook", %{doc: doc} do
       assert present?(doc, "dialog#rename[phx-hook=ArmatureDialog][data-armature-modal=true]")
+      refute present?(doc, "dialog#rename.armature-sheet")
       refute present?(doc, "dialog[role]")
     end
 
@@ -544,6 +545,47 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "dialog#rename[data-armature-initial-focus=rename-name]")
       assert present?(doc, "dialog#rename[data-armature-return-focus=trees-heading]")
       refute present?(doc, "dialog#plain[data-armature-initial-focus]")
+    end
+  end
+
+  describe "sheet" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.sheet id="filters" open title="Filters" on_close="close_filters">
+            <p>Choose the groups to show.</p>
+          </Organisms.sheet>
+          <Organisms.sheet id="photo" modal={false} title="van.jpg" on_close="close_photo">
+            <p>The van outside a job.</p>
+          </Organisms.sheet>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a dialog anchored to the edge, modal by default", %{doc: doc} do
+      assert present?(
+               doc,
+               "dialog#filters.armature-dialog.armature-sheet[phx-hook=ArmatureDialog][data-armature-modal=true]"
+             )
+    end
+
+    test "can be non-modal", %{doc: doc} do
+      assert present?(doc, "dialog#photo.armature-sheet[data-armature-modal=false]")
+    end
+
+    test "has the dialog's title bar, Close button and content", %{doc: doc} do
+      assert present?(doc, "dialog#photo[aria-labelledby=photo-title]")
+      assert text(doc, "#photo .armature-dialog-header h2#photo-title") == "van.jpg"
+      assert present?(doc, "#photo-close[data-armature-dismiss][phx-click=close_photo]")
+      assert text(doc, "#photo .armature-dialog-body") == "The van outside a job."
+    end
+
+    test "tells the hook whether it is open", %{doc: doc} do
+      assert present?(doc, "dialog#filters[data-armature-open=true]")
+      assert present?(doc, "dialog#photo[data-armature-open=false]")
     end
   end
 

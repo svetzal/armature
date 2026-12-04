@@ -627,6 +627,36 @@
   @media (pointer: coarse) {
     .armature-menu-item { min-height: var(--armature-target-enhanced); }
   }
+  /* A sheet is a dialog at the inline-end edge, the full height of the
+     viewport. Its title bar stays at the top while the content scrolls. */
+  .armature-dialog.armature-sheet {
+    position: fixed;
+    z-index: 1;
+    inset-block: var(--armature-space-zero);
+    inset-inline: auto var(--armature-space-zero);
+    margin: var(--armature-space-zero);
+    padding: var(--armature-space-zero);
+    block-size: 100%;
+    max-block-size: 100%;
+    inline-size: calc(var(--armature-search-width) * 2);
+    max-inline-size: 100%;
+    overflow-y: auto;
+    border: none;
+    border-inline-start: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-space-zero);
+  }
+  .armature-sheet .armature-dialog-header {
+    position: sticky;
+    inset-block-start: var(--armature-space-zero);
+    margin: var(--armature-space-zero);
+    padding: var(--armature-space-3) var(--armature-space-panel);
+    border-block-end: var(--armature-border-width) solid var(--armature-line);
+    background: var(--armature-paper);
+  }
+  .armature-sheet .armature-dialog-body,
+  .armature-sheet .armature-dialog-actions { padding: var(--armature-space-panel); }
+  .armature-sheet .armature-dialog-body + .armature-dialog-actions { margin: var(--armature-space-zero); padding-block-start: var(--armature-space-zero); }
+
   /* Toasts stack at the top inline-end corner, over the page. Only the toasts
      take the pointer, so the corner around them stays usable. */
   .armature-toasts {

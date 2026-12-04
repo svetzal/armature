@@ -69,6 +69,10 @@ and register what you add. Full guides: `deps/armature/README.md` and
   on, such as a small form, use `dialog` with a `title`, an `on_close` that
   sets `open` to false, and the finishing buttons in `actions`. Name the
   first field in `initial_focus` when a link or text control comes first.
+- For the details of one thing at the edge of the page, use `sheet`. Keep it
+  modal unless the page must stay usable while it is open, as when it follows
+  a selection; then set `modal={false}` and render it after the list it
+  describes.
 - Show the Phoenix flash with one `toast_group` in the layout, in place of
   Phoenix's generated flash group, and register the `ArmatureToasts` hook
   from `deps/armature/priv/static/armature-toasts.js`. Use the info,
