@@ -73,6 +73,7 @@ defmodule Armature.MixProject do
         "guides/tokens.md",
         "guides/components.md",
         "guides/catalogue.md",
+        "guides/roadmap.md",
         "CHARTER.md",
         "CHANGELOG.md",
         "LICENSE.md"
