@@ -158,10 +158,12 @@ defmodule Armature.Components.Organisms do
   A button that opens a short menu of actions, following the ARIA menu
   button pattern.
 
-  `label` names the trigger and the menu. With `text`, the trigger shows those
-  words and a chevron; without it, the trigger is an `Armature.Components.Molecules.icon_button/1` showing
-  `icon` (default `"ellipsis"`) and named by `label`, such as "Actions for
-  Example 001". Each `item` slot is one action: its content is the action's
+  Give it `label` or `text`, not both. With `label`, the trigger is an
+  `Armature.Components.Molecules.icon_button/1` showing `icon` (default
+  `"ellipsis"`), and `label` names the trigger and the menu, such as
+  "Actions for Example 001". With `text`, the trigger shows those words and a
+  chevron, and the words alone name the trigger and the menu, so the
+  accessible name matches the visible label (WCAG 2.5.3). Each `item` slot is one action: its content is the action's
   words, `event` is its `phx-click` (an event name or a `JS` command) and
   `value` a map sent as `phx-value-*` attributes. `disabled` keeps the item
   focusable with `aria-disabled="true"` and sends nothing. `tone="error"`
@@ -178,7 +180,7 @@ defmodule Armature.Components.Organisms do
   closes and moves on. The menu holds no application state.
   """
   attr(:id, :string, required: true)
-  attr(:label, :string, required: true)
+  attr(:label, :string, default: nil)
   attr(:text, :string, default: nil)
   attr(:icon, :string, default: "ellipsis", values: Armature.Icons.names())
   attr(:rest, :global)
@@ -190,6 +192,16 @@ defmodule Armature.Components.Organisms do
     attr(:disabled, :boolean)
     attr(:tone, :string, values: ~w(neutral error))
     attr(:group, :string)
+  end
+
+  def action_menu(%{label: nil, text: nil}) do
+    raise ArgumentError,
+          "action_menu needs a label for an icon trigger, or text for a text trigger"
+  end
+
+  def action_menu(%{label: label, text: text}) when is_binary(label) and is_binary(text) do
+    raise ArgumentError,
+          "action_menu takes a label or text, not both: a text trigger is named by its words"
   end
 
   def action_menu(assigns) do

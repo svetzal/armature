@@ -52,7 +52,8 @@ and register what you add. Full guides: `deps/armature/README.md` and
   so the toolbar is one tab stop with arrow-key movement. Do not write your
   own roving tabindex.
 - For a record's or a row's secondary actions, use `action_menu` with a
-  `label` that names the record and one `item` slot per action. Mark a
+  `label` that names the record and one `item` slot per action. For a
+  trigger with visible words, pass `text` instead of `label`. Mark a
   destructive action `tone="error"` and an unavailable one `disabled`; group
   related actions with `group`. Register the `ArmatureMenu` hook from
   `deps/armature/priv/static/armature-menu.js` beside the others. Do not use
