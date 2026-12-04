@@ -344,8 +344,16 @@ defmodule Armature.Components.TemplatesTest do
       %{doc: list_document(%{selected_id: "R-2"})}
     end
 
-    test "names its list", %{doc: doc} do
-      assert present?(doc, "#trees-list ul#trees-items[aria-label=Trees] > li#trees-item-R-1")
+    test "names its listbox", %{doc: doc} do
+      assert present?(doc, "#trees-list ul#trees-items[role=listbox][aria-label=Trees]")
+    end
+
+    test "the listbox controls the inspector", %{doc: doc} do
+      assert present?(doc, "#trees-items[aria-controls=trees-inspector]")
+    end
+
+    test "the listbox carries the list hook", %{doc: doc} do
+      assert present?(doc, "#trees-items[phx-hook=ArmatureList]")
     end
 
     test "labels the search input with the default words", %{doc: doc} do
@@ -356,37 +364,41 @@ defmodule Armature.Components.TemplatesTest do
       assert text(doc, "#trees-toolbar-count") == "2 results"
     end
 
-    test "each row is one button that sends its id to the select event", %{doc: doc} do
-      assert present?(
-               doc,
-               "#trees-item-R-1 > button[type=button][phx-click=select][phx-value-id=R-1]"
-             )
+    test "each row is an option that a click sends to the select event", %{doc: doc} do
+      assert present?(doc, "li#trees-item-R-1[role=option][phx-click=select][phx-value-id=R-1]")
     end
 
-    test "a row button is labelled by its item slot", %{doc: doc} do
-      assert attribute(doc, "#trees-item-R-1 button", "aria-labelledby") == "trees-item-R-1-label"
+    test "Enter on an option sends it to the select event without the hook", %{doc: doc} do
+      assert present?(doc, "#trees-item-R-1[phx-keydown=select][phx-key=Enter]")
+    end
+
+    test "every option is a Tab stop until the hook roves them", %{doc: doc} do
+      assert doc |> LazyHTML.query("[role=option][tabindex='0']") |> Enum.count() == 2
+    end
+
+    test "an option is labelled by its item slot", %{doc: doc} do
+      assert attribute(doc, "#trees-item-R-1", "aria-labelledby") == "trees-item-R-1-label"
     end
 
     test "the item slot renders the row's label", %{doc: doc} do
-      assert text(doc, "#trees-item-R-1 button #trees-item-R-1-label") == "Alder"
+      assert text(doc, "#trees-item-R-1 #trees-item-R-1-label") == "Alder"
     end
 
-    test "a row button is described by its secondary slot", %{doc: doc} do
-      assert attribute(doc, "#trees-item-R-1 button", "aria-describedby") ==
+    test "an option is described by its secondary slot", %{doc: doc} do
+      assert attribute(doc, "#trees-item-R-1", "aria-describedby") ==
                "trees-item-R-1-secondary"
     end
 
     test "the secondary slot renders the row's second line", %{doc: doc} do
-      assert text(doc, "#trees-item-R-1 button #trees-item-R-1-secondary") == "Deciduous"
+      assert text(doc, "#trees-item-R-1 #trees-item-R-1-secondary") == "Deciduous"
     end
 
-    test "row buttons control the inspector", %{doc: doc} do
-      assert present?(doc, "#trees-item-R-1 button[aria-controls=trees-inspector]")
+    test "the selected option is marked selected", %{doc: doc} do
+      assert present?(doc, "#trees-item-R-2[aria-selected=true]")
     end
 
-    test "the selected row is pressed", %{doc: doc} do
-      assert present?(doc, "#trees-item-R-2 button[aria-pressed=true]")
-      assert present?(doc, "#trees-item-R-1 button[aria-pressed=false]")
+    test "an unselected option is marked unselected", %{doc: doc} do
+      assert present?(doc, "#trees-item-R-1[aria-selected=false]")
     end
 
     test "the selected row carries the selected-row treatment", %{doc: doc} do
@@ -428,7 +440,7 @@ defmodule Armature.Components.TemplatesTest do
         """
       end)
 
-    refute present?(doc, "#plain-item-1 button[aria-describedby]")
+    refute present?(doc, "#plain-item-1[aria-describedby]")
   end
 
   test "a list_inspector identifies items with item_id" do
@@ -439,7 +451,7 @@ defmodule Armature.Components.TemplatesTest do
         selected_id: "a"
       })
 
-    assert present?(doc, "#trees-item-a button[phx-value-id=a][aria-pressed=true]")
+    assert present?(doc, "#trees-item-a[phx-value-id=a][aria-selected=true]")
   end
 
   test "a list_inspector without item identifiers raises" do

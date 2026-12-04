@@ -217,12 +217,19 @@ defmodule Armature.Components.Templates do
   It is `table_inspector/1` for records that need no columns, sorting or
   paging. The caller owns `items`, `query` and selection, as there. The
   toolbar's search sends `%{"query" => query}` to `search_event` on change
-  and an empty `query` when cleared. Each item is one row in a list named by
-  `list_label`, and each row is one native button that sends
-  `%{"id" => id}` to `select_event`, with `aria-pressed` and `aria-controls`
-  pointing at the inspector. The `item` slot is the row's label and its
-  accessible name; the optional `secondary` slot is a muted second line that
-  describes the row. Both receive the item. `item_id` is a function from an
+  and an empty `query` when cleared. The items form a single-select
+  `listbox` named by `list_label` that controls the inspector. Each item is
+  an `option` whose `aria-selected` shows the selection; a click or Enter
+  sends `%{"id" => id}` to `select_event`. The `item` slot is the option's
+  label and accessible name; the optional `secondary` slot is a muted second
+  line that describes it. Both receive the item.
+
+  Register the `ArmatureList` hook from `armature-list.js` to make the list
+  one tab stop with selection following focus: Up and Down move to the
+  previous and next option and select it, Home and End go to the first and
+  last, there is no wrap, and Space also selects. Tab enters the list on the
+  selected option, or the first when none is selected. Without the hook every
+  option is a Tab stop and Enter selects it. `item_id` is a function from an
   item to its unique, DOM-safe identifier (default: its `:id`); match
   `selected_id` to its return type. Selected rows use the same surface and
   marker bar as selected `data_table/1` rows.
@@ -272,28 +279,37 @@ defmodule Armature.Components.Templates do
         <:actions>{render_slot(@actions)}</:actions>
       </Molecules.table_toolbar>
       <div id={@id <> "-list"} class={["armature-list-scroll"]}>
-        <ul :if={@items != []} id={@id <> "-items"} class={["armature-list"]} aria-label={@list_label}>
+        <ul
+          :if={@items != []}
+          id={@id <> "-items"}
+          class={["armature-list"]}
+          role="listbox"
+          aria-label={@list_label}
+          aria-controls={@id <> "-inspector"}
+          phx-hook="ArmatureList"
+        >
           <li
             :for={item <- @items}
             id={"#{@id}-item-#{@item_id.(item)}"}
             class={["armature-list-item", @selected_id == @item_id.(item) && "armature-row-selected"]}
+            role="option"
+            aria-selected={to_string(@selected_id == @item_id.(item))}
+            aria-labelledby={"#{@id}-item-#{@item_id.(item)}-label"}
+            aria-describedby={@secondary != [] && "#{@id}-item-#{@item_id.(item)}-secondary"}
+            tabindex="0"
+            phx-click={@select_event}
+            phx-keydown={@select_event}
+            phx-key="Enter"
+            phx-value-id={@item_id.(item)}
           >
-            <Atoms.button
-              variant="secondary"
-              phx-click={@select_event}
-              phx-value-id={@item_id.(item)}
-              aria-pressed={to_string(@selected_id == @item_id.(item))}
-              aria-controls={@id <> "-inspector"}
-              aria-labelledby={"#{@id}-item-#{@item_id.(item)}-label"}
-              aria-describedby={@secondary != [] && "#{@id}-item-#{@item_id.(item)}-secondary"}
-            >
-              <span id={"#{@id}-item-#{@item_id.(item)}-label"}>{render_slot(@item, item)}</span>
-              <span
-                :if={@secondary != []}
-                id={"#{@id}-item-#{@item_id.(item)}-secondary"}
-                class={["armature-list-secondary"]}
-              >{render_slot(@secondary, item)}</span>
-            </Atoms.button>
+            <span id={"#{@id}-item-#{@item_id.(item)}-label"} class={["armature-list-label"]}>
+              {render_slot(@item, item)}
+            </span>
+            <span
+              :if={@secondary != []}
+              id={"#{@id}-item-#{@item_id.(item)}-secondary"}
+              class={["armature-list-secondary"]}
+            >{render_slot(@secondary, item)}</span>
           </li>
         </ul>
         <.no_results

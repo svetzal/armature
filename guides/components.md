@@ -448,14 +448,16 @@ no columns, sorting or paging: a labelled search, a list of selectable rows
 and the inspector beside it, stacking below it in a narrow container. The
 caller owns `items`, `query` and selection. The toolbar search sends
 `%{"query" => query}` to `search_event`, and clearing sends an empty query.
-The list is a `ul` named by `list_label`. Each row is one native button
-covering the whole row that sends `%{"id" => id}` to `select_event`, with
-`aria-pressed` and `aria-controls` pointing at the inspector. The `item` slot
-is the row's label and accessible name; the optional `secondary` slot is a
-muted second line that describes the row (`aria-describedby`). Both receive
-the item. `item_id` maps an item to its unique, DOM-safe identifier (default
-its `:id`; an item without one raises). Rows are reached with Tab and
-selected with Enter or Space. A row is at least `--armature-table-row-height`
+The list is a single-select `listbox` named by `list_label`, with
+`aria-controls` pointing at the inspector. Each row is an `option` whose
+`aria-selected` shows the selection; a click or Enter sends
+`%{"id" => id}` to `select_event`. The `item` slot is the option's label and
+accessible name; the optional `secondary` slot is a muted second line that
+describes it (`aria-describedby`). Both receive the item. `item_id` maps an
+item to its unique, DOM-safe identifier (default its `:id`; an item without
+one raises). The rows are options rather than buttons because screen readers
+in browse mode take the arrow keys for themselves on a list of buttons; a
+listbox puts them in focus mode, so the arrows reach the list. A row is at least `--armature-table-row-height`
 (44px) tall with `--armature-table-cell-padding` insets and a
 `--armature-line` divider; its label is `--armature-text-control` at
 `--armature-weight-emphasis` and its second line `--armature-text-micro` in
@@ -477,6 +479,35 @@ list shows `empty_label` (default "No records to display.").
   <:details><.record_header :if={@selected} id="selected" title={@selected.name} /></:details>
 </.list_inspector>
 ```
+
+### The list hook
+
+The `ArmatureList` hook gives the listbox the keyboard model of a mail or
+file browser. The list is one Tab stop: Tab enters it on the selected option,
+or on the first option when none is selected or the selected record is not
+listed, and Shift+Tab leaves it. Up and Down move to the previous and next
+option, and Home and End to the first and last. Movement stops at the ends;
+it does not wrap. Selection follows focus: the option the focus lands on is
+selected, by the same click event a pointer sends, so the inspector and the
+polite selection status update. Space also selects the focused option, and
+Enter selects it through LiveView's own `phx-keydown` binding. The focused
+option scrolls into view and keeps focus and the tab stop across the
+LiveView re-render. The hook adds nothing to any live region.
+
+Without the hook, every option is a Tab stop and Enter or a click selects
+it. Register the hook beside `ArmatureToolbar`:
+
+```javascript
+import ArmatureList from "../../deps/armature/priv/static/armature-list.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+Like the toolbar hook, it is plain JavaScript with no dependencies, no inline
+script, no `eval` and no inline styles.
 
 `data_table` takes an optional `empty` slot. When `rows` is empty it renders
 the slot inside the scroll region in place of `empty_label`, which is how

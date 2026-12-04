@@ -26,9 +26,12 @@ Until 1.0.0, a minor version can change the public surface.
   and the inspector beside them, for records that need no columns, sorting or
   paging. It matches armature-egui's `ListInspector`. The caller owns
   `items`, `query` and selection; `search_event` and `select_event` carry
-  them. The `item` slot names each row and the optional `secondary` slot
-  describes it. Rows use the selected-row surface and marker bar of
-  `data_table`. It shares `table_inspector`'s skip link, selection
+  them. The list is a single-select listbox: the `item` slot names each
+  option and the optional `secondary` slot describes it. Options use the
+  selected-row surface and marker bar of `data_table`. The new `ArmatureList`
+  hook (`priv/static/armature-list.js`) makes the list one tab stop where Up,
+  Down, Home and End move without wrapping and selection follows focus;
+  without it every option is a Tab stop and Enter selects. It shares `table_inspector`'s skip link, selection
   announcement, no-results empty state and focus return, and its
   `empty_label` reads "No records to display." by default.
 - `data_table` takes an optional `empty` slot, rendered in its scroll region
