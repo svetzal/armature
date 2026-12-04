@@ -37,7 +37,7 @@ defmodule Armature.Catalogue.Preview do
     end
   end
 
-  @spec document(String.t(), String.t(), String.t(), String.t() | nil) :: String.t()
+  @spec document(String.t(), String.t(), String.t(), String.t()) :: String.t()
   def document(html, theme, stylesheet, font_stylesheet) do
     {:safe, theme} =
       Phoenix.HTML.attributes_escape([
@@ -51,8 +51,6 @@ defmodule Armature.Catalogue.Preview do
       "body { margin: var(--armature-space-zero); }</style></head><body>" <>
       html <> "</body></html>"
   end
-
-  defp font_link(nil), do: ""
 
   defp font_link(href) do
     {:safe, attributes} = Phoenix.HTML.attributes_escape(rel: "stylesheet", href: href)

@@ -17,6 +17,42 @@ defmodule Armature.CatalogueTest do
     :ok
   end
 
+  describe "fonts for previews" do
+    test "serves the font stylesheet and both Barlow faces below the catalogue's path" do
+      css = get(build_conn(), "/ui/armature-fonts/armature-fonts.css")
+      assert response(css, 200) =~ "fonts/barlow-600.woff2"
+      assert Plug.Conn.get_resp_header(css, "content-type") == ["text/css"]
+
+      for weight <- [400, 600] do
+        font = get(build_conn(), "/ui/armature-fonts/fonts/barlow-#{weight}.woff2")
+
+        assert response(font, 200) ==
+                 File.read!("priv/static/fonts/barlow-#{weight}.woff2")
+
+        assert Plug.Conn.get_resp_header(font, "content-type") == ["font/woff2"]
+      end
+    end
+
+    test "serves nothing else" do
+      for path <- ~w(armature.css fonts/OFL.txt ../mix.exs) do
+        assert response(get(build_conn(), "/ui/armature-fonts/" <> path), 404) == "Not found"
+      end
+    end
+
+    test "previews link the stylesheet below the catalogue's own path" do
+      {:ok, view, _html} = live(build_conn(), "/overrides?node=app_shell")
+
+      [srcdoc] =
+        view
+        |> element("iframe")
+        |> render()
+        |> LazyHTML.from_fragment()
+        |> LazyHTML.attribute("srcdoc")
+
+      assert srcdoc =~ ~s(href="/overrides/armature-fonts/armature-fonts.css")
+    end
+  end
+
   describe "catalogue shell" do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui?node=button")
