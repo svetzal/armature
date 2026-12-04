@@ -91,6 +91,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- Clearing a search with the `table_toolbar` clear button no longer drops
+  keyboard focus onto the page body. The button disappears once the query is
+  empty, and its `phx-remove` command now moves focus to the search input.
 - The token evaluator now reads the dark override that the README
   recommends, `:root:not([data-armature-theme="light"])`, with its higher
   specificity. Before, a low-contrast colour there passed unchecked and the

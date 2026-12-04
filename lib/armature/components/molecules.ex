@@ -8,6 +8,7 @@ defmodule Armature.Components.Molecules do
   alias Armature.Components.Atoms
   alias Armature.Components.Attributes
   alias Armature.Components.Layouts
+  alias Phoenix.LiveView.JS
 
   @tones Attributes.tones()
   @button_types Attributes.button_types()
@@ -294,6 +295,10 @@ defmodule Armature.Components.Molecules do
   "Search records"), `clear_label` names the clear button (default "Clear
   search"), and `count_label` is a function from `total` to the count text
   (default "1,234 results"), so a translation controls the word order.
+
+  The clear button appears while `query` is not empty. When a render removes
+  it, focus moves to the search input, so clearing never leaves focus on
+  the page body.
   """
   attr(:id, :string, required: true)
   for {name, type, opts} <- @toolbar_attributes, do: attr(name, type, opts)
@@ -318,6 +323,7 @@ defmodule Armature.Components.Molecules do
             variant="secondary"
             phx-click={@search_event}
             phx-value-query=""
+            phx-remove={JS.focus(to: "#" <> @id <> "-search")}
             aria-label={@clear_label}
           >
             <Atoms.icon name="x" />

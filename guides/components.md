@@ -473,6 +473,8 @@ Facts render as a native description list with muted labels and tabular,
 emphasised values. They hold no record state. The toolbar's decorative search
 icon and named Clear search button are built in; clearing sends an empty
 `query` to the same `search_event`. The clear button appears for a nonempty query.
+When a render removes it, its `phx-remove` command moves focus to the search
+input, so clearing leaves keyboard focus where the next search starts.
 
 ## Reference measurements
 

@@ -29,6 +29,12 @@ defmodule Armature.ComponentsCase do
     value
   end
 
+  @doc "The selectors a LiveView JS command in the attribute moves focus to."
+  def focus_targets(doc, selector, binding) do
+    for ["focus", %{"to" => target}] <- doc |> attribute(selector, binding) |> JSON.decode!(),
+        do: target
+  end
+
   def assert_descriptions_exist(doc, selector) do
     for id <- doc |> attribute(selector, "aria-describedby") |> String.split() do
       assert present?(doc, "##{id}")
