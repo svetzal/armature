@@ -357,10 +357,13 @@ of actions, under the ARIA menu button pattern. Use it for the actions of a
 record or a table row when they do not fit as buttons, and for actions that
 are rarely used. Do not use it for navigation or to choose a value.
 
-`label` names the trigger and the menu. Without `text`, the trigger is an
-`icon_button` that shows `icon` (default `"ellipsis"`) and is named by
-`label`, such as "Actions for Example 001". With `text`, the trigger is a
-secondary `button` that shows those words and a chevron. The trigger has
+Give it `label` or `text`; setting both, or neither, raises
+`ArgumentError`. With `label`, the trigger is an `icon_button`
+that shows `icon` (default `"ellipsis"`), and `label` names the trigger and
+the menu, such as "Actions for Example 001". With `text`, the trigger is a
+secondary `button` that shows those words and a chevron, and the words alone
+name the trigger and the menu, so the accessible name matches the visible
+label. The trigger has
 `aria-haspopup="menu"` and an `aria-expanded` state that follows the menu.
 
 Each `item` slot is one action, rendered as a `menu_item` atom with the

@@ -899,7 +899,7 @@ defmodule Armature.Catalogue.BaselineExamples do
               Archive
             </:item>
           </Organisms.action_menu>
-          <Organisms.action_menu id="example-menu-text" label="Sort records" text="Sort">
+          <Organisms.action_menu id="example-menu-text" text="Sort">
             <:item event="example:menu" value={%{action: "Renamed"}}>By name</:item>
             <:item event="example:menu" value={%{action: "Duplicated"}}>By score</:item>
           </Organisms.action_menu>

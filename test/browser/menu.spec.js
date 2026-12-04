@@ -209,3 +209,24 @@ test('a destructive item uses the error colour', async ({ page }) => {
   });
   expect(colours.actual).toBe(colours.expected);
 });
+
+test('a text trigger and its menu are named by the visible words', async ({ page }) => {
+  const sort = page.locator('#example-menu-text-trigger');
+  await expect(sort).toHaveAccessibleName('Sort');
+  await sort.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu', { name: 'Sort' })).toBeVisible();
+});
+
+test('a disabled item uses the muted colour', async ({ page }) => {
+  await openWith(page, 'Enter');
+  const colours = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--armature-muted)';
+    document.querySelector('#example-menu-menu').appendChild(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    return { expected, actual: getComputedStyle(document.querySelector('#example-menu-download')).color };
+  });
+  expect(colours.actual).toBe(colours.expected);
+});

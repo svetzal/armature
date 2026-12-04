@@ -49,8 +49,9 @@ Until 1.0.0, a minor version can change the public surface.
   declares a 4.5:1 contrast pair with `--armature-error-emphasis`.
 - An `action_menu` organism, following the WAI-ARIA menu button pattern, and
   a `menu_item` atom. The trigger is an `icon_button` (default icon
-  `"ellipsis"`) or, with `text`, a `button` with a chevron; `label` names the
-  trigger and the menu. Each `item` slot is one action with an `event`, a
+  `"ellipsis"`) named by `label`, or, with `text` in place of `label`, a
+  `button` with a chevron named by its words alone. Both or neither raise
+  `ArgumentError`. Each `item` slot is one action with an `event`, a
   `value` map, `disabled` (focusable, `aria-disabled`, sends nothing),
   `tone="error"` for a destructive action and `group` (named groups with
   separators between them). The menu is a native popover. The new

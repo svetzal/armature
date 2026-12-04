@@ -288,7 +288,11 @@ words. Behaviour not listed here follows the APG pattern.
   item can take the error tone for a destructive action. Separators can divide
   the items into groups, and a group can have a name.
 - **Semantics:** menu and menuitem. The menu is named by its trigger. The
-  trigger has a popup and an expanded state.
+  trigger has a popup and an expanded state. An icon trigger is named by the
+  application's label. A text trigger is named by its visible words alone, so
+  the accessible name matches the visible label (WCAG 2.5.3); it takes no
+  separate label.
+- **Appearance:** a disabled item's words are muted.
 
 ### Dialog
 

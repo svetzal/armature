@@ -697,7 +697,7 @@ defmodule Armature.Components.OrganismsTest do
             </:item>
             <:item id="remove" group="Remove" tone="error" event="remove">Remove</:item>
           </Organisms.action_menu>
-          <Organisms.action_menu id="sort" label="Sort records" text="Sort">
+          <Organisms.action_menu id="sort" text="Sort">
             <:item event="sort">By name</:item>
           </Organisms.action_menu>
           """
@@ -716,6 +716,28 @@ defmodule Armature.Components.OrganismsTest do
 
     test "shows a text trigger's words", %{doc: doc} do
       assert text(doc, "#sort-trigger") == "Sort"
+    end
+
+    test "a text trigger is named by its words alone", %{doc: doc} do
+      refute present?(doc, "#sort-trigger[aria-label], #sort-trigger .armature-sr-only")
+      assert present?(doc, "#sort-menu[aria-labelledby=sort-trigger]")
+    end
+
+    test "needs a label or text, not both" do
+      for attrs <- [%{}, %{label: "Sort records", text: "Sort"}] do
+        assert_raise ArgumentError, fn ->
+          document(
+            fn assigns ->
+              ~H"""
+              <Organisms.action_menu id="bad" label={@attrs[:label]} text={@attrs[:text]}>
+                <:item event="sort">By name</:item>
+              </Organisms.action_menu>
+              """
+            end,
+            %{attrs: attrs}
+          )
+        end
+      end
     end
 
     test "the trigger says it opens a closed menu", %{doc: doc} do
