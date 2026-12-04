@@ -317,6 +317,43 @@ defmodule Armature.Components.MoleculesTest do
     assert text(doc, "#guidance") == "Supporting information"
   end
 
+  describe "page_heading description" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.page_heading
+            id="records-heading"
+            title="Records"
+            description="Every synthetic record in the catalogue."
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "says what the page is for", %{doc: doc} do
+      assert text(doc, ".armature-page-heading-description") ==
+               "Every synthetic record in the catalogue."
+    end
+
+    test "follows the title", %{doc: doc} do
+      assert present?(doc, "h1#records-heading + p.armature-page-heading-description")
+    end
+  end
+
+  test "a page heading renders no description without one" do
+    doc =
+      document(fn assigns ->
+        ~H"""
+        <Molecules.page_heading id="plain-heading" title="Records" />
+        """
+      end)
+
+    refute present?(doc, ".armature-page-heading-description")
+  end
+
   describe "empty_state" do
     setup do
       doc =

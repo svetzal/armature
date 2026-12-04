@@ -305,6 +305,7 @@
   .armature-top-bar > .armature-cluster, .armature-page-heading > .armature-cluster, .armature-panel > .armature-cluster { justify-content: space-between; }
   .armature-page-heading { color: var(--armature-ink); font-family: var(--armature-font-sans); line-height: var(--armature-line-height); padding: var(--armature-space-6) var(--armature-space-shell) var(--armature-space-4); }
   .armature-page-heading .armature-eyebrow { margin-bottom: var(--armature-space-2); }
+  .armature-page-heading-description { margin: var(--armature-space-2) var(--armature-space-zero) var(--armature-space-zero); color: var(--armature-muted); font-size: var(--armature-text-base); }
   .armature-page-heading h1 { margin: var(--armature-space-zero); font-size: var(--armature-text-page-heading); font-weight: var(--armature-weight-emphasis); overflow-wrap: anywhere; }
   .armature-theme-switch { color: var(--armature-muted); font-family: var(--armature-font-sans); font-size: var(--armature-text-micro); line-height: var(--armature-line-height); display: flex; flex-wrap: wrap; gap: var(--armature-space-2); align-items: center; }
   .armature-theme-switch select { min-width: var(--armature-space-zero); }

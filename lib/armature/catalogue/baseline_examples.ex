@@ -329,6 +329,7 @@ defmodule Armature.Catalogue.BaselineExamples do
           id="example-page-heading"
           title="Example page"
           eyebrow="Library / Examples"
+          description="A short sentence that says what this page is for."
         >
           <:actions><Atoms.status label="Ready" /></:actions>
         </Molecules.page_heading>
