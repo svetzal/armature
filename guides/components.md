@@ -6,6 +6,30 @@ five level modules: `Armature.Components.Atoms`, `Layouts`, `Molecules`,
 `Organisms` and `Templates`. Load the Armature stylesheet and override its
 tokens in your own CSS. Components share light and dark token values.
 
+## Keyboard
+
+Every interactive component has the full keyboard model of its
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) pattern, and the
+Playwright suite presses each key below in a real browser. A composite
+widget is one Tab stop with arrow-key movement inside; its hook gives it that
+(see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook)
+and [the grid hook](#the-grid-hook)). Without its hook each composite still
+works with Tab, Enter and Space. armature-egui builds to the same keys.
+
+| Component | Pattern | Keys |
+| --- | --- | --- |
+| `button`, `icon_button` | Button | Enter and Space activate. A `pressed` toggle reports `aria-pressed`. |
+| `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
+| `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
+| `select`, `grouped_nav` picker, `pagination` page size | Native select | Native. The picker and the page size act on change. |
+| `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
+| `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
+| `pagination` | Buttons | Enter and Space on Previous and Next. A button at the boundary is disabled and skipped. |
+| `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
+| `data_table` that sorts or selects, `table_inspector` | Data grid | One Tab stop. The arrow keys move cell by cell, no wrap; Home and End go along the row, Ctrl+Home and Ctrl+End to the first and last cell. Up and Down select the row in a selectable grid; Enter and Space select or sort. |
+| `data_table` that only shows data | Table | Not interactive. Its scroll region is a Tab stop, so the arrow keys scroll it. |
+| `inspector`, `table_inspector`, `list_inspector` skip link | Link target | The skip link moves focus to the inspector. |
+
 ## Atoms
 
 | Component | Uses | Purpose |

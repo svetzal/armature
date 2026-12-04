@@ -31,6 +31,23 @@ selected states, default words, keyboard behaviour and focus movement. When
 you change any of these, say so in the changelog entry so the egui side can
 follow. Do not edit the egui repository from here.
 
+## Full keyboard behaviour
+
+Full keyboard behaviour is the norm, not the exception. Every interactive
+component implements the keyboard model of its
+[WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/) pattern, not only
+Tab and Enter. A composite widget (toolbar, listbox, grid) is one Tab stop
+with arrow-key movement inside it. When a component needs a hook for this,
+ship the hook in `priv/static/` with the component.
+
+- Each interactive component documents its keys in `guides/components.md`,
+  in the keyboard table and in its own section.
+- Playwright tests every documented key in a real browser. LiveViewTest
+  cannot press keys, so it does not count as evidence here.
+- Where Armature departs from the APG pattern, the guide says so and why.
+- The keyboard contract is part of parity: armature-egui builds to the same
+  keys, so record any change to it in the changelog.
+
 ## Rules for the code
 
 - Components are Phoenix function components with `attr` and `slot`

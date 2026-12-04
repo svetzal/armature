@@ -56,6 +56,8 @@ Until 1.0.0, a minor version can change the public surface.
   `ArmatureToolbar` and `ArmatureList`; without it the buttons stay Tab
   stops. A table that neither sorts nor selects is unchanged. armature-egui
   should build to the same keys.
+- The guide's new keyboard table lists the keys of every interactive
+  component, and AGENTS.md states full keyboard behaviour as a rule.
 - `data_table` takes an optional `empty` slot, rendered in its scroll region
   in place of `empty_label` when there are no rows.
 - A `label` atom: a native label bound to its control by `for`, with
