@@ -231,6 +231,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :list_row,
+        level: :molecule,
+        module: Molecules,
+        function: :list_row,
+        purpose: "One selectable row of a list, as a listbox option.",
+        uses: []
+      },
+      %Node{
         id: :pagination,
         level: :molecule,
         module: Molecules,
@@ -285,7 +293,7 @@ defmodule Armature.UI.Registry do
         module: Templates,
         function: :list_inspector,
         purpose: "A searchable list beside the selected record's details.",
-        uses: [:link, :button, :split, :table_toolbar, :inspector, :empty_state]
+        uses: [:link, :button, :split, :table_toolbar, :list_row, :inspector, :empty_state]
       }
     ]
   end

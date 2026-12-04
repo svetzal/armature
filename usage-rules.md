@@ -16,8 +16,8 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - Prefer Armature components over Phoenix's generated core components and over
   hand-written markup: `button`, `link`, `label`, `field`, `status`, `notice`,
   `facts`, `empty_state`, `panel`, `data_table`, `table_toolbar`,
-  `pagination`, `inspector`, `record_header`, `icon_button`, `toolbar`, and
-  the layouts `stack`, `cluster`, `grid` and `split`.
+  `pagination`, `inspector`, `record_header`, `icon_button`, `toolbar`,
+  `list_row`, and the layouts `stack`, `cluster`, `grid` and `split`.
 - Forms: use `field` with `field={@form[:name]}` and a visible `label`. Use
   `type` for `select`, `textarea` and `checkbox`. Do not hand-build label,
   hint and error markup; `field` binds them with `aria-describedby` and
@@ -70,7 +70,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   `deps/armature/priv/static/armature-list.js` beside `ArmatureToolbar` so
   the list is one tab stop where the arrow keys move and select. Do not write
   your own roving tabindex. Search, selection and the no-results empty state
-  work as in `table_inspector`.
+  work as in `table_inspector`. To build your own list, put `list_row`
+  molecules in an unordered list with the listbox role, an `id`, an
+  `aria-label` and the `ArmatureList` hook.
 - For an empty collection, put an `empty_state` in the table's `empty` slot.
   `table_inspector` already shows one, with a Clear search action, when a
   search finds nothing.

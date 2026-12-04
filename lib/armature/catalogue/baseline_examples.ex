@@ -168,6 +168,10 @@ defmodule Armature.Catalogue.BaselineExamples do
 
   defp description(:notice), do: "Static guidance, polite results and error alerts."
 
+  defp description(:list_row),
+    do:
+      "Four synthetic records as listbox options. Tab into the list, then use the arrow keys, Home and End; selection follows focus."
+
   defp description(:empty_state),
     do: "An empty panel with an action and an empty inspector; activation updates a local count."
 
@@ -405,6 +409,26 @@ defmodule Armature.Catalogue.BaselineExamples do
           </Organisms.inspector>
         </Layouts.grid>
         <p role="status">Added {@state.count} items.</p>
+      <% :list_row -> %>
+        <ul
+          id="example-list-rows"
+          class={["armature-list"]}
+          role="listbox"
+          aria-label="Example records"
+          phx-hook="ArmatureList"
+        >
+          <Molecules.list_row
+            :for={record <- Enum.take(@state.listed, 4)}
+            id={"example-list-row-" <> record.id}
+            value={record.id}
+            select_event="record_select"
+            selected={record.id == @state.selected_id}
+          >
+            {record.name}
+            <:secondary>{record.id} · {record.group}</:secondary>
+          </Molecules.list_row>
+        </ul>
+        <p role="status">{@state.selection_label}</p>
       <% :facts -> %>
         <Molecules.facts>
           <:fact label="Identifier">R-001</:fact>
