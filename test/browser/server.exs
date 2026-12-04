@@ -16,6 +16,7 @@ defmodule Armature.Browser.Layout do
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
         <title>Armature browser fixtures</title>
         <link rel="icon" href="data:," />
+        <link rel="stylesheet" href="/assets/armature-fonts.css" />
         <link rel="stylesheet" href="/assets/armature.css" />
         <link rel="stylesheet" href="/browser/fixtures.css" />
         <script src="/assets/armature-theme.js">

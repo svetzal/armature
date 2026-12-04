@@ -224,3 +224,15 @@ test('forced colours keep a visible track boundary', async ({ page }) => {
   const canvas = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
   expect(border.colour).not.toBe(canvas);
 });
+
+test('the catalogue renders Barlow when the font stylesheet is loaded', async ({ page }) => {
+  await page.goto('/ui?node=list_inspector');
+  const weights = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter(face => face.family.replace(/"/g, '') === 'Barlow' && face.status === 'loaded')
+      .map(face => face.weight)
+      .sort();
+  });
+  expect(weights).toEqual(['400', '600']);
+});
