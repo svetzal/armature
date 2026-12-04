@@ -6,7 +6,7 @@ defmodule Armature.Components.MoleculesTest do
   describe "field with hint and errors" do
     setup do
       docs =
-        for type <- ~w(text select textarea), into: %{} do
+        for type <- ~w(text select textarea checkbox) do
           doc =
             document(
               fn assigns ->
@@ -28,7 +28,7 @@ defmodule Armature.Components.MoleculesTest do
               %{type: type}
             )
 
-          tag = if type == "text", do: "input", else: type
+          tag = if type in ~w(text checkbox), do: "input", else: type
           {tag, doc}
         end
 

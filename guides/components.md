@@ -22,6 +22,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `button`, `icon_button` | Button | Enter and Space activate. A `pressed` toggle reports `aria-pressed`. |
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
+| `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
