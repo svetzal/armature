@@ -65,9 +65,12 @@ and register what you add. Full guides: `deps/armature/README.md` and
   actions, use a non-selectable table with links, or a details pattern.
 - For records that need no columns, sorting or paging, use `list_inspector`:
   `items`, a `list_label`, an `item` slot for each row's name and an optional
-  `secondary` slot for its second line. Each row is one button; do not put
-  other controls in the slots. Search, selection and the no-results empty
-  state work as in `table_inspector`.
+  `secondary` slot for its second line. Each row is a listbox option; do not
+  put controls in the slots. Register the `ArmatureList` hook from
+  `deps/armature/priv/static/armature-list.js` beside `ArmatureToolbar` so
+  the list is one tab stop where the arrow keys move and select. Do not write
+  your own roving tabindex. Search, selection and the no-results empty state
+  work as in `table_inspector`.
 - For an empty collection, put an `empty_state` in the table's `empty` slot.
   `table_inspector` already shows one, with a Clear search action, when a
   search finds nothing.

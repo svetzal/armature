@@ -66,6 +66,9 @@ test.describe('a search with no matches', () => {
 
 test.describe('list_inspector', () => {
   const listSearch = page => page.locator('#example-list-toolbar-search');
+  const options = page => page.locator('#example-list-items [role=option]');
+  const option = (page, id) => page.locator(`#example-list-item-${id}`);
+  const selection = page => page.locator('#example-list-selection');
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/ui?node=list_inspector');
@@ -73,32 +76,144 @@ test.describe('list_inspector', () => {
     await expect(page.locator('#example-list-toolbar-count')).toHaveText('200 results');
   });
 
+  // "Group 2" lists 50 records by name: Example 001 (R-173), Example 005 (R-065), ...
+  async function narrow(page) {
+    await listSearch(page).fill('Group 2');
+    await expect(page.locator('#example-list-toolbar-count')).toHaveText('50 results');
+    await expect(page.locator('#example-list-items [role=option][tabindex="0"]')).toHaveCount(1);
+  }
+
+  async function tabIntoList(page) {
+    await listSearch(page).focus();
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press('Tab');
+      const inList = await page.evaluate(() =>
+        document.querySelector('#example-list-items').contains(document.activeElement));
+      if (inList) return;
+    }
+    throw new Error('Tab did not reach the list');
+  }
+
   test('the search input has an accessible name', async ({ page }) => {
     await expect(listSearch(page)).toHaveAccessibleName('Search records');
   });
 
-  test('a row is reachable and selectable from the keyboard', async ({ page }) => {
-    await listSearch(page).fill('R-173');
-    await expect(page.locator('#example-list-toolbar-count')).toHaveText('1 results');
-    const row = page.locator('#example-list-item-R-173 button');
-    for (let step = 0; step < 6 && !(await row.evaluate(el => el === document.activeElement)); step++) {
-      await page.keyboard.press('Tab');
-    }
-    await expect(row).toBeFocused();
-    await expect(row).toHaveAccessibleName('Example 001');
-    await expect(row).toHaveAccessibleDescription('R-173 · Group 2');
-    const outline = await row.evaluate(el => getComputedStyle(el).outlineStyle);
-    expect(outline).not.toBe('none');
-    await page.keyboard.press('Enter');
-    await expect(row).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#example-list-selection')).toHaveText('Selected R-173, Example 001.');
+  test('the list is one tab stop', async ({ page }) => {
+    await narrow(page);
+    await expect(page.locator('#example-list-items [role=option][tabindex="-1"]')).toHaveCount(49);
   });
 
-  test('a selected row uses the selected-row surface and marker bar', async ({ page }) => {
-    await listSearch(page).fill('R-173');
-    await page.locator('#example-list-item-R-173 button').click();
-    const selected = page.locator('#example-list-item-R-173');
-    await expect(selected).toHaveClass(/armature-row-selected/);
+  test('Tab enters the list on the selected option', async ({ page }) => {
+    await narrow(page);
+    await option(page, 'R-065').click();
+    await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
+    await tabIntoList(page);
+    await expect(option(page, 'R-065')).toBeFocused();
+  });
+
+  test('Tab enters the list on the first option when the selection is not listed', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await expect(options(page).first()).toBeFocused();
+  });
+
+  test('Shift+Tab leaves the list', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await page.keyboard.press('Shift+Tab');
+    const inList = await page.evaluate(() =>
+      document.querySelector('#example-list-items').contains(document.activeElement));
+    expect(inList).toBe(false);
+  });
+
+  test('an option is named by its label and described by its second line', async ({ page }) => {
+    await narrow(page);
+    await expect(option(page, 'R-173')).toHaveAccessibleName('Example 001');
+    await expect(option(page, 'R-173')).toHaveAccessibleDescription('R-173 · Group 2');
+  });
+
+  test('Down moves to the next option and selects it', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await page.keyboard.press('ArrowDown');
+    await expect(option(page, 'R-065')).toBeFocused();
+    await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
+    await expect(selection(page)).toHaveText('Selected R-065, Example 005.');
+    await expect(page.locator('#example-list-inspector #example-selected-record')).toContainText('R-065');
+  });
+
+  test('Up moves to the previous option and selects it', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await page.keyboard.press('ArrowDown');
+    await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowUp');
+    await expect(option(page, 'R-173')).toBeFocused();
+    await expect(option(page, 'R-173')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('focus stays on the moved-to option across the re-render', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await page.keyboard.press('ArrowDown');
+    await expect(selection(page)).toHaveText('Selected R-065, Example 005.');
+    await expect(option(page, 'R-065')).toBeFocused();
+    await expect(option(page, 'R-065')).toHaveAttribute('tabindex', '0');
+  });
+
+  test('rapid arrows end with focus and selection on the same option', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowDown');
+    await expect(options(page).nth(3)).toBeFocused();
+    await expect(options(page).nth(3)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#example-list-items [aria-selected="true"]')).toHaveCount(1);
+  });
+
+  test('End and Home go to the last and first options', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await page.keyboard.press('End');
+    await expect(options(page).last()).toBeFocused();
+    await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+    await expect(options(page).last()).toBeInViewport();
+    await page.keyboard.press('Home');
+    await expect(options(page).first()).toBeFocused();
+    await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('the arrows do not wrap at the ends', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await page.keyboard.press('ArrowUp');
+    await expect(options(page).first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(options(page).last()).toBeFocused();
+    await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('Space selects the focused option', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    await expect(options(page).first()).toHaveAttribute('aria-selected', 'false');
+    await page.keyboard.press('Space');
+    await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('a focused option shows a visible focus ring', async ({ page }) => {
+    await narrow(page);
+    await tabIntoList(page);
+    const outline = await options(page).first().evaluate(el => getComputedStyle(el).outlineStyle);
+    expect(outline).not.toBe('none');
+  });
+
+  test('a selected option uses the selected-row surface and marker bar', async ({ page }) => {
+    await narrow(page);
+    await option(page, 'R-173').click();
+    const selected = option(page, 'R-173');
+    await expect(selected).toHaveAttribute('aria-selected', 'true');
     const look = await selected.evaluate(el => {
       const probe = document.createElement('span');
       probe.style.background = 'var(--armature-selected)';

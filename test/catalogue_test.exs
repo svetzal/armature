@@ -914,7 +914,13 @@ defmodule Armature.CatalogueTest do
 
     test "selecting a row presses it", %{view: view} do
       select_listed_r173(view)
-      assert has_element?(view, "#example-list-item-R-173 button[aria-pressed=true]")
+      assert has_element?(view, "#example-list-item-R-173[aria-selected=true]")
+    end
+
+    test "Enter on an option selects it", %{view: view} do
+      list_search(view, "R-173")
+      view |> element("#example-list-item-R-173") |> render_keydown(%{"key" => "Enter"})
+      assert has_element?(view, "#example-list-item-R-173[aria-selected=true]")
     end
 
     test "selecting a row announces the selection", %{view: view} do
@@ -954,7 +960,7 @@ defmodule Armature.CatalogueTest do
       select_listed_r173(view)
       list_search(view, "no match")
       view |> element("#example-list-no-results-clear") |> render_click()
-      assert has_element?(view, "#example-list-item-R-173 button[aria-pressed=true]")
+      assert has_element?(view, "#example-list-item-R-173[aria-selected=true]")
     end
   end
 
@@ -964,7 +970,7 @@ defmodule Armature.CatalogueTest do
 
   defp select_listed_r173(view) do
     list_search(view, "R-173")
-    view |> element("#example-list-item-R-173 button") |> render_click()
+    view |> element("#example-list-item-R-173") |> render_click()
   end
 
   describe "aliased nested scope" do
