@@ -729,6 +729,12 @@ defmodule Armature.CatalogueTest do
     end
   end
 
+  test "the empty state example's action counts activations" do
+    {:ok, view, _} = live(build_conn(), "/ui?node=empty_state")
+    view |> element("#example-empty-state-add") |> render_click()
+    assert has_element?(view, "p[role=status]", "Added 1 items.")
+  end
+
   describe "action and form examples" do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui?node=button")

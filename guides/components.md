@@ -38,6 +38,7 @@ tokens in your own CSS. Components share light and dark token values.
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
+| `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
 | `icon_button` | `button`, `icon` | A named square action or toggle showing only an icon. |
 | `toolbar` | — | A named group of controls with one tab stop and arrow-key movement. |
@@ -315,6 +316,28 @@ Optional `title` and `actions` support explanation and recovery.
   Your changes are saved.
   <:actions><.button variant="secondary">Continue</.button></:actions>
 </.notice>
+```
+
+`empty_state` says what an empty list, panel or inspector means. Its
+required `title` says what is missing, for example "No items yet", and its
+content explains why, or what would put something here. The optional
+`actions` slot holds the controls that move on, such as a button that adds
+the first item or clears a search. It is not a live region: whatever emptied
+the region announces itself, such as a result count, so the empty state is
+not read twice. It has no surface or border of its own. It centres its words
+on the surface of the region that holds it, so it fits a panel, a table's
+scroll region or an inspector. The title is `--armature-text-base` at
+`--armature-weight-emphasis` in `--armature-ink`; the explanation is
+`--armature-text-control` in `--armature-muted`. `rest` forwards attributes,
+such as LiveView bindings, to its outer element.
+
+```heex
+<.panel id="items" heading="Items">
+  <.empty_state id="no-items" title="No items yet">
+    Items you add appear here.
+    <:actions><.button phx-click="add">Add an item</.button></:actions>
+  </.empty_state>
+</.panel>
 ```
 
 ## Arrangement

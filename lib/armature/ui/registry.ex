@@ -199,6 +199,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :empty_state,
+        level: :molecule,
+        module: Molecules,
+        function: :empty_state,
+        purpose: "What an empty region means, in words, with a way forward.",
+        uses: []
+      },
+      %Node{
         id: :table_toolbar,
         level: :molecule,
         module: Molecules,

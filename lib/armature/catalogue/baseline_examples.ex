@@ -167,6 +167,9 @@ defmodule Armature.Catalogue.BaselineExamples do
 
   defp description(:notice), do: "Static guidance, polite results and error alerts."
 
+  defp description(:empty_state),
+    do: "An empty panel with an action and an empty inspector; activation updates a local count."
+
   defp description(:icon),
     do: "Every vendored glyph by name, and a consumer's own inline SVG, beside a named button."
 
@@ -374,6 +377,25 @@ defmodule Armature.Catalogue.BaselineExamples do
             An error result is an alert.
           </Molecules.notice>
         </Layouts.stack>
+      <% :empty_state -> %>
+        <Layouts.grid>
+          <Organisms.panel id="example-empty-state-panel" heading="Example items">
+            <Molecules.empty_state id="example-empty-state" title="No items yet">
+              Items you add appear here.
+              <:actions>
+                <Atoms.button id="example-empty-state-add" phx-click="example:action">
+                  Add an item
+                </Atoms.button>
+              </:actions>
+            </Molecules.empty_state>
+          </Organisms.panel>
+          <Organisms.inspector id="example-empty-state-inspector" title="Item details">
+            <Molecules.empty_state title="Nothing selected">
+              Select an item to see its details.
+            </Molecules.empty_state>
+          </Organisms.inspector>
+        </Layouts.grid>
+        <p role="status">Added {@state.count} items.</p>
       <% :facts -> %>
         <Molecules.facts>
           <:fact label="Identifier">R-001</:fact>
@@ -550,9 +572,9 @@ defmodule Armature.Catalogue.BaselineExamples do
             <p role="status">Activated {@state.count} times.</p>
           </Organisms.panel>
           <Organisms.panel id="example-empty-panel" heading="Empty panel">
-            <Molecules.notice id="example-empty-notice" title="No items">
+            <Molecules.empty_state id="example-empty-panel-state" title="No items">
               Add an item to begin.
-            </Molecules.notice>
+            </Molecules.empty_state>
           </Organisms.panel>
         </Layouts.grid>
       <% :data_table -> %>
