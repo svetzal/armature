@@ -35,11 +35,7 @@ each repository's source on 2026-12-04:
 1. **Checkbox.** Built. `field` already had a checkbox type when this
    roadmap was first written, which the first version missed. Its contract
    entry and keyboard tests are now in place.
-2. **Toast (flash).** All three consumers hand-build flash messages. A
-   molecule that shows Phoenix flash as a `notice` in a polite or assertive
-   live region, with a dismiss button that keeps focus somewhere sensible.
-   APG: Alert. It must not take focus or time out before a person can read
-   it (WCAG 2.2.1). Medium cost.
+2. **Toast (flash).** Built as `toast_group`.
 3. **Dialog.** A modal for a short form or a decision that needs input,
    beyond a yes or no. It reuses the `ArmatureDialog` hook and focus model of
    `confirm_dialog`: focus goes to the first field, Escape cancels, focus
@@ -145,7 +141,7 @@ record.
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
 | Tabs | — | Missing | Fits. Top ten #5. |
 | Textarea | `textarea` | Has | |
-| Toast | `notice` | Missing | Fits. Top ten #2. `notice` is the surface; the flash behaviour is missing. |
+| Toast | `toast_group` | Has | Phoenix flash as toasts; see the UX contract's rules. |
 | Toggle | `icon_button` with `pressed` | Has | |
 | Toggle Group | `toolbar`, `theme_switch` | Equivalent | Pressed buttons in a toolbar for many-of; a radio group for one-of. |
 | Tooltip | — | Missing | Deliberately left out: the native `title` only, as the component guide explains. Revisit only with a WCAG 1.4.13 design. |

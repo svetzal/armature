@@ -430,6 +430,118 @@ defmodule Armature.Components.Organisms do
     """
   end
 
+  @doc """
+  A stack of toasts for the Phoenix flash, at the top inline-end corner of
+  the viewport.
+
+  Pass the LiveView's `flash`. Its `info`, `success`, `warning` and `error`
+  keys each become a toast showing the message as a `notice` of the same
+  tone (info uses the neutral tone), with a dismiss `icon_button` named by
+  `dismiss_label`. Other keys are not shown. Errors sit in an assertive alert
+  region and the other kinds in a polite status region; both regions are
+  always present, so a new toast is announced. A connection toast, worded by
+  `connection_title` and `connection_label`, shows while LiveView is
+  disconnected after a client or server error.
+
+  A toast never takes focus. Dismissing it sends `clear_event` (default
+  `"lv:clear-flash"`, which clears the key from the LiveView's flash) with
+  the key, and hides it. Register the `ArmatureToasts` hook from
+  `armature-toasts.js`: it dismisses every toast but an error after
+  `timeout` milliseconds, pausing while the pointer is over the toast or
+  focus is in it, and returns focus to where it was before it entered the
+  stack when a person dismisses a toast from its button. Render one
+  `toast_group` in the application's layout, in place of `flash_group`.
+  """
+  attr(:id, :string, default: "toasts")
+  attr(:flash, :map, required: true)
+  attr(:clear_event, :string, default: "lv:clear-flash")
+  attr(:timeout, :integer, default: 8000)
+  attr(:dismiss_label, :string, default: "Dismiss")
+  attr(:connection_title, :string, default: "Connection lost")
+  attr(:connection_label, :string, default: "Reconnecting…")
+
+  def toast_group(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-toasts"]}
+      phx-hook="ArmatureToasts"
+      data-armature-timeout={@timeout}
+      data-armature-clear-event={@clear_event}
+    >
+      <div id={"#{@id}-alerts"} class={["armature-toast-region"]} role="alert">
+        <div
+          id={"#{@id}-connection"}
+          class={["armature-toast"]}
+          hidden
+          phx-disconnected={
+            JS.remove_attribute("hidden",
+              to: ".phx-client-error ##{@id}-connection, .phx-server-error ##{@id}-connection"
+            )
+          }
+          phx-connected={JS.set_attribute({"hidden", ""}, to: "##{@id}-connection")}
+        >
+          <Molecules.notice id={"#{@id}-connection-notice"} tone="warning" title={@connection_title}>
+            {@connection_label}
+          </Molecules.notice>
+        </div>
+        <.toast
+          :for={kind <- ~w(error)}
+          :if={message = Phoenix.Flash.get(@flash, kind)}
+          group={@id}
+          kind={kind}
+          message={message}
+          clear_event={@clear_event}
+          dismiss_label={@dismiss_label}
+        />
+      </div>
+      <div id={"#{@id}-statuses"} class={["armature-toast-region"]} role="status">
+        <.toast
+          :for={kind <- ~w(warning success info)}
+          :if={message = Phoenix.Flash.get(@flash, kind)}
+          group={@id}
+          kind={kind}
+          message={message}
+          clear_event={@clear_event}
+          dismiss_label={@dismiss_label}
+        />
+      </div>
+    </div>
+    """
+  end
+
+  attr(:group, :string, required: true)
+  attr(:kind, :string, required: true)
+  attr(:message, :string, required: true)
+  attr(:clear_event, :string, required: true)
+  attr(:dismiss_label, :string, required: true)
+
+  defp toast(assigns) do
+    assigns = assign(assigns, :toast_id, "#{assigns.group}-#{assigns.kind}")
+
+    ~H"""
+    <div
+      id={@toast_id}
+      class={["armature-toast"]}
+      data-armature-toast={@kind}
+      data-armature-sticky={@kind == "error"}
+    >
+      <Molecules.notice id={"#{@toast_id}-notice"} tone={toast_tone(@kind)}>
+        {@message}
+      </Molecules.notice>
+      <Molecules.icon_button
+        id={"#{@toast_id}-dismiss"}
+        icon="x"
+        label={@dismiss_label}
+        phx-click={JS.push(@clear_event, value: %{key: @kind}) |> JS.hide(to: "##{@toast_id}")}
+      />
+    </div>
+    """
+  end
+
+  defp toast_tone("info"), do: "neutral"
+  defp toast_tone(kind), do: kind
+
   @doc "A complementary landmark named by its heading. Link to its id to skip to details; never a live region."
   attr(:id, :string, required: true)
   attr(:title, :string, required: true)
