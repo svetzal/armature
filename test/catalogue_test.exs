@@ -901,6 +901,12 @@ defmodule Armature.CatalogueTest do
     end
   end
 
+  test "the list_row example selects a clicked row" do
+    {:ok, view, _} = live(build_conn(), "/ui?node=list_row")
+    view |> element("#example-list-row-R-173") |> render_click()
+    assert has_element?(view, "#example-list-row-R-173[aria-selected=true]")
+  end
+
   describe "list examples" do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui?node=list_inspector")

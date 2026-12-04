@@ -288,29 +288,16 @@ defmodule Armature.Components.Templates do
           aria-controls={@id <> "-inspector"}
           phx-hook="ArmatureList"
         >
-          <li
+          <Molecules.list_row
             :for={item <- @items}
             id={"#{@id}-item-#{@item_id.(item)}"}
-            class={["armature-list-item", @selected_id == @item_id.(item) && "armature-row-selected"]}
-            role="option"
-            aria-selected={to_string(@selected_id == @item_id.(item))}
-            aria-labelledby={"#{@id}-item-#{@item_id.(item)}-label"}
-            aria-describedby={@secondary != [] && "#{@id}-item-#{@item_id.(item)}-secondary"}
-            tabindex="0"
-            phx-click={@select_event}
-            phx-keydown={@select_event}
-            phx-key="Enter"
-            phx-value-id={@item_id.(item)}
+            value={@item_id.(item)}
+            select_event={@select_event}
+            selected={@selected_id == @item_id.(item)}
           >
-            <span id={"#{@id}-item-#{@item_id.(item)}-label"} class={["armature-list-label"]}>
-              {render_slot(@item, item)}
-            </span>
-            <span
-              :if={@secondary != []}
-              id={"#{@id}-item-#{@item_id.(item)}-secondary"}
-              class={["armature-list-secondary"]}
-            >{render_slot(@secondary, item)}</span>
-          </li>
+            {render_slot(@item, item)}
+            <:secondary :if={@secondary != []}>{render_slot(@secondary, item)}</:secondary>
+          </Molecules.list_row>
         </ul>
         <.no_results
           :if={@items == [] && @query != ""}

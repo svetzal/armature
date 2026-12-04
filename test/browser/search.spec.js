@@ -237,3 +237,14 @@ test.describe('list_inspector', () => {
     await expect(listSearch(page)).toHaveValue('');
   });
 });
+
+test('list_row options in a listbox move and select with the arrow keys', async ({ page }) => {
+  await page.goto('/ui?node=list_row');
+  await expect(page.locator('.phx-connected').first()).toBeAttached();
+  const rows = page.locator('#example-list-rows [role=option]');
+  await expect(page.locator('#example-list-rows [role=option][tabindex="0"]')).toHaveCount(1);
+  await rows.first().focus();
+  await page.keyboard.press('End');
+  await expect(rows.last()).toBeFocused();
+  await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
+});

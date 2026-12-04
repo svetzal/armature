@@ -34,6 +34,11 @@ Until 1.0.0, a minor version can change the public surface.
   without it every option is a Tab stop and Enter selects. It shares `table_inspector`'s skip link, selection
   announcement, no-results empty state and focus return, and its
   `empty_label` reads "No records to display." by default.
+- A `list_row` molecule: one selectable row of a list, as a listbox option
+  with a label, an optional `secondary` line, a `selected` state and a
+  `select_event`. It matches armature-egui's `ListRow`. `list_inspector`
+  builds its list from it, and the catalogue shows it in a listbox of its
+  own.
 - `data_table` takes an optional `empty` slot, rendered in its scroll region
   in place of `empty_label` when there are no rows.
 - A `label` atom: a native label bound to its control by `for`, with

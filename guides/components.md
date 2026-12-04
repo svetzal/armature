@@ -41,6 +41,7 @@ tokens in your own CSS. Components share light and dark token values.
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
 | `icon_button` | `button`, `icon` | A named square action or toggle showing only an icon. |
+| `list_row` | — | One selectable row of a list, as a listbox option. |
 | `toolbar` | — | A named group of controls with one tab stop and arrow-key movement. |
 | `pagination` | `label`, `button`, `select` | Named paging controls and an announced range. |
 | `record_header` | `status` | A record heading with context and actions. |
@@ -62,7 +63,7 @@ tokens in your own CSS. Components share light and dark token values.
 | --- | --- | --- |
 | `app_shell` | `link`, `side_nav`, `top_bar`, `page_heading` | An application shell with skip navigation and a page heading. |
 | `table_inspector` | `link`, `button`, `split`, `table_toolbar`, `data_table`, `pagination`, `inspector`, `empty_state` | A complete table and supporting details workflow. |
-| `list_inspector` | `link`, `button`, `split`, `table_toolbar`, `inspector`, `empty_state` | A searchable list beside the selected record's details. |
+| `list_inspector` | `link`, `button`, `split`, `table_toolbar`, `list_row`, `inspector`, `empty_state` | A searchable list beside the selected record's details. |
 
 Tables are checked against `Armature.UI.Registry` by the test suite.
 
@@ -478,6 +479,26 @@ list shows `empty_label` (default "No records to display.").
   <:secondary :let={record}>{record.group}</:secondary>
   <:details><.record_header :if={@selected} id="selected" title={@selected.name} /></:details>
 </.list_inspector>
+```
+
+`list_row` is a **molecule**: one selectable row of a list, rendered as an
+`li` with `role="option"`. Put rows in a `ul` with `role="listbox"`, an `id`,
+an accessible name and `phx-hook="ArmatureList"`. Its content is the row's
+label and accessible name; the optional `secondary` slot is a muted second
+line that describes it. `selected` sets `aria-selected` and shows the
+selected-row surface and marker bar. A click or Enter sends
+`%{"id" => value}` to `select_event`. `rest` forwards other attributes. The
+caller owns the selection. `list_inspector` builds its list from these rows,
+so a consumer can compose its own list from the same part.
+
+```heex
+<ul id="trees" class="armature-list" role="listbox" aria-label="Trees" phx-hook="ArmatureList">
+  <.list_row :for={tree <- @trees} id={"tree-" <> tree.id} value={tree.id}
+    select_event="select" selected={tree.id == @selected_id}>
+    {tree.name}
+    <:secondary>{tree.kind}</:secondary>
+  </.list_row>
+</ul>
 ```
 
 ### The list hook

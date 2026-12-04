@@ -272,6 +272,51 @@ defmodule Armature.Components.Molecules do
     """
   end
 
+  @doc """
+  One selectable row of a list: a single-select listbox `option`.
+
+  Place rows in a `ul` with `role="listbox"`, a unique `id`, an accessible
+  name and `phx-hook="ArmatureList"`. The content is the row's label and its
+  accessible name; the optional `secondary` slot is a muted second line that
+  describes it. `selected` sets `aria-selected` and shows the selected-row
+  surface and marker bar that selected `data_table/1` rows use. A click, or
+  Enter, sends `%{"id" => value}` to `select_event`. The row is a Tab stop
+  on its own; the `ArmatureList` hook on the listbox makes the list one tab
+  stop where Up, Down, Home and End move and select. The caller owns the
+  selection and sends it back on each render.
+  """
+  attr(:id, :string, required: true)
+  attr(:value, :any, required: true)
+  attr(:select_event, :string, required: true)
+  attr(:selected, :boolean, default: false)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+  slot(:secondary)
+
+  def list_row(assigns) do
+    ~H"""
+    <li
+      id={@id}
+      class={["armature-list-item", @selected && "armature-row-selected"]}
+      role="option"
+      aria-selected={to_string(@selected)}
+      aria-labelledby={@id <> "-label"}
+      aria-describedby={@secondary != [] && @id <> "-secondary"}
+      tabindex="0"
+      phx-click={@select_event}
+      phx-keydown={@select_event}
+      phx-key="Enter"
+      phx-value-id={@value}
+      {@rest}
+    >
+      <span id={@id <> "-label"} class={["armature-list-label"]}>{render_slot(@inner_block)}</span>
+      <span :if={@secondary != []} id={@id <> "-secondary"} class={["armature-list-secondary"]}>{render_slot(
+        @secondary
+      )}</span>
+    </li>
+    """
+  end
+
   @doc "A description list of labelled facts. Values may contain lower-level components."
   slot :fact, required: true do
     attr(:label, :string, required: true)
