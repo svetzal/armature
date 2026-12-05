@@ -1053,12 +1053,6 @@
   .armature-inspector h2 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-record-header h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-record-header p, .armature-table-empty, .armature-list-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
-  .armature-inspector-workflow > .armature-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--armature-target-size);
-    margin: var(--armature-space-2) var(--armature-space-4);
-  }
   .armature-inspector-workflow > .armature-split {
     margin-top: var(--armature-space-zero);
     gap: var(--armature-space-zero);
@@ -1173,7 +1167,7 @@
   .armature-record-header { padding: var(--armature-space-panel); border-bottom: var(--armature-border-width) solid var(--armature-line); }
   .armature-record-header p { color: var(--armature-muted); font-size: var(--armature-text-small); padding-block: var(--armature-space-1); }
 
-  .armature-inspector-workflow { container-type: inline-size; border: var(--armature-border-width) solid var(--armature-line); border-radius: var(--armature-radius-panel); background: var(--armature-paper); }
+  .armature-inspector-workflow { position: relative; container-type: inline-size; border: var(--armature-border-width) solid var(--armature-line); border-radius: var(--armature-radius-panel); background: var(--armature-paper); }
 
   .armature-inspector-workflow > .armature-split > div:first-child { flex: 1 1 calc(var(--armature-layout-min-width) * 2); }
   .armature-inspector-workflow > .armature-split > div:last-child { flex: 0 1 var(--armature-inspector-width); }
