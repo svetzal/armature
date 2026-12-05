@@ -1,0 +1,387 @@
+defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
+  @moduledoc false
+  # Atom demonstrations, with the state and events they introduce.
+  use Phoenix.Component
+  alias Armature.Components.Atoms
+  alias Armature.Components.Layouts
+
+  @doc false
+  def example(:eyebrow), do: %{render: &eyebrow_demo/1}
+
+  def example(:button),
+    do: %{
+      description:
+        "Primary, secondary and disabled actions; activation updates a local count. Export records is busy until Finish export; while busy it stays a Tab stop and does nothing.",
+      render: &button_demo/1
+    }
+
+  def example(:link), do: %{render: &link_demo/1}
+
+  def example(:icon),
+    do: %{
+      description:
+        "Every vendored glyph by name, and a consumer's own inline SVG, beside a named button.",
+      render: &icon_demo/1
+    }
+
+  def example(:input),
+    do: %{
+      description:
+        "Text, disabled, number, date and time inputs. Seats, Departure and Early start begin outside their bounds, so they are invalid with no error border.",
+      render: &input_demo/1
+    }
+
+  def example(:select), do: %{render: &select_demo/1}
+
+  def example(:textarea), do: %{render: &textarea_demo/1}
+
+  def example(:label), do: %{render: &label_demo/1}
+
+  def example(:menu_item), do: %{render: &menu_item_demo/1}
+
+  def example(:tab),
+    do: %{
+      description: "A selected and an unselected tab; only the selected tab is a Tab stop.",
+      render: &tab_demo/1
+    }
+
+  def example(:progress),
+    do: %{
+      description:
+        "Advance fills the import bar a quarter at a time; storage names its own value and the export does not know how far it has to go.",
+      render: &progress_demo/1
+    }
+
+  def example(:disclosure),
+    do: %{
+      description:
+        "Enter or Space shows and hides the content it controls; focus stays on the button.",
+      render: &disclosure_demo/1
+    }
+
+  def example(:spinner),
+    do: %{
+      description: "A spinner with its name hidden, and one that shows it.",
+      render: &spinner_demo/1
+    }
+
+  def example(:status),
+    do: %{
+      description: "Neutral, success, warning and error tones each express state in words.",
+      render: &status_demo/1
+    }
+
+  def example(_id), do: nil
+
+  @doc false
+  def init do
+    %{
+      count: 0,
+      menu_status: "No menu action yet.",
+      imported: 1,
+      exporting: false,
+      exports: 0,
+      export_starts: 0,
+      disclosed: false
+    }
+  end
+
+  @doc false
+  def handle_event("example:action", _params, state), do: %{state | count: state.count + 1}
+
+  def handle_event("example:menu", %{"action" => action}, state)
+      when action in ~w(Renamed Duplicated Archived),
+      do: %{state | menu_status: "#{action} the example record."}
+
+  def handle_event("example:import", _params, state),
+    do: %{state | imported: min(state.imported + 1, 4)}
+
+  def handle_event("example:import-reset", _params, state), do: %{state | imported: 0}
+
+  def handle_event("example:export", _params, state),
+    do: %{state | exporting: true, export_starts: state.export_starts + 1}
+
+  def handle_event("example:export-finish", _params, state),
+    do: %{state | exporting: false, exports: state.exports + 1}
+
+  def handle_event("example:disclosure", _params, state),
+    do: %{state | disclosed: !state.disclosed}
+
+  def handle_event(_event, _params, state), do: state
+
+  defp eyebrow_demo(assigns) do
+    ~H"""
+    <Atoms.eyebrow>Library / Examples</Atoms.eyebrow>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp button_demo(assigns) do
+    ~H"""
+    <Layouts.cluster>
+      <Atoms.button id="example-action" phx-click="example:action">Activate</Atoms.button>
+      <Atoms.button variant="secondary" phx-click="example:action">Secondary action</Atoms.button>
+      <Atoms.button disabled>Unavailable</Atoms.button>
+      <Atoms.button variant="secondary" disabled>Unavailable secondary</Atoms.button>
+    </Layouts.cluster>
+    <p role="status">Activated {@state.count} times.</p>
+    <Layouts.cluster>
+      <Atoms.button id="example-export" phx-click="example:export" busy={@state.exporting}>
+        Export records
+      </Atoms.button>
+      <Atoms.button
+        id="example-export-secondary"
+        variant="secondary"
+        busy={@state.exporting}
+      >
+        Export as CSV
+      </Atoms.button>
+      <Atoms.button
+        id="example-export-finish"
+        variant="secondary"
+        phx-click="example:export-finish"
+        disabled={!@state.exporting}
+      >
+        Finish export
+      </Atoms.button>
+    </Layouts.cluster>
+    <p id="example-export-status" role="status">
+      {if @state.exporting,
+        do: "Exporting… Exports started: #{@state.export_starts}.",
+        else: "Exports finished: #{@state.exports}."}
+    </p>
+    """
+  end
+
+  defp link_demo(assigns) do
+    ~H"""
+    <Atoms.link href="#catalogue-usage">Read usage notes</Atoms.link>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp icon_demo(assigns) do
+    ~H"""
+    <Layouts.cluster>
+      <Atoms.button phx-click="example:action"><Atoms.icon name="plus" /> Add example</Atoms.button>
+      <Atoms.button variant="secondary" phx-click="example:action">
+        <Atoms.icon>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 21 12 12 21 3 12Z" /></svg>
+        </Atoms.icon>
+        Consumer glyph
+      </Atoms.button>
+    </Layouts.cluster>
+    <p role="status">Added {@state.count} examples.</p>
+    <h3>Vendored glyphs</h3>
+    <ul id="example-icon-gallery" class={["armature-catalogue-icons"]}>
+      <li :for={name <- Armature.Icons.names()}>
+        <Atoms.icon name={name} /><code>{name}</code>
+      </li>
+    </ul>
+    """
+  end
+
+  defp input_demo(assigns) do
+    ~H"""
+    <Layouts.grid>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input">Example name</Atoms.label>
+        <Atoms.input id="example-input" value="Sample" />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-disabled">Disabled name</Atoms.label>
+        <Atoms.input id="example-input-disabled" value="Sample" disabled />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-guests">Guests, 1 to 10 in threes</Atoms.label>
+        <Atoms.input id="example-input-guests" type="number" value="4" min="1" max="10" step="3" />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-seats">Seats, 1 to 10 in threes</Atoms.label>
+        <Atoms.input id="example-input-seats" type="number" value="12" min="1" max="10" step="3" />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-arrival">Arrival, 2027 to 2029</Atoms.label>
+        <Atoms.input
+          id="example-input-arrival"
+          type="date"
+          value="2028-03-15"
+          min="2027-01-01"
+          max="2029-12-31"
+        />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-departure">Departure, 2027 to 2029</Atoms.label>
+        <Atoms.input
+          id="example-input-departure"
+          type="date"
+          value="2026-12-31"
+          min="2027-01-01"
+          max="2029-12-31"
+        />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-start">Start, 09:00 to 17:00</Atoms.label>
+        <Atoms.input id="example-input-start" type="time" value="10:30" min="09:00" max="17:00" />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-early">Early start, 09:00 to 17:00</Atoms.label>
+        <Atoms.input id="example-input-early" type="time" value="08:30" min="09:00" max="17:00" />
+      </div>
+    </Layouts.grid>
+    """
+  end
+
+  defp select_demo(assigns) do
+    ~H"""
+    <Atoms.label for="example-select">Size</Atoms.label>
+    <Atoms.select
+      id="example-select"
+      options={[{"Small", "s"}, {"Large", "l"}]}
+      prompt="Choose a size"
+    />
+    """
+  end
+
+  defp textarea_demo(assigns) do
+    ~H"""
+    <Atoms.label for="example-textarea">Notes</Atoms.label>
+    <Atoms.textarea id="example-textarea" value="Synthetic notes" />
+    """
+  end
+
+  defp label_demo(assigns) do
+    ~H"""
+    <Atoms.label for="example-labelled">Example name</Atoms.label>
+    <Atoms.input id="example-labelled" value="Sample" />
+    <Atoms.label for="example-labelled-hidden" visually_hidden>Search examples</Atoms.label>
+    <Atoms.input id="example-labelled-hidden" type="search" placeholder="Label hidden visually" />
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp menu_item_demo(assigns) do
+    ~H"""
+    <div role="menu" aria-label="Example actions" class={["armature-menu-group"]}>
+      <Atoms.menu_item id="example-menu-item" phx-click="example:menu" phx-value-action="Renamed">
+        Rename
+      </Atoms.menu_item>
+      <Atoms.menu_item id="example-menu-item-disabled" disabled>Download</Atoms.menu_item>
+      <Atoms.menu_item
+        id="example-menu-item-error"
+        tone="error"
+        phx-click="example:menu"
+        phx-value-action="Archived"
+      >
+        Archive
+      </Atoms.menu_item>
+    </div>
+    <p role="status">{@state.menu_status}</p>
+    """
+  end
+
+  defp tab_demo(assigns) do
+    ~H"""
+    <div role="tablist" aria-label="Example tabs" class={["armature-tablist"]}>
+      <Atoms.tab id="example-tab-first" selected controls="example-tab-first-panel">
+        First
+      </Atoms.tab>
+      <Atoms.tab id="example-tab-second" controls="example-tab-second-panel">Second</Atoms.tab>
+    </div>
+    <div
+      id="example-tab-first-panel"
+      class={["armature-tabpanel"]}
+      role="tabpanel"
+      aria-labelledby="example-tab-first"
+      tabindex="0"
+    >
+      <p>The first tab's panel.</p>
+    </div>
+    <div
+      id="example-tab-second-panel"
+      class={["armature-tabpanel"]}
+      role="tabpanel"
+      aria-labelledby="example-tab-second"
+      tabindex="0"
+      hidden
+    >
+    </div>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp progress_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <Atoms.progress id="example-import" label="Import" value={@state.imported} max={4} />
+      <Layouts.cluster>
+        <Atoms.button
+          id="example-import-advance"
+          phx-click="example:import"
+          disabled={@state.imported == 4}
+        >
+          Advance
+        </Atoms.button>
+        <Atoms.button
+          id="example-import-reset"
+          variant="secondary"
+          phx-click="example:import-reset"
+        >
+          Reset
+        </Atoms.button>
+      </Layouts.cluster>
+      <Atoms.progress
+        id="example-storage"
+        label="Storage"
+        value={3.2}
+        max={8}
+        value_label="3.2 of 8 GB"
+      />
+      <Atoms.progress id="example-export" label="Preparing export" />
+    </Layouts.stack>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp disclosure_demo(assigns) do
+    ~H"""
+    <Atoms.disclosure
+      id="example-disclosure"
+      expanded={@state.disclosed}
+      controls="example-disclosure-content"
+      phx-click="example:disclosure"
+    >
+      More options
+    </Atoms.disclosure>
+    <p :if={@state.disclosed} id="example-disclosure-content">
+      Options appear here while the button is expanded.
+    </p>
+    """
+  end
+
+  defp spinner_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <Atoms.spinner id="example-spinner" />
+      <Atoms.spinner id="example-spinner-shown" label="Loading records" show_label />
+    </Layouts.stack>
+    """
+  end
+
+  defp status_demo(assigns) do
+    ~H"""
+    <Layouts.cluster>
+      <Atoms.status
+        :for={tone <- ~w(neutral success warning error)}
+        tone={tone}
+        label={String.capitalize(tone)}
+      />
+    </Layouts.cluster>
+    """
+  end
+end

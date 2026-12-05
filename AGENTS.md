@@ -102,6 +102,10 @@ contract. In this repository:
 - Keep the public surface small. Anything public is a semver commitment.
 - A test verifies one behaviour and is named for it. If the name needs "and"
   or a comma, split the test; share rendered documents through `setup`.
+- A component's catalogue demonstration, its description, and the state and
+  events it introduces go in the `BaselineExamples` module for its level
+  (`lib/armature/catalogue/baseline_examples/`). The Playwright specs drive
+  its `#example-*` ids.
 
 ## Versioning and releases
 
