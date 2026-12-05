@@ -1,0 +1,664 @@
+defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
+  @moduledoc false
+  # Molecule demonstrations, with the state and events they introduce.
+  use Phoenix.Component
+  alias Armature.Catalogue.BaselineExamples.RecordBrowser
+  alias Armature.Components.Atoms
+  alias Armature.Components.Layouts
+  alias Armature.Components.Molecules
+  alias Armature.Components.Organisms
+
+  @themes Armature.Components.themes()
+
+  @doc false
+  def example(:page_heading), do: %{render: &page_heading_demo/1}
+
+  def example(:theme_switch),
+    do: %{
+      description:
+        "System, Light and Dark as native radios. The second switch shows its legend; both share one choice.",
+      render: &theme_switch_demo/1
+    }
+
+  def example(:field),
+    do: %{
+      description:
+        "Hint, validation, select, textarea, checkbox and disabled controls. Submit an empty name to see an error. The switch applies at once.",
+      render: &field_demo/1
+    }
+
+  def example(:radio_group),
+    do: %{
+      description:
+        "Arrow keys move and choose, and wrap; Collect in store is disabled and skipped. Contact has no choice yet and shows an error.",
+      render: &radio_group_demo/1
+    }
+
+  def example(:collapsible),
+    do: %{
+      description:
+        "Three sections stacked as an accordion, each its own Tab stop. Enter or Space shows or hides one; Redraw renders the page again and leaves them as they are.",
+      render: &collapsible_demo/1
+    }
+
+  def example(:notice),
+    do: %{
+      description: "Static guidance, polite results and error alerts.",
+      render: &notice_demo/1
+    }
+
+  def example(:confirm_dialog),
+    do: %{
+      description:
+        "Each row's menu has a Remove item that asks first; Cancel keeps the tree and Remove takes it out.",
+      render: &confirm_dialog_demo/1
+    }
+
+  def example(:empty_state),
+    do: %{
+      description:
+        "An empty panel with an action and an empty inspector; activation updates a local count.",
+      render: &empty_state_demo/1
+    }
+
+  def example(:list_row),
+    do: %{
+      description:
+        "Four synthetic records as listbox options. Tab into the list, then use the arrow keys, Home and End; selection follows focus.",
+      render: &list_row_demo/1
+    }
+
+  def example(:facts), do: %{render: &facts_demo/1}
+
+  def example(:table_toolbar),
+    do: %{description: RecordBrowser.description(), render: &table_toolbar_demo/1}
+
+  def example(:pagination),
+    do: %{description: RecordBrowser.description(), render: &pagination_demo/1}
+
+  def example(:icon_button),
+    do: %{
+      description:
+        "Secondary, primary, disabled and pressed icon-only buttons, each named in words; activation updates a local count.",
+      render: &icon_button_demo/1
+    }
+
+  def example(:toolbar),
+    do: %{
+      description:
+        "One tab stop: arrow keys move between controls, Home and End reach the ends, and Delete is skipped while disabled.",
+      render: &toolbar_demo/1
+    }
+
+  def example(:record_header), do: %{render: &record_header_demo/1}
+
+  def example(_id), do: nil
+
+  @doc false
+  def init do
+    %{
+      form: to_form(%{"name" => "", "accepted" => false}, as: :sample),
+      saved: false,
+      theme: "auto",
+      items: 0,
+      hidden_shown: false,
+      toolbar_status: "No toolbar action yet.",
+      trees: ~w(Alder Birch Cedar),
+      confirming: nil,
+      confirm_status: "Nothing removed yet.",
+      updates: false,
+      delivery: "standard",
+      open_sections: MapSet.new(["example-shipping"]),
+      sections_redrawn: 0
+    }
+  end
+
+  @doc false
+  def handle_event("example:theme", %{"theme" => theme}, state) when theme in @themes,
+    do: %{state | theme: theme}
+
+  def handle_event("example:toolbar", %{"action" => action}, state),
+    do: toolbar_action(action, state)
+
+  def handle_event(event, %{"sample" => params}, state)
+      when event in ~w(example:validate example:save) do
+    errors =
+      if String.trim(params["name"] || "") == "", do: [name: {"Enter a name.", []}], else: []
+
+    %{
+      state
+      | form: to_form(params, as: :sample, errors: errors),
+        saved: event == "example:save" && errors == []
+    }
+  end
+
+  def handle_event("example:ask-remove", %{"name" => name}, state),
+    do: if(name in state.trees, do: %{state | confirming: name}, else: state)
+
+  def handle_event("example:keep", _params, %{confirming: name} = state) when is_binary(name),
+    do: %{state | confirming: nil, confirm_status: "Kept #{name}."}
+
+  def handle_event("example:remove", _params, %{confirming: name} = state) when is_binary(name),
+    do: %{
+      state
+      | trees: List.delete(state.trees, name),
+        confirming: nil,
+        confirm_status: "Removed #{name}."
+    }
+
+  def handle_event("example:restore-trees", _params, state),
+    do: %{state | trees: ~w(Alder Birch Cedar), confirm_status: "Restored the trees."}
+
+  def handle_event("example:delivery", %{"delivery" => delivery}, state)
+      when delivery in ~w(standard express overnight),
+      do: %{state | delivery: delivery}
+
+  def handle_event("example:section", %{"id" => id}, state)
+      when id in ~w(example-shipping example-returns example-care) do
+    sections = state.open_sections
+
+    %{
+      state
+      | open_sections:
+          if(MapSet.member?(sections, id),
+            do: MapSet.delete(sections, id),
+            else: MapSet.put(sections, id)
+          )
+    }
+  end
+
+  def handle_event("example:sections-redraw", _params, state),
+    do: %{state | sections_redrawn: state.sections_redrawn + 1}
+
+  def handle_event("example:updates", %{"updates" => updates}, state),
+    do: %{state | updates: updates == "true"}
+
+  def handle_event(_event, _params, state), do: state
+
+  defp toolbar_action("add", state),
+    do: %{
+      state
+      | items: state.items + 1,
+        toolbar_status: "Added an item. Items: #{state.items + 1}."
+    }
+
+  defp toolbar_action("edit", state),
+    do: %{state | toolbar_status: "Editing is not part of this preview."}
+
+  defp toolbar_action("delete", %{items: items} = state) when items > 0,
+    do: %{state | items: items - 1, toolbar_status: "Deleted an item. Items: #{items - 1}."}
+
+  defp toolbar_action("hidden", state) do
+    shown = !state.hidden_shown
+
+    %{
+      state
+      | hidden_shown: shown,
+        toolbar_status: if(shown, do: "Hidden items shown.", else: "Hidden items concealed.")
+    }
+  end
+
+  defp toolbar_action("more", state),
+    do: %{state | toolbar_status: "More actions would open here."}
+
+  defp toolbar_action(_action, state), do: state
+
+  defp page_heading_demo(assigns) do
+    ~H"""
+    <Molecules.page_heading
+      id="example-page-heading"
+      title="Example page"
+      eyebrow="Library / Examples"
+      description="A short sentence that says what this page is for."
+    >
+      <:actions><Atoms.status label="Ready" /></:actions>
+    </Molecules.page_heading>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp theme_switch_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <Molecules.theme_switch id="example-theme" value={@state.theme} event="example:theme" />
+      <Molecules.theme_switch
+        id="example-theme-labelled"
+        value={@state.theme}
+        label="Appearance"
+        label_visible
+        event="example:theme"
+      />
+    </Layouts.stack>
+    <p role="status">Selected theme: {@state.theme}</p>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp field_demo(assigns) do
+    ~H"""
+    <.form
+      for={@state.form}
+      id="sample-form"
+      phx-change="example:validate"
+      phx-submit="example:save"
+    >
+      <Layouts.stack>
+        <Molecules.field field={@state.form[:name]} label="Name" hint="The name people will see." />
+        <Molecules.field
+          field={@state.form[:size]}
+          type="select"
+          label="Size"
+          prompt="Choose a size"
+          options={[{"Small", "s"}, {"Large", "l"}]}
+        />
+        <Molecules.field field={@state.form[:notes]} type="textarea" label="Notes" />
+        <Molecules.field field={@state.form[:accepted]} type="checkbox" label="Accept terms" />
+        <Molecules.field
+          id="example-error"
+          label="Invalid example"
+          value=""
+          errors={["Enter a value."]}
+        />
+        <Molecules.field id="example-disabled" label="Disabled example" value="Fixed" disabled />
+        <Molecules.field
+          id="example-checkbox-disabled"
+          name="remembered"
+          type="checkbox"
+          label="Remember this device"
+          checked
+          disabled
+        />
+        <Atoms.button type="submit">Save</Atoms.button>
+        <Molecules.notice :if={@state.saved} id="example-saved" tone="success" result>
+          Saved for this preview.
+        </Molecules.notice>
+      </Layouts.stack>
+    </.form>
+    <.form for={%{}} id="example-settings" phx-change="example:updates">
+      <Layouts.stack>
+        <Molecules.field
+          id="example-updates"
+          name="updates"
+          type="switch"
+          label="Email me updates"
+          hint="Applies at once."
+          checked={@state.updates}
+        />
+        <Molecules.field
+          id="example-switch-disabled"
+          name="locked"
+          type="switch"
+          label="Locked setting"
+          checked
+          disabled
+        />
+        <p role="status">Email updates are {if @state.updates, do: "on", else: "off"}.</p>
+      </Layouts.stack>
+    </.form>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp radio_group_demo(assigns) do
+    ~H"""
+    <.form for={%{}} id="example-radio-form" phx-change="example:delivery">
+      <Layouts.stack>
+        <Molecules.radio_group
+          id="example-delivery"
+          name="delivery"
+          label="Delivery"
+          hint="Express arrives the next working day."
+          value={@state.delivery}
+          options={[
+            {"Standard", "standard"},
+            {"Express", "express"},
+            [key: "Collect in store", value: "collect", disabled: true],
+            {"Overnight", "overnight"}
+          ]}
+        />
+        <p role="status">Delivery: {@state.delivery}.</p>
+      </Layouts.stack>
+    </.form>
+    <.form for={%{}} id="example-contact-form">
+      <Molecules.radio_group
+        id="example-contact"
+        name="contact"
+        label="Contact"
+        options={[{"Email", "email"}, {"Phone", "phone"}, {"Post", "post"}]}
+        errors={["Choose how to contact you."]}
+      />
+    </.form>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp collapsible_demo(assigns) do
+    ~H"""
+    <div>
+      <Molecules.collapsible
+        id="example-shipping"
+        label="Shipping"
+        open={MapSet.member?(@state.open_sections, "example-shipping")}
+        event="example:section"
+      >
+        <p>Orders leave the warehouse within two working days.</p>
+        <Atoms.link href="#catalogue-usage">Read the shipping terms</Atoms.link>
+      </Molecules.collapsible>
+      <Molecules.collapsible
+        id="example-returns"
+        label="Returns"
+        open={MapSet.member?(@state.open_sections, "example-returns")}
+        event="example:section"
+      >
+        <p>Return an unused item within thirty days for a refund.</p>
+      </Molecules.collapsible>
+      <Molecules.collapsible
+        id="example-care"
+        label="Care"
+        open={MapSet.member?(@state.open_sections, "example-care")}
+        event="example:section"
+      >
+        <p>Wipe clean with a damp cloth.</p>
+      </Molecules.collapsible>
+    </div>
+    <Layouts.cluster>
+      <Atoms.button
+        id="example-sections-redraw"
+        variant="secondary"
+        phx-click="example:sections-redraw"
+      >
+        Redraw
+      </Atoms.button>
+      <p role="status">Redrawn {@state.sections_redrawn} times.</p>
+    </Layouts.cluster>
+    """
+  end
+
+  defp notice_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <Molecules.notice id="example-static" title="Information">
+        Static guidance has no live region.
+      </Molecules.notice>
+      <Molecules.notice id="example-result" tone="success" result title="Saved">
+        Announced politely.
+      </Molecules.notice>
+      <Molecules.notice id="example-warning" tone="warning" title="Review">
+        Check your example values.
+      </Molecules.notice>
+      <Molecules.notice id="example-failure" tone="error" result title="Could not save">
+        An error result is an alert.
+      </Molecules.notice>
+    </Layouts.stack>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp confirm_dialog_demo(assigns) do
+    ~H"""
+    <h3 id="example-confirm-heading" tabindex="-1">Trees</h3>
+    <ul id="example-confirm-trees">
+      <li :for={name <- @state.trees} id={"example-tree-#{String.downcase(name)}"}>
+        <Layouts.cluster>
+          <span>{name}</span>
+          <Organisms.action_menu
+            id={"example-tree-#{String.downcase(name)}-menu"}
+            label={"Actions for #{name}"}
+          >
+            <:item
+              id={"example-tree-#{String.downcase(name)}-remove"}
+              tone="error"
+              event="example:ask-remove"
+              value={%{name: name}}
+            >
+              Remove…
+            </:item>
+          </Organisms.action_menu>
+        </Layouts.cluster>
+      </li>
+    </ul>
+    <Atoms.button
+      :if={length(@state.trees) < 3}
+      id="example-restore-trees"
+      variant="secondary"
+      phx-click="example:restore-trees"
+    >
+      Restore the trees
+    </Atoms.button>
+    <p role="status">{@state.confirm_status}</p>
+    <Molecules.confirm_dialog
+      id="example-confirm"
+      open={@state.confirming != nil}
+      title={"Remove #{@state.confirming}?"}
+      confirm_label="Remove"
+      tone="error"
+      on_confirm="example:remove"
+      on_cancel="example:keep"
+      return_focus="example-confirm-heading"
+    >
+      <p>{@state.confirming} leaves the list. You can restore the trees afterwards.</p>
+    </Molecules.confirm_dialog>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp empty_state_demo(assigns) do
+    ~H"""
+    <Layouts.grid>
+      <Organisms.panel id="example-empty-state-panel" heading="Example items">
+        <Molecules.empty_state id="example-empty-state" title="No items yet">
+          Items you add appear here.
+          <:actions>
+            <Atoms.button id="example-empty-state-add" phx-click="example:action">
+              Add an item
+            </Atoms.button>
+          </:actions>
+        </Molecules.empty_state>
+      </Organisms.panel>
+      <Organisms.inspector id="example-empty-state-inspector" title="Item details">
+        <Molecules.empty_state title="Nothing selected">
+          Select an item to see its details.
+        </Molecules.empty_state>
+      </Organisms.inspector>
+    </Layouts.grid>
+    <p role="status">Added {@state.count} items.</p>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp list_row_demo(assigns) do
+    ~H"""
+    <ul
+      id="example-list-rows"
+      class={["armature-list"]}
+      role="listbox"
+      aria-label="Example records"
+      phx-hook="ArmatureList"
+    >
+      <Molecules.list_row
+        :for={record <- Enum.take(@state.listed, 4)}
+        id={"example-list-row-" <> record.id}
+        value={record.id}
+        select_event="record_select"
+        selected={record.id == @state.selected_id}
+      >
+        {record.name}
+        <:secondary>{record.id} · {record.group}</:secondary>
+      </Molecules.list_row>
+    </ul>
+    <p role="status">{@state.selection_label}</p>
+    """
+  end
+
+  defp facts_demo(assigns) do
+    ~H"""
+    <Molecules.facts>
+      <:fact label="Identifier">R-001</:fact>
+      <:fact label="Score">42</:fact>
+      <:fact label="State"><Atoms.status label="Available" tone="success" /></:fact>
+    </Molecules.facts>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp table_toolbar_demo(assigns) do
+    ~H"""
+    <Molecules.table_toolbar
+      id="example-toolbar"
+      query={@state.query}
+      total={@state.records.total}
+      search_event="record_search"
+    >
+      <:actions><Atoms.button phx-click="example:action">Add example</Atoms.button></:actions>
+    </Molecules.table_toolbar>
+    <p role="status">Added {@state.count} examples.</p>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp pagination_demo(assigns) do
+    ~H"""
+    <Molecules.pagination
+      id="example-pagination"
+      page={@state.page}
+      pages={@state.records.pages}
+      first={@state.records.first}
+      last={@state.records.last}
+      total={@state.records.total}
+      page_event="record_page"
+      page_size={@state.page_size}
+      page_sizes={[10, 25, 50]}
+      size_event="record_size"
+    />
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp icon_button_demo(assigns) do
+    ~H"""
+    <Layouts.cluster>
+      <Molecules.icon_button
+        id="example-icon-add"
+        icon="plus"
+        label="Add example"
+        phx-click="example:action"
+      />
+      <Molecules.icon_button
+        icon="pencil"
+        label="Edit example"
+        variant="primary"
+        phx-click="example:action"
+      />
+      <Molecules.icon_button icon="trash-2" label="Delete example" disabled />
+      <Molecules.icon_button icon="settings" label="Example settings" variant="primary" disabled />
+      <Molecules.icon_button
+        id="example-icon-toggle"
+        icon="eye"
+        label="Show hidden items"
+        pressed={@state.hidden_shown}
+        phx-click="example:toolbar"
+        phx-value-action="hidden"
+      />
+      <Molecules.icon_button label="Consumer glyph" phx-click="example:action">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 21 12 12 21 3 12Z" /></svg>
+      </Molecules.icon_button>
+    </Layouts.cluster>
+    <p role="status">
+      Activated {@state.count} times. Hidden items {if(@state.hidden_shown,
+        do: "shown",
+        else: "concealed"
+      )}.
+    </p>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp toolbar_demo(assigns) do
+    ~H"""
+    <Molecules.toolbar id="example-toolbar-actions" label="Item actions">
+      <:group>
+        <Molecules.icon_button
+          id="example-toolbar-add"
+          icon="plus"
+          label="Add"
+          phx-click="example:toolbar"
+          phx-value-action="add"
+        />
+        <Molecules.icon_button
+          id="example-toolbar-edit"
+          icon="pencil"
+          label="Edit"
+          phx-click="example:toolbar"
+          phx-value-action="edit"
+        />
+        <Molecules.icon_button
+          id="example-toolbar-delete"
+          icon="trash-2"
+          label="Delete"
+          disabled={@state.items == 0}
+          phx-click="example:toolbar"
+          phx-value-action="delete"
+        />
+      </:group>
+      <:group label="View">
+        <Molecules.icon_button
+          id="example-toolbar-hidden"
+          icon="eye"
+          label="Show hidden items"
+          pressed={@state.hidden_shown}
+          phx-click="example:toolbar"
+          phx-value-action="hidden"
+        />
+      </:group>
+      <:group>
+        <Molecules.icon_button
+          id="example-toolbar-more"
+          icon="ellipsis"
+          label="More actions"
+          phx-click="example:toolbar"
+          phx-value-action="more"
+        />
+      </:group>
+    </Molecules.toolbar>
+    <p role="status">{@state.toolbar_status}</p>
+    <h3>Vertical</h3>
+    <Molecules.toolbar id="example-toolbar-vertical" label="Arrangement" orientation="vertical">
+      <:group>
+        <Atoms.button variant="secondary" phx-click="example:action">Move up</Atoms.button>
+        <Atoms.button variant="secondary" phx-click="example:action">Move down</Atoms.button>
+      </:group>
+      <:group>
+        <Molecules.icon_button icon="copy" label="Duplicate" phx-click="example:action" />
+      </:group>
+    </Molecules.toolbar>
+    <p role="status">Arranged {@state.count} times.</p>
+    """
+  end
+
+  attr(:state, :map, required: true)
+
+  defp record_header_demo(assigns) do
+    ~H"""
+    <Molecules.record_header
+      id="example-header"
+      title="Example record"
+      context="R-001"
+      status="Available"
+    >
+      <:actions><Atoms.button phx-click="example:action">Review</Atoms.button></:actions>
+    </Molecules.record_header>
+    <p role="status">Reviewed {@state.count} times.</p>
+    """
+  end
+end

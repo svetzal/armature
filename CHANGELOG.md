@@ -153,6 +153,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- The baseline examples are split by level internally, one module per
+  level plus the shared record scenario. The public API of
+  `Armature.Catalogue.BaselineExamples` and the catalogue are unchanged.
 - The `ArmatureDialog` hook handles Escape on the key press, by clicking the
   dialog's dismiss control, and closes the dialog when the server renders it
   closed. It watches the open state itself, so a dialog reopened quickly
