@@ -310,6 +310,52 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
+  describe "progress" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.progress id="import" label="Import" value={1} max={3} />
+          <Atoms.progress id="storage" label="Storage" value={3.2} max={8} value_label="3.2 of 8 GB" />
+          <Atoms.progress id="export" label="Preparing export" />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a native progress named by its visible label", %{doc: doc} do
+      assert present?(
+               doc,
+               "progress#import-bar[aria-labelledby=import-label][value='1'][max='3']"
+             )
+
+      assert text(doc, "#import-label") == "Import"
+    end
+
+    test "says the rounded percentage by default, once for sight and once as value text",
+         %{doc: doc} do
+      assert present?(doc, "#import-bar[aria-valuetext='33%']")
+      assert present?(doc, "#import .armature-progress-value[aria-hidden=true]")
+      assert text(doc, "#import .armature-progress-value") == "33%"
+    end
+
+    test "uses the application's own value words", %{doc: doc} do
+      assert present?(doc, "#storage-bar[aria-valuetext='3.2 of 8 GB']")
+      assert text(doc, "#storage .armature-progress-value") == "3.2 of 8 GB"
+    end
+
+    test "without a value is indeterminate and shows no value words", %{doc: doc} do
+      refute present?(doc, "#export-bar[value]")
+      refute present?(doc, "#export-bar[aria-valuetext]")
+      refute present?(doc, "#export .armature-progress-value")
+    end
+
+    test "is not a live region", %{doc: doc} do
+      refute present?(doc, "#import[aria-live], #import [aria-live], #import [role=status]")
+    end
+  end
+
   describe "menu_item" do
     setup do
       doc =

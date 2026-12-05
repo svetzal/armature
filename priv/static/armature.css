@@ -52,6 +52,7 @@
     --armature-hidden-inset: 50%;
     --armature-duration-fast: 120ms;
     --armature-duration-base: 200ms;
+    --armature-duration-loop: 1s;
     --armature-duration-reduced: 0s;
     --armature-iterations-reduced: 1;
     --armature-easing: ease-out;
@@ -831,6 +832,42 @@
     color: var(--armature-muted);
     border-style: dashed;
   }
+
+  /* Progress: a label row above a full-width bar. The done part fills from
+     the inline start; indeterminate progress sweeps a short segment along
+     the track, which the reduced-motion rule in the base layer holds at the
+     inline start. */
+  .armature-progress { display: grid; gap: var(--armature-space-2); color: var(--armature-ink); font-family: var(--armature-font-sans); font-size: var(--armature-text-control); line-height: var(--armature-line-height); }
+  .armature-progress-label { display: flex; justify-content: space-between; gap: var(--armature-space-2); }
+  .armature-progress-label > :first-child { font-weight: var(--armature-weight-emphasis); }
+  .armature-progress-value { color: var(--armature-muted); font-variant-numeric: tabular-nums; }
+  .armature-progress progress {
+    appearance: none;
+    box-sizing: border-box;
+    display: block;
+    inline-size: 100%;
+    block-size: var(--armature-space-2);
+    border: var(--armature-border-width) solid var(--armature-control-border);
+    border-radius: var(--armature-radius-small);
+    background: var(--armature-recessed);
+    color: var(--armature-accent);
+    overflow: hidden;
+  }
+  .armature-progress progress::-webkit-progress-bar { background: var(--armature-recessed); }
+  .armature-progress progress::-webkit-progress-value { background: var(--armature-accent); }
+  .armature-progress progress::-moz-progress-bar { background: var(--armature-accent); }
+  .armature-progress progress:indeterminate {
+    background-image: linear-gradient(var(--armature-accent), var(--armature-accent));
+    background-repeat: no-repeat;
+    background-size: 30% 100%;
+    background-position: 0% 0%;
+    animation: armature-progress-sweep var(--armature-duration-loop) linear infinite alternate;
+  }
+  .armature-progress progress:indeterminate:dir(rtl) { background-position: 100% 0%; animation-name: armature-progress-sweep-rtl; }
+  .armature-progress progress:indeterminate::-webkit-progress-bar { background: none; }
+  .armature-progress progress:indeterminate::-moz-progress-bar { background: none; }
+  @keyframes armature-progress-sweep { to { background-position: 100% 0%; } }
+  @keyframes armature-progress-sweep-rtl { to { background-position: 0% 0%; } }
 
   /* A radio group is an unframed fieldset. Its legend has the label's
      style above one radio per row, and each radio matches the checkbox. */

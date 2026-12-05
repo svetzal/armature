@@ -151,6 +151,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :progress,
+        level: :atom,
+        module: Atoms,
+        function: :progress,
+        purpose: "A labelled bar that shows determinate or indeterminate progress.",
+        uses: []
+      },
+      %Node{
         id: :status,
         level: :atom,
         module: Atoms,

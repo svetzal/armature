@@ -207,6 +207,7 @@ uses the contract directly, and its samples follow the catalogue theme control.
 | `--armature-hidden-inset` | shape | Clipping inset for screen-reader-only content. |  |
 | `--armature-duration-fast` | motion | Duration of a short feedback transition. |  |
 | `--armature-duration-base` | motion | Duration of a normal transition. |  |
+| `--armature-duration-loop` | motion | Duration of one cycle of a looping busy animation. |  |
 | `--armature-duration-reduced` | motion | Duration used when reduced motion is requested. |  |
 | `--armature-iterations-reduced` | motion | Animation iteration limit when reduced motion is requested. |  |
 | `--armature-easing` | motion | Timing function for transitions. |  |

@@ -260,6 +260,52 @@ defmodule Armature.Components.Atoms do
     """
   end
 
+  @doc """
+  A labelled progress bar on the native `progress` element.
+
+  With a `value`, progress is determinate: the bar fills to `value` out of
+  `max` (default 100), and the label row shows `value_label`, which defaults
+  to the rounded percentage, such as "40%". The same words are the bar's
+  value text. Without a `value`, progress is indeterminate and a short
+  segment moves along the track. `label` names the bar. Progress is not a
+  live region; report the outcome with a notice or toast.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:value, :any, default: nil)
+  attr(:max, :any, default: 100)
+  attr(:value_label, :string, default: nil)
+  attr(:rest, :global)
+
+  def progress(assigns) do
+    assigns =
+      assign(assigns,
+        value_words:
+          assigns.value &&
+            (assigns.value_label || "#{round(assigns.value / assigns.max * 100)}%")
+      )
+
+    ~H"""
+    <div id={@id} class={["armature-progress"]} {@rest}>
+      <div class={["armature-progress-label"]}>
+        <span id={@id <> "-label"}>{@label}</span>
+        <span :if={@value_words} class={["armature-progress-value"]} aria-hidden="true">
+          {@value_words}
+        </span>
+      </div>
+      <progress
+        id={@id <> "-bar"}
+        aria-labelledby={@id <> "-label"}
+        value={@value}
+        max={@max}
+        aria-valuetext={@value_words}
+      >
+        {@value_words}
+      </progress>
+    </div>
+    """
+  end
+
   @doc "A compact status badge. Its label must express the meaning independently of its tone."
   attr(:label, :string, required: true)
   attr(:tone, :string, default: "neutral", values: @tones)

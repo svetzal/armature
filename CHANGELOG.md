@@ -10,6 +10,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `progress` atom: a native progress bar named by its visible label, with
+  the rounded percentage or the application's own value words, and an
+  indeterminate state whose moving segment stands still with reduced motion.
+- The `--armature-duration-loop` token: one cycle of a looping busy
+  animation (1s).
 - A `radio_group` molecule: native radios in a fieldset with a visible
   legend, hint and errors bound as in `field`, for one choice among a few
   options. The group is one Tab stop and the arrow keys move and check.

@@ -42,10 +42,7 @@ each repository's source on 2026-12-04:
    groups render on the server.
 6. **Switch.** Built as the `switch` type of `field`.
 7. **Radio group.** Built as `radio_group`.
-8. **Progress.** Bedrock's `progress_bar` shows the need: uploads, builds
-   and provisioning. A native `<progress>` atom with a visible label and an
-   indeterminate state. APG: Meter is the wrong pattern; native progress is
-   the right one. Low cost.
+8. **Progress.** Built as `progress`.
 9. **Spinner and button busy state.** Bedrock uses `phx-disable-with` 38
    times and the template 11 times. A busy state for `button` (an
    `aria-busy` state, a spinner icon that respects reduced motion, words
@@ -109,7 +106,7 @@ record.
 | Navigation Menu | `side_nav`, `grouped_nav`, `top_bar` | Equivalent | Armature's navigation is a rail and a grouped picker, not a fly-out mega menu. |
 | Pagination | `pagination` | Has | |
 | Popover | — | Equivalent | The native popover API, which `action_menu` uses. A general popover waits for a need that is not a menu or a dialog. |
-| Progress | — | Missing | Fits. Top ten #8. |
+| Progress | `progress` | Has | A native progress bar with a visible label and an indeterminate state. |
 | Questionnaire | — | Missing | Conversation set; not judged yet. |
 | Radio Group | `radio_group`, `theme_switch` | Has | Native radios in a fieldset; `theme_switch` is one fixed radio group. |
 | Resizable | `split` | Equivalent | `split` arranges panes without a drag handle. A resizer is a Window Splitter (APG) and waits for a need. |
