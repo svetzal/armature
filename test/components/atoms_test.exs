@@ -310,6 +310,64 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
+  describe "busy button" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.button id="export" phx-click="export" busy>Export</Atoms.button>
+          <Atoms.button id="send" type="submit" variant="secondary" busy>Send</Atoms.button>
+          <Atoms.button id="idle" phx-click="export">Export</Atoms.button>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is busy and disabled for assistive technology, yet stays focusable", %{doc: doc} do
+      assert present?(doc, "button#export[aria-busy=true][aria-disabled=true]")
+      refute present?(doc, "button#export[disabled]")
+    end
+
+    test "keeps its words as its name", %{doc: doc} do
+      assert text(doc, "#export .armature-button-words") == "Export"
+    end
+
+    test "sends no event and submits no form", %{doc: doc} do
+      refute present?(doc, "#export[phx-click]")
+      assert present?(doc, "button#send[type=button].armature-button-secondary")
+    end
+
+    test "an idle button is not busy", %{doc: doc} do
+      refute present?(doc, "#idle[aria-busy], #idle[aria-disabled], #idle .armature-button-words")
+    end
+  end
+
+  describe "spinner" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.spinner id="loading" />
+          <Atoms.spinner id="records" label="Loading records" show_label />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a polite status named Loading in words hidden visually", %{doc: doc} do
+      assert present?(doc, "#loading[role=status]")
+      assert text(doc, "#loading .armature-sr-only") == "Loading"
+      assert present?(doc, "#loading .armature-spinner-ring[aria-hidden=true]")
+    end
+
+    test "can show the application's own words", %{doc: doc} do
+      assert text(doc, "#records") == "Loading records"
+      refute present?(doc, "#records .armature-sr-only")
+    end
+  end
+
   describe "progress" do
     setup do
       doc =

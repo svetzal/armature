@@ -17,7 +17,7 @@ and register what you add. Full guides: `deps/armature/README.md` and
   hand-written markup: `button`, `link`, `label`, `field`, `status`, `notice`,
   `facts`, `empty_state`, `panel`, `data_table`, `table_toolbar`,
   `pagination`, `inspector`, `record_header`, `icon_button`, `toolbar`,
-  `list_row`, `progress`, and the layouts `stack`, `cluster`, `grid` and `split`.
+  `list_row`, `progress`, `spinner`, and the layouts `stack`, `cluster`, `grid` and `split`.
 - Forms: use `field` with `field={@form[:name]}` and a visible `label`. Use
   `type` for `select`, `textarea` and `checkbox`. For a setting that applies
   at once, with no Save, use `type="switch"`. For one choice among a few
@@ -25,6 +25,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   use `type="select"`. Do not hand-build label,
   hint and error markup; `field` binds them with `aria-describedby` and
   `aria-invalid`. Pass `translate_error` to use the application's Gettext.
+- Set `busy` on a `button` while the action it started runs, and clear it
+  when the action ends. A quick action needs no busy state. Use `spinner`
+  for a region that is loading.
 - Text a component renders on its own is an attribute with a neutral English
   default: `skip_label`, `label`, `previous_label`, `next_label`,
   `page_size_label`, `search_label`, `clear_label`, `count_label`, `prompt`,

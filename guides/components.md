@@ -22,6 +22,8 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | Component | Pattern | Keys |
 | --- | --- | --- |
 | `button`, `icon_button` | Button | Enter and Space activate. A `pressed` toggle reports `aria-pressed`. |
+| `button` busy | Button, busy | Stays a Tab stop and keeps focus. Enter, Space and a click do nothing, and it submits no form. |
+| `spinner` | Status | Not a Tab stop; no keys. |
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
@@ -58,6 +60,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `label` | — | A native label bound to its control. |
 | `menu_item` | — | One action in a menu. |
 | `tab` | — | One tab in a tab list. |
+| `spinner` | — | A turning ring that says a region is loading. |
 | `progress` | — | A labelled bar that shows determinate or indeterminate progress. |
 | `status` | — | A status expressed in words. |
 
@@ -221,6 +224,22 @@ and visible current-page outlines; reduced motion uses the base-layer policy.
 ## Controls and validation
 
 `button` defaults to `type="button"`; use `type="submit"` explicitly in forms.
+Set `busy` on a `button` while the action it started runs, and clear it when the
+action ends, such as when a `start_async` task replies. The button keeps its
+size, name and variant colours and turns a spinner over its words. It is
+`aria-busy` and `aria-disabled`, stays a Tab stop and keeps focus, and sends no
+`phx-click` and submits no form. The busy state is not announced: report the
+outcome with a `notice` or a toast. A quick action needs no busy state, and a
+submit needs no `phx-disable-with`, because LiveView disables a submitting
+form's buttons until the reply. For a region that is loading, use `spinner`: a
+polite status named "Loading", or its `label`, in words hidden visually unless
+`show_label` is set. Both stand still with reduced motion.
+
+```heex
+<.button phx-click="export" busy={@export.loading}>Export records</.button>
+<.spinner :if={@records.loading} label="Loading records" />
+```
+
 `link` forwards Phoenix's `navigate`, `patch` and `href` behavior. Native controls
 preserve browser keyboard behavior. Standalone input, select and textarea atoms
 need a caller-owned `label` atom or `aria-label`; `label` binds by `for`, and

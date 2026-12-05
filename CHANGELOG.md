@@ -10,6 +10,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `busy` state for `button`, for an action that is still running: a
+  spinner turns over the hidden words, the button keeps its size and name,
+  stays a Tab stop and does nothing until the application clears it.
+- A `spinner` atom: a polite status named "Loading", or the application's
+  words, drawn as a turning ring that stands still with reduced motion.
 - A `progress` atom: a native progress bar named by its visible label, with
   the rounded percentage or the application's own value words, and an
   indeterminate state whose moving segment stands still with reduced motion.
