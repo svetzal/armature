@@ -10,6 +10,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `collapsible` molecule and its `disclosure` atom: a full-width button
+  that shows or hides the content below it, with the open state owned by the
+  application so a redraw never closes it. Stack them for an accordion.
 - A `busy` state for `button`, for an action that is still running: a
   spinner turns over the hidden words, the button keeps its size and name,
   stays a Tab stop and does nothing until the application clears it.

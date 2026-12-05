@@ -4,7 +4,7 @@ This guide compares Armature with the component list of
 [shadcn/ui](https://ui.shadcn.com/docs/components), read on 2026-12-04, and
 orders the missing components that fit the charter by their value to Bedrock,
 Roost and the Bedrock system template. It is one living document: update it
-when a component ships or a judgement changes. The first five are built;
+when a component ships or a judgement changes. All ten are built;
 nothing after them is a commitment.
 
 Each new component also needs its entry in `UX-CONTRACT.md` and a matching
@@ -46,10 +46,8 @@ each repository's source on 2026-12-04:
 9. **Spinner and button busy state.** Built as `spinner` and the `busy`
    state of `button`. Skeleton follows only if a consumer shows a measured
    need.
-10. **Collapsible (disclosure).** The template's `<details>` blocks. A
-    disclosure button with `aria-expanded` and `aria-controls` whose open
-    state lives in the LiveView, so a re-render never folds it shut. An
-    accordion is a stack of these. APG: Disclosure, Accordion. Low cost.
+10. **Collapsible (disclosure).** Built as `collapsible`, on the
+    `disclosure` atom. An accordion is a stack of them.
 
 Next after the ten: a `date` and `datetime-local` type for `field` (native
 inputs, low cost, the template already uses them), Breadcrumb, and Combobox,
@@ -60,7 +58,7 @@ record.
 
 | shadcn/ui | Armature | Status | Notes |
 | --- | --- | --- | --- |
-| Accordion | — | Missing | Fits. A stack of disclosures (see Collapsible). Organism. APG: Accordion. |
+| Accordion | `collapsible` | Equivalent | A stack of `collapsible`s, each its own Tab stop, with no arrow keys between them. |
 | Alert | `notice` | Has | Static guidance, or a reported result in a status or alert region. |
 | Alert Dialog | `confirm_dialog` | Has | APG Alert Dialog. |
 | Aspect Ratio | — | Equivalent | CSS `aspect-ratio` on the consumer's media. No component needed. |
@@ -77,7 +75,7 @@ record.
 | Chart | — | Missing | No fit now. A chart is a business composition or a separate library; Armature's job is the frame around it. |
 | Checkbox | `field` with `type="checkbox"` | Has | Native checkbox with label, hint and errors. |
 | Code Block | — | Missing | Conversation set; not judged yet. |
-| Collapsible | — | Missing | Fits. Top ten #10. |
+| Collapsible | `collapsible`, `disclosure` | Has | The application owns the open state, so a redraw never closes it. |
 | Combobox | — | Missing | Fits later. An input with a listbox popup for choosing from many options or related records. Molecule with a hook. APG: Combobox. High cost. |
 | Command | — | Missing | Weak fit. A command palette is an application feature; it could compose Combobox later. |
 | Context Menu | `action_menu` | Equivalent | A right-click menu hides actions from keyboard and touch users; the menu button shows them. |

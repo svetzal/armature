@@ -276,6 +276,35 @@ defmodule Armature.Components.Atoms do
   end
 
   @doc """
+  A disclosure button that shows or hides the content it controls.
+
+  A native button that spans its row, with a chevron at its inline start.
+  `expanded` sets `aria-expanded` and turns the chevron from the inline end
+  to down; `controls` is the id of the content. The application owns
+  `expanded`: handle the button's `phx-click` and redraw. Its words name it.
+  `Armature.Components.Molecules.collapsible/1` renders its button with this
+  atom.
+  """
+  attr(:expanded, :boolean, default: false)
+  attr(:controls, :string, required: true)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def disclosure(assigns) do
+    ~H"""
+    <button
+      type="button"
+      class={["armature-disclosure"]}
+      aria-expanded={to_string(@expanded)}
+      aria-controls={@controls}
+      {@rest}
+    >
+      <span>{render_slot(@inner_block)}</span>
+    </button>
+    """
+  end
+
+  @doc """
   One tab in a tab list: a native button with the `tab` role.
 
   `selected` sets `aria-selected` and makes the tab the tab list's Tab stop;

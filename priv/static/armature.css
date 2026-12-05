@@ -844,6 +844,52 @@
     border-style: dashed;
   }
 
+  /* Disclosure: a full-width button with a drawn chevron in an icon-sized
+     box at its inline start, pointing to the inline end when collapsed and
+     down when expanded. There is no open or close motion. The collapsible's
+     content starts where the button's words start. */
+  .armature-disclosure {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--armature-space-control);
+    inline-size: 100%;
+    min-block-size: var(--armature-target-size);
+    padding: var(--armature-space-control) var(--armature-space-2);
+    border: none;
+    border-radius: var(--armature-radius-base);
+    background: none;
+    color: var(--armature-ink);
+    font-family: var(--armature-font-sans);
+    font-size: var(--armature-text-control);
+    font-weight: var(--armature-weight-emphasis);
+    line-height: var(--armature-line-height);
+    text-align: start;
+    cursor: pointer;
+  }
+  .armature-collapsible-content > * { margin-block: var(--armature-space-zero); }
+  .armature-disclosure:hover { background: var(--armature-hover); }
+  .armature-disclosure::before {
+    content: "";
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--armature-chevron-size);
+    block-size: var(--armature-chevron-size);
+    margin-inline: calc((var(--armature-text-large) - var(--armature-chevron-size)) / 2);
+    border-style: solid;
+    border-width: var(--armature-space-zero) var(--armature-border-width) var(--armature-border-width) var(--armature-space-zero);
+    transform: rotate(calc(var(--armature-chevron-angle) * -1));
+  }
+  .armature-disclosure:dir(rtl)::before { transform: rotate(calc(var(--armature-chevron-angle) * 3)); }
+  .armature-disclosure[aria-expanded="true"]::before { transform: rotate(var(--armature-chevron-angle)); }
+  .armature-collapsible-content {
+    display: grid;
+    justify-items: start;
+    gap: var(--armature-space-2);
+    padding-block: var(--armature-space-2);
+    padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control));
+  }
+
   /* Spinner: a ring the icon size in the text colour, with a quarter cut
      away, turning once a cycle. The base layer stops it with reduced
      motion. A busy button draws the same ring centred over its words. */

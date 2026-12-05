@@ -151,6 +151,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :disclosure,
+        level: :atom,
+        module: Atoms,
+        function: :disclosure,
+        purpose: "A button that shows or hides the content it controls.",
+        uses: []
+      },
+      %Node{
         id: :progress,
         level: :atom,
         module: Atoms,
@@ -213,6 +221,14 @@ defmodule Armature.UI.Registry do
         function: :field,
         purpose: "A labelled control with hint and validation.",
         uses: [:label, :input, :select, :textarea]
+      },
+      %Node{
+        id: :collapsible,
+        level: :molecule,
+        module: Molecules,
+        function: :collapsible,
+        purpose: "A button that shows or hides the content below it.",
+        uses: [:disclosure]
       },
       %Node{
         id: :radio_group,

@@ -30,6 +30,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `radio_group` | Radio group (native) | One Tab stop, on the checked radio; with none checked, on the first (the last with Shift+Tab). Down and Right move to the next radio and check it, Up and Left to the previous; they wrap and skip a disabled radio. Space checks the focused radio when none is checked. |
 | `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
 | `progress` | Progress bar (native) | Not a Tab stop; no keys. |
+| `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
@@ -61,6 +62,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `menu_item` | — | One action in a menu. |
 | `tab` | — | One tab in a tab list. |
 | `spinner` | — | A turning ring that says a region is loading. |
+| `disclosure` | — | A button that shows or hides the content it controls. |
 | `progress` | — | A labelled bar that shows determinate or indeterminate progress. |
 | `status` | — | A status expressed in words. |
 
@@ -80,6 +82,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `theme_switch` | `icon`, `input` | A segmented system, light or dark choice of native radios. |
 | `page_heading` | `eyebrow`, `cluster` | A page heading with context and actions. |
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
+| `collapsible` | `disclosure` | A button that shows or hides the content below it. |
 | `radio_group` | `input`, `label` | A labelled choice of one among a few options, with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
@@ -271,6 +274,22 @@ tall with a round thumb: off, the thumb sits at the inline start on
 `--armature-recessed`; on, at the inline end on `--armature-accent`. A
 disabled switch has a dashed border and a muted thumb. The label names the
 setting and does not change with the state.
+
+`collapsible` is a **molecule** that shows or hides content below a
+`disclosure` button, in place of `<details>`. The application owns `open`:
+Enter, Space or a click sends `event` with the section's `id`, the handler
+flips `open`, and a redraw never closes the section, as it would a
+`<details>` the reader opened. Closed content is not rendered. The button
+spans the row and has a chevron at its inline start that points to the
+inline end when collapsed and down when expanded; the content is indented
+to the button's words. There is no open or close motion. An accordion is a
+stack of collapsibles, each its own Tab stop.
+
+```heex
+<.collapsible id="shipping" label="Shipping" open={"shipping" in @open} event="toggle-section">
+  <p>Orders leave the warehouse within two working days.</p>
+</.collapsible>
+```
 
 `radio_group` is a **molecule** for one choice among a few options. A
 fieldset holds a `label` as its legend, one native radio per option with
