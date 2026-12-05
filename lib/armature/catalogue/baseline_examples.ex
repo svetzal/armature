@@ -669,6 +669,14 @@ defmodule Armature.Catalogue.BaselineExamples do
               errors={["Enter a value."]}
             />
             <Molecules.field id="example-disabled" label="Disabled example" value="Fixed" disabled />
+            <Molecules.field
+              id="example-checkbox-disabled"
+              name="remembered"
+              type="checkbox"
+              label="Remember this device"
+              checked
+              disabled
+            />
             <Atoms.button type="submit">Save</Atoms.button>
             <Molecules.notice :if={@state.saved} id="example-saved" tone="success" result>
               Saved for this preview.
