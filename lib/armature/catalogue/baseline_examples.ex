@@ -337,6 +337,10 @@ defmodule Armature.Catalogue.BaselineExamples do
     do:
       "Primary, secondary and disabled actions; activation updates a local count. Export records is busy until Finish export; while busy it stays a Tab stop and does nothing."
 
+  defp description(:input),
+    do:
+      "Text, disabled, number, date and time inputs. Seats, Departure and Early start begin outside their bounds, so they are invalid with no error border."
+
   defp description(:disclosure),
     do: "Enter or Space shows and hides the content it controls; focus stays on the button."
 
@@ -472,10 +476,52 @@ defmodule Armature.Catalogue.BaselineExamples do
           </li>
         </ul>
       <% :input -> %>
-        <Atoms.label for="example-input">Example name</Atoms.label>
-        <Atoms.input id="example-input" value="Sample" />
-        <Atoms.label for="example-input-disabled">Disabled name</Atoms.label>
-        <Atoms.input id="example-input-disabled" value="Sample" disabled />
+        <Layouts.grid>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input">Example name</Atoms.label>
+            <Atoms.input id="example-input" value="Sample" />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-disabled">Disabled name</Atoms.label>
+            <Atoms.input id="example-input-disabled" value="Sample" disabled />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-guests">Guests, 1 to 10 in threes</Atoms.label>
+            <Atoms.input id="example-input-guests" type="number" value="4" min="1" max="10" step="3" />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-seats">Seats, 1 to 10 in threes</Atoms.label>
+            <Atoms.input id="example-input-seats" type="number" value="12" min="1" max="10" step="3" />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-arrival">Arrival, 2027 to 2029</Atoms.label>
+            <Atoms.input
+              id="example-input-arrival"
+              type="date"
+              value="2028-03-15"
+              min="2027-01-01"
+              max="2029-12-31"
+            />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-departure">Departure, 2027 to 2029</Atoms.label>
+            <Atoms.input
+              id="example-input-departure"
+              type="date"
+              value="2026-12-31"
+              min="2027-01-01"
+              max="2029-12-31"
+            />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-start">Start, 09:00 to 17:00</Atoms.label>
+            <Atoms.input id="example-input-start" type="time" value="10:30" min="09:00" max="17:00" />
+          </div>
+          <div class={["armature-field"]}>
+            <Atoms.label for="example-input-early">Early start, 09:00 to 17:00</Atoms.label>
+            <Atoms.input id="example-input-early" type="time" value="08:30" min="09:00" max="17:00" />
+          </div>
+        </Layouts.grid>
       <% :select -> %>
         <Atoms.label for="example-select">Size</Atoms.label>
         <Atoms.select
