@@ -832,6 +832,13 @@
     border-style: dashed;
   }
 
+  /* A radio group is an unframed fieldset. Its legend has the label's
+     style above one radio per row, and each radio matches the checkbox. */
+  .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }
+  .armature-radio-group > legend { padding: var(--armature-space-zero); margin-block-end: var(--armature-space-2); }
+  .armature-radio-group > .armature-check { min-height: var(--armature-target-size); }
+  .armature-radio-group > .armature-check:has(.armature-input:disabled) .armature-label { color: var(--armature-muted); cursor: not-allowed; }
+
   /* A switch is a track twice as wide as it is tall with a round thumb. Off,
      the thumb sits at the inline start on a recessed track; on, at the inline
      end on the accent track, so the state is a position as well as a colour.

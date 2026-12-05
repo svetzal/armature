@@ -62,6 +62,7 @@ defmodule Armature.Catalogue.BaselineExamples do
       sheet_tree: nil,
       filters_open: false,
       updates: false,
+      delivery: "standard",
       tab: "overview",
       tree_tab: "alder",
       tabs_refreshed: 0
@@ -189,6 +190,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   def handle_event("example:filters", %{"open" => open}, state),
     do: %{state | filters_open: open == "true"}
 
+  def handle_event("example:delivery", %{"delivery" => delivery}, state)
+      when delivery in ~w(standard express overnight),
+      do: %{state | delivery: delivery}
+
   def handle_event("example:updates", %{"updates" => updates}, state),
     do: %{state | updates: updates == "true"}
 
@@ -288,6 +293,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:dialog),
     do:
       "Rename starts on its field, Details on its first link, and About, with no other control, on Close."
+
+  defp description(:radio_group),
+    do:
+      "Arrow keys move and choose, and wrap; Collect in store is disabled and skipped. Contact has no choice yet and shows an error."
 
   defp description(:tab),
     do: "A selected and an unselected tab; only the selected tab is a Tab stop."
@@ -563,6 +572,34 @@ defmodule Armature.Catalogue.BaselineExamples do
             />
             <p role="status">Email updates are {if @state.updates, do: "on", else: "off"}.</p>
           </Layouts.stack>
+        </.form>
+      <% :radio_group -> %>
+        <.form for={%{}} id="example-radio-form" phx-change="example:delivery">
+          <Layouts.stack>
+            <Molecules.radio_group
+              id="example-delivery"
+              name="delivery"
+              label="Delivery"
+              hint="Express arrives the next working day."
+              value={@state.delivery}
+              options={[
+                {"Standard", "standard"},
+                {"Express", "express"},
+                [key: "Collect in store", value: "collect", disabled: true],
+                {"Overnight", "overnight"}
+              ]}
+            />
+            <p role="status">Delivery: {@state.delivery}.</p>
+          </Layouts.stack>
+        </.form>
+        <.form for={%{}} id="example-contact-form">
+          <Molecules.radio_group
+            id="example-contact"
+            name="contact"
+            label="Contact"
+            options={[{"Email", "email"}, {"Phone", "phone"}, {"Post", "post"}]}
+            errors={["Choose how to contact you."]}
+          />
         </.form>
       <% :notice -> %>
         <Layouts.stack>

@@ -10,6 +10,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `radio_group` molecule: native radios in a fieldset with a visible
+  legend, hint and errors bound as in `field`, for one choice among a few
+  options. The group is one Tab stop and the arrow keys move and check.
 - A `switch` type for `field`: a native checkbox with the switch role, for a
   setting that applies at once. Space turns it on and off; it submits like a
   checkbox and draws a track and thumb whose position shows the state.

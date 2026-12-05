@@ -224,6 +224,89 @@ defmodule Armature.Components.Molecules do
   end
 
   @doc """
+  A fieldset of native radios with a visible legend, hint and validation
+  messages, for a choice of one among a few options.
+
+  Use `field={@form[:name]}` or supply `id`, `name` and `value`. `label` is the
+  legend that names the group. `options` are `{label, value}` pairs, or
+  keyword lists with `:key`, `:value` and `:disabled`, as Phoenix's
+  `options_for_select/2` takes them. The radio whose value matches `value` is
+  checked. The hint and errors describe the group, and every radio is invalid
+  while errors show. `translate_error` and `aria-describedby` work as in
+  `field/1`; `disabled` on the group disables every radio.
+
+  Native radios give the APG radio group keys: the group is one Tab stop on
+  the checked radio, and the arrow keys move, check and wrap.
+  """
+  attr(:field, Phoenix.HTML.FormField, default: nil)
+  attr(:id, :string, default: nil)
+  attr(:name, :string, default: nil)
+  attr(:value, :any, default: nil)
+  attr(:label, :string, required: true)
+  attr(:options, :list, required: true)
+  attr(:hint, :string, default: nil)
+  attr(:errors, :list, default: [])
+  attr(:translate_error, :any, default: nil)
+  attr(:rest, :global, include: ~w(disabled form required))
+
+  def radio_group(assigns) do
+    assigns = assigns |> assign(:multiple, false) |> prepare_field()
+
+    assigns =
+      assign(assigns,
+        radios: radio_options(assigns.id, assigns.options, assigns.value),
+        group_rest: Map.take(assigns.control_rest, [:"aria-describedby", :disabled]),
+        radio_rest: Map.drop(assigns.control_rest, [:"aria-describedby", :disabled])
+      )
+
+    ~H"""
+    <fieldset
+      id={@id}
+      class={["armature-field", "armature-radio-group"]}
+      {@group_rest}
+    >
+      <legend class={["armature-label"]}>{@label}</legend>
+      <div :for={radio <- @radios} class={["armature-check"]}>
+        <Atoms.input
+          id={radio.id}
+          name={@name}
+          value={radio.value}
+          type="radio"
+          checked={radio.checked}
+          disabled={radio.disabled}
+          {@radio_rest}
+        />
+        <Atoms.label for={radio.id}>{radio.label}</Atoms.label>
+      </div>
+      <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
+      <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
+        <p :for={error <- @errors}>{error}</p>
+      </div>
+    </fieldset>
+    """
+  end
+
+  defp radio_options(id, options, value) do
+    options
+    |> Enum.map(&radio_option/1)
+    |> Enum.with_index(fn option, index ->
+      Map.merge(option, %{
+        id: "#{id}-#{index}",
+        checked: value != nil and to_string(option.value) == to_string(value)
+      })
+    end)
+  end
+
+  defp radio_option({label, value}), do: %{label: label, value: value, disabled: false}
+
+  defp radio_option(option) when is_list(option),
+    do: %{
+      label: Keyword.fetch!(option, :key),
+      value: Keyword.fetch!(option, :value),
+      disabled: Keyword.get(option, :disabled, false)
+    }
+
+  @doc """
   Feedback with optional title and actions. Set `result` for a reported result:
   non-error results use a polite status region and errors use an alert. Static
   information has no live-region role, including static error guidance.

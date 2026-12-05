@@ -41,10 +41,7 @@ each repository's source on 2026-12-04:
 5. **Tabs.** Built as `tabs`, with manual activation because Roost's graph
    groups render on the server.
 6. **Switch.** Built as the `switch` type of `field`.
-7. **Radio group.** A choice of a few options in a form. A molecule of
-   native radios in a fieldset with a legend, with errors bound like
-   `field`. `theme_switch` already proves the visual language. APG: Radio
-   Group (native). Low cost.
+7. **Radio group.** Built as `radio_group`.
 8. **Progress.** Bedrock's `progress_bar` shows the need: uploads, builds
    and provisioning. A native `<progress>` atom with a visible label and an
    indeterminate state. APG: Meter is the wrong pattern; native progress is
@@ -114,7 +111,7 @@ record.
 | Popover | — | Equivalent | The native popover API, which `action_menu` uses. A general popover waits for a need that is not a menu or a dialog. |
 | Progress | — | Missing | Fits. Top ten #8. |
 | Questionnaire | — | Missing | Conversation set; not judged yet. |
-| Radio Group | `theme_switch` only | Missing | Fits. Top ten #7. `theme_switch` is one fixed radio group. |
+| Radio Group | `radio_group`, `theme_switch` | Has | Native radios in a fieldset; `theme_switch` is one fixed radio group. |
 | Resizable | `split` | Equivalent | `split` arranges panes without a drag handle. A resizer is a Window Splitter (APG) and waits for a need. |
 | Scroll Area | — | Equivalent | Native scrolling with focusable scroll regions, as `data_table` does. Custom scrollbars hurt more than they help. |
 | Select | `select` | Equivalent | The native select. A custom listbox select costs much and adds little. |
