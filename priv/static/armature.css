@@ -471,18 +471,18 @@
     background: var(--armature-accent);
   }
 
-  .armature-button:hover {
+  .armature-button:not([aria-busy="true"]):hover {
     background: color-mix(in srgb, var(--armature-paper), var(--armature-ink) var(--armature-hover-mix));
     box-shadow: inset var(--armature-space-zero) var(--armature-space-zero) var(--armature-space-zero) var(--armature-border-width) var(--armature-control-border);
   }
 
-  .armature-button-primary:hover { background: color-mix(in srgb, var(--armature-accent), var(--armature-ink) var(--armature-hover-mix)); }
+  .armature-button-primary:not([aria-busy="true"]):hover { background: color-mix(in srgb, var(--armature-accent), var(--armature-ink) var(--armature-hover-mix)); }
   /* A destructive action: an error fill on a primary button, error text on
      a secondary one. */
   .armature-button-primary.armature-button-error { background: var(--armature-error-emphasis); }
-  .armature-button-primary.armature-button-error:hover { background: color-mix(in srgb, var(--armature-error-emphasis), var(--armature-ink) var(--armature-hover-mix)); }
+  .armature-button-primary.armature-button-error:not([aria-busy="true"]):hover { background: color-mix(in srgb, var(--armature-error-emphasis), var(--armature-ink) var(--armature-hover-mix)); }
   .armature-button-secondary.armature-button-error { color: var(--armature-error-emphasis); }
-  .armature-button:active { transform: translateY(var(--armature-press-offset)); }
+  .armature-button:not([aria-busy="true"]):active { transform: translateY(var(--armature-press-offset)); }
 
   /* An icon button is square: one compact control tall on a fine pointer,
      and the enhanced target under a coarse pointer or a narrow viewport,
@@ -514,8 +514,8 @@
      dashed border drawn in its own colour. */
   .armature-button:disabled,
   .armature-button:disabled:hover,
-  .armature-button[aria-disabled="true"],
-  .armature-button[aria-disabled="true"]:hover {
+  .armature-button[aria-disabled="true"]:not([aria-busy="true"]),
+  .armature-button[aria-disabled="true"]:not([aria-busy="true"]):hover {
     cursor: not-allowed;
     background: var(--armature-canvas);
     color: var(--armature-muted);
@@ -523,6 +523,17 @@
     border-style: dashed;
     box-shadow: none;
   }
+  /* A busy button keeps its variant's colours and its size. Its words stay
+     in place but unseen, and a spinner turns over them. */
+  .armature-button[aria-busy="true"] { position: relative; cursor: not-allowed; }
+  .armature-button-words {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--armature-space-control);
+    opacity: 0;
+  }
+
   /* A disabled toggle keeps its pressed bar, in the muted colour. */
   .armature-button[aria-pressed="true"]:disabled {
     box-shadow: inset var(--armature-space-zero) calc(var(--armature-cue-width) * -1) var(--armature-space-zero) var(--armature-muted);
@@ -832,6 +843,24 @@
     color: var(--armature-muted);
     border-style: dashed;
   }
+
+  /* Spinner: a ring the icon size in the text colour, with a quarter cut
+     away, turning once a cycle. The base layer stops it with reduced
+     motion. A busy button draws the same ring centred over its words. */
+  .armature-spinner { display: inline-flex; align-items: center; gap: var(--armature-space-control); }
+  .armature-spinner-ring,
+  .armature-button[aria-busy="true"]::after {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: var(--armature-text-large);
+    block-size: var(--armature-text-large);
+    border: calc(var(--armature-border-width) * 2) solid;
+    border-radius: 50%;
+    clip-path: polygon(50% 50%, 50% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 50%);
+    animation: armature-spin var(--armature-duration-loop) linear infinite;
+  }
+  .armature-button[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; margin: auto; }
+  @keyframes armature-spin { to { transform: rotate(1turn); } }
 
   /* Progress: a label row above a full-width bar. The done part fills from
      the inline start; indeterminate progress sweeps a short segment along

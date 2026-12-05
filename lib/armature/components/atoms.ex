@@ -35,28 +35,72 @@ defmodule Armature.Components.Atoms do
   `Armature.Components.Molecules.confirm_dialog/1`: a primary button takes the
   error fill and a secondary one the error text. Its words still say what it
   does.
+
+  Set `busy` while the action the button started runs, and clear it when the
+  action ends. A busy button keeps its size, its variant's colours and its
+  name, and shows a spinner over its words. It is `aria-busy` and
+  `aria-disabled`, stays a Tab stop and keeps focus, and sends no
+  `phx-click` and submits no form. Report the outcome with a `notice` or a
+  toast; the busy state is not announced.
   """
   attr(:type, :string, default: "button", values: @button_types)
   attr(:variant, :string, default: "primary", values: @button_variants)
   attr(:tone, :string, default: "neutral", values: ~w(neutral error))
   attr(:disabled, :boolean, default: false)
+  attr(:busy, :boolean, default: false)
   attr(:rest, :global, include: ~w(form name value popovertarget))
   slot(:inner_block, required: true)
 
-  def button(assigns) do
+  def button(%{busy: true} = assigns) do
+    assigns = assign(assigns, type: "button", rest: Map.delete(assigns.rest, :"phx-click"))
+
     ~H"""
     <button
       type={@type}
       disabled={@disabled}
-      class={[
-        "armature-button",
-        "armature-button-#{@variant}",
-        @tone == "error" && "armature-button-error"
-      ]}
+      aria-busy="true"
+      aria-disabled="true"
+      class={button_classes(@variant, @tone)}
       {@rest}
     >
+      <span class={["armature-button-words"]}>{render_slot(@inner_block)}</span>
+    </button>
+    """
+  end
+
+  def button(assigns) do
+    ~H"""
+    <button type={@type} disabled={@disabled} class={button_classes(@variant, @tone)} {@rest}>
       {render_slot(@inner_block)}
     </button>
+    """
+  end
+
+  defp button_classes(variant, tone),
+    do: [
+      "armature-button",
+      "armature-button-#{variant}",
+      tone == "error" && "armature-button-error"
+    ]
+
+  @doc """
+  A turning ring that says something is loading.
+
+  The spinner is a polite status named by `label`, "Loading" by default,
+  in words hidden visually unless `show_label` is set. It is the icon size
+  and the current text colour, and stands still with reduced motion. Inside
+  a button, set the button's `busy` instead.
+  """
+  attr(:label, :string, default: "Loading")
+  attr(:show_label, :boolean, default: false)
+  attr(:rest, :global)
+
+  def spinner(assigns) do
+    ~H"""
+    <span role="status" class={["armature-spinner"]} {@rest}>
+      <span class={["armature-spinner-ring"]} aria-hidden="true"></span>
+      <span class={[!@show_label && "armature-sr-only"]}>{@label}</span>
+    </span>
     """
   end
 

@@ -43,11 +43,9 @@ each repository's source on 2026-12-04:
 6. **Switch.** Built as the `switch` type of `field`.
 7. **Radio group.** Built as `radio_group`.
 8. **Progress.** Built as `progress`.
-9. **Spinner and button busy state.** Bedrock uses `phx-disable-with` 38
-   times and the template 11 times. A busy state for `button` (an
-   `aria-busy` state, a spinner icon that respects reduced motion, words
-   that say what is happening) and a spinner atom for regions. Skeleton
-   follows only if a consumer shows a measured need. Low cost.
+9. **Spinner and button busy state.** Built as `spinner` and the `busy`
+   state of `button`. Skeleton follows only if a consumer shows a measured
+   need.
 10. **Collapsible (disclosure).** The template's `<details>` blocks. A
     disclosure button with `aria-expanded` and `aria-controls` whose open
     state lives in the LiveView, so a re-render never folds it shut. An
@@ -117,7 +115,7 @@ record.
 | Sidebar | `app_shell`, `side_nav` | Has | |
 | Skeleton | — | Missing | Weak fit for now. See top ten #9. |
 | Slider | — | Missing | Weak fit. A native range input in `field` if a consumer needs one. APG: Slider. |
-| Spinner | — | Missing | Fits. Top ten #9. |
+| Spinner | `spinner`, `button` busy | Has | A polite status ring, and a busy state for buttons. |
 | Switch | `field` with `type="switch"` | Has | APG Switch on a native checkbox. |
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
 | Tabs | `tabs` | Has | APG Tabs with manual activation; see the UX contract. |

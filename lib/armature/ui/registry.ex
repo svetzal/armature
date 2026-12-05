@@ -159,6 +159,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :spinner,
+        level: :atom,
+        module: Atoms,
+        function: :spinner,
+        purpose: "A turning ring that says a region is loading.",
+        uses: []
+      },
+      %Node{
         id: :status,
         level: :atom,
         module: Atoms,
