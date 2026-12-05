@@ -199,6 +199,14 @@ defmodule Armature.UI.Registry do
         uses: [:label, :input, :select, :textarea]
       },
       %Node{
+        id: :radio_group,
+        level: :molecule,
+        module: Molecules,
+        function: :radio_group,
+        purpose: "A labelled choice of one among a few options, with hint and validation.",
+        uses: [:input, :label]
+      },
+      %Node{
         id: :facts,
         level: :molecule,
         module: Molecules,

@@ -261,6 +261,99 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "radio_group" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.radio_group
+            id="delivery"
+            name="delivery"
+            label="Delivery"
+            hint="Pick one."
+            value={:express}
+            options={[
+              {"Standard", "standard"},
+              {"Express", "express"},
+              [key: "Collect", value: "collect", disabled: true]
+            ]}
+          />
+          <Molecules.radio_group
+            id="contact"
+            name="contact"
+            label="Contact"
+            options={[{"Email", "email"}]}
+            errors={["Choose one."]}
+            disabled
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a fieldset named by its legend", %{doc: doc} do
+      assert text(doc, "fieldset#delivery.armature-radio-group > legend") == "Delivery"
+    end
+
+    test "renders one labelled native radio per option, in order", %{doc: doc} do
+      for {label, value, index} <- [{"Standard", "standard", 0}, {"Express", "express", 1}] do
+        assert present?(
+                 doc,
+                 "#delivery input#delivery-#{index}[type=radio][name=delivery][value=#{value}]"
+               )
+
+        assert text(doc, "label[for=delivery-#{index}]") == label
+      end
+    end
+
+    test "checks the radio whose value matches", %{doc: doc} do
+      assert present?(doc, "#delivery-1[checked]")
+      refute present?(doc, "#delivery-0[checked]")
+    end
+
+    test "disables an option given as a keyword list", %{doc: doc} do
+      assert present?(doc, "#delivery-2[value=collect][disabled]")
+      refute present?(doc, "#delivery-0[disabled]")
+    end
+
+    test "the hint and errors describe the group", %{doc: doc} do
+      assert attribute(doc, "#delivery", "aria-describedby") == "delivery-hint"
+      assert attribute(doc, "#contact", "aria-describedby") == "contact-errors"
+      assert text(doc, "#contact-errors") == "Choose one."
+    end
+
+    test "every radio is invalid while errors show", %{doc: doc} do
+      assert present?(doc, "#contact-0[aria-invalid=true]")
+      refute present?(doc, "#delivery-0[aria-invalid]")
+      refute present?(doc, "#contact-0[aria-describedby]")
+    end
+
+    test "disabled on the group disables the fieldset", %{doc: doc} do
+      assert present?(doc, "fieldset#contact[disabled]")
+      refute present?(doc, "fieldset#delivery[disabled]")
+    end
+
+    test "binds to a form field" do
+      form = Phoenix.Component.to_form(%{"size" => "l"}, as: :sample)
+
+      doc =
+        document(
+          fn assigns ->
+            ~H"""
+            <Molecules.radio_group field={@form[:size]} label="Size" options={[{"S", "s"}, {"L", "l"}]} />
+            """
+          end,
+          %{form: form}
+        )
+
+      assert present?(
+               doc,
+               "fieldset#sample_size input#sample_size-1[name='sample[size]'][checked]"
+             )
+    end
+  end
+
   describe "checkbox field overrides" do
     setup do
       form = to_form(%{"accepted" => false}, as: :sample)

@@ -25,6 +25,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
+| `radio_group` | Radio group (native) | One Tab stop, on the checked radio; with none checked, on the first (the last with Shift+Tab). Down and Right move to the next radio and check it, Up and Left to the previous; they wrap and skip a disabled radio. Space checks the focused radio when none is checked. |
 | `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
@@ -74,6 +75,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `theme_switch` | `icon`, `input` | A segmented system, light or dark choice of native radios. |
 | `page_heading` | `eyebrow`, `cluster` | A page heading with context and actions. |
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
+| `radio_group` | `input`, `label` | A labelled choice of one among a few options, with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
 | `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
@@ -248,6 +250,22 @@ tall with a round thumb: off, the thumb sits at the inline start on
 `--armature-recessed`; on, at the inline end on `--armature-accent`. A
 disabled switch has a dashed border and a muted thumb. The label names the
 setting and does not change with the state.
+
+`radio_group` is a **molecule** for one choice among a few options. A
+fieldset holds a `label` as its legend, one native radio per option with
+its `label` atom, and the hint and errors, bound as in `field`: they
+describe the group, and every radio is invalid while errors show. `options`
+are `{label, value}` pairs, or keyword lists with `:key`, `:value` and
+`:disabled` as Phoenix's `options_for_select/2` takes them. The radio whose
+value matches `value`, or the form field's value, is checked. `disabled`
+disables the whole group; a disabled option's label is muted. For many
+options, use `field` with `type="select"`.
+
+```heex
+<.radio_group field={@form[:delivery]} label="Delivery" hint="Express arrives the next working day."
+  options={[{"Standard", "standard"}, {"Express", "express"},
+            [key: "Collect in store", value: "collect", disabled: true]]} />
+```
 
 ```heex
 <.form for={@settings} id="settings" phx-change="save-settings">
