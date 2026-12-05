@@ -832,6 +832,43 @@
     border-style: dashed;
   }
 
+  /* A switch is a track twice as wide as it is tall with a round thumb. Off,
+     the thumb sits at the inline start on a recessed track; on, at the inline
+     end on the accent track, so the state is a position as well as a colour.
+     The thumb is a gradient tile, so forced colours keep it as drawn, in the
+     system colours the tokens map to there. */
+  .armature-check.armature-switch .armature-input {
+    appearance: none;
+    box-sizing: border-box;
+    width: calc(var(--armature-space-4) * 2);
+    min-width: calc(var(--armature-space-4) * 2);
+    margin: var(--armature-space-zero);
+    border: var(--armature-border-width) solid var(--armature-control-border);
+    border-radius: var(--armature-space-4);
+    background-color: var(--armature-recessed);
+    background-image: radial-gradient(circle closest-side, var(--armature-control-border) 70%, var(--armature-recessed) 76%);
+    background-repeat: no-repeat;
+    background-size: calc(var(--armature-space-4) - var(--armature-border-width) * 2) 100%;
+    background-position: left center;
+    cursor: pointer;
+    forced-color-adjust: none;
+  }
+  .armature-check.armature-switch .armature-input:checked {
+    border-color: var(--armature-accent);
+    background-color: var(--armature-accent);
+    background-image: radial-gradient(circle closest-side, var(--armature-on-accent) 70%, var(--armature-accent) 76%);
+    background-position: right center;
+  }
+  .armature-check.armature-switch .armature-input:dir(rtl) { background-position: right center; }
+  .armature-check.armature-switch .armature-input:checked:dir(rtl) { background-position: left center; }
+  .armature-check.armature-switch .armature-input:disabled {
+    cursor: not-allowed;
+    border-style: dashed;
+    border-color: var(--armature-control-border);
+    background-color: var(--armature-canvas);
+    background-image: radial-gradient(circle closest-side, var(--armature-muted) 70%, var(--armature-canvas) 76%);
+  }
+
   /* Invalid controls take the error colour at double weight, so the state
      does not rest on a colour change alone; the message carries the words. */
   .armature-input[aria-invalid="true"],

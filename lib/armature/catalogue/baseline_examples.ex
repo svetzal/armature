@@ -61,6 +61,7 @@ defmodule Armature.Catalogue.BaselineExamples do
       rename_form: to_form(%{"name" => "Example record"}, as: :rename),
       sheet_tree: nil,
       filters_open: false,
+      updates: false,
       tab: "overview",
       tree_tab: "alder",
       tabs_refreshed: 0
@@ -188,6 +189,9 @@ defmodule Armature.Catalogue.BaselineExamples do
   def handle_event("example:filters", %{"open" => open}, state),
     do: %{state | filters_open: open == "true"}
 
+  def handle_event("example:updates", %{"updates" => updates}, state),
+    do: %{state | updates: updates == "true"}
+
   def handle_event("example:tab", %{"tab" => tab}, state)
       when tab in ~w(overview growth notes),
       do: %{state | tab: tab}
@@ -255,7 +259,7 @@ defmodule Armature.Catalogue.BaselineExamples do
 
   defp description(:field),
     do:
-      "Hint, validation, select, textarea, checkbox and disabled controls. Submit an empty name to see an error."
+      "Hint, validation, select, textarea, checkbox and disabled controls. Submit an empty name to see an error. The switch applies at once."
 
   defp description(:theme_switch),
     do:
@@ -537,6 +541,27 @@ defmodule Armature.Catalogue.BaselineExamples do
             <Molecules.notice :if={@state.saved} id="example-saved" tone="success" result>
               Saved for this preview.
             </Molecules.notice>
+          </Layouts.stack>
+        </.form>
+        <.form for={%{}} id="example-settings" phx-change="example:updates">
+          <Layouts.stack>
+            <Molecules.field
+              id="example-updates"
+              name="updates"
+              type="switch"
+              label="Email me updates"
+              hint="Applies at once."
+              checked={@state.updates}
+            />
+            <Molecules.field
+              id="example-switch-disabled"
+              name="locked"
+              type="switch"
+              label="Locked setting"
+              checked
+              disabled
+            />
+            <p role="status">Email updates are {if @state.updates, do: "on", else: "off"}.</p>
           </Layouts.stack>
         </.form>
       <% :notice -> %>
