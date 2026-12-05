@@ -81,3 +81,48 @@ test.describe('pagination', () => {
     });
   });
 });
+
+// The UX contract's Skip links: each is visible only while it has focus.
+for (const [node, id] of [['table_inspector', 'example-records'], ['list_inspector', 'example-list']]) {
+  test.describe(`${node} skip link`, () => {
+    const link = page => page.locator(`#${id} a[href="#${id}-inspector"]`);
+
+    test.beforeEach(async ({ page }) => {
+      await page.goto(`/ui?node=${node}`);
+      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    });
+
+    async function drawn(locator) {
+      return locator.evaluate(el => {
+        const style = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        return { clip: style.clipPath, position: style.position, width: box.width, height: box.height };
+      });
+    }
+
+    test('is clipped away and out of the flow at rest', async ({ page }) => {
+      const rest = await drawn(link(page));
+      expect(rest.clip).not.toBe('none');
+      expect(rest.position).toBe('absolute');
+    });
+
+    test('shows while it has focus, inside its inspector workflow', async ({ page }) => {
+      await link(page).focus();
+      const focused = await drawn(link(page));
+      expect(focused.clip).toBe('none');
+      expect(focused.width).toBeGreaterThan(0);
+      const inside = await link(page).evaluate((el, workflow) => {
+        const outer = document.getElementById(workflow).getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return box.left >= outer.left && box.right <= outer.right && box.top >= outer.top && box.bottom <= outer.bottom;
+      }, id);
+      expect(inside).toBe(true);
+    });
+
+    test('Enter moves focus to the details region', async ({ page }) => {
+      await link(page).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator(`#${id}-inspector`)).toBeFocused();
+    });
+  });
+}

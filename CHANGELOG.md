@@ -240,6 +240,8 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- The inspector templates' skip link is hidden until it has focus, as the
+  app shell's is, instead of showing at rest in the flow.
 - `--armature-weight-brand` is 600, not 750. Armature ships only Barlow 400
   and 600, so the browser drew the side-nav brand in a weight with no face
   of its own. Every weight Armature uses is now a shipped face; a Playwright

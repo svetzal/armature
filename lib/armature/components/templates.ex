@@ -333,7 +333,9 @@ defmodule Armature.Components.Templates do
 
     ~H"""
     <div id={@id} class={["armature-inspector-workflow", @class]}>
-      <Atoms.link href={"##{@id}-inspector"}>{@skip_label}</Atoms.link>
+      <Atoms.link href={"##{@id}-inspector"} class={["armature-skip-link"]}>
+        {@skip_label}
+      </Atoms.link>
       <p
         id={@id <> "-selection"}
         class={["armature-sr-only"]}
