@@ -310,6 +310,34 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
+  describe "disclosure" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.disclosure id="more" controls="more-content" phx-click="toggle">More</Atoms.disclosure>
+          <Atoms.disclosure id="less" controls="less-content" expanded>Less</Atoms.disclosure>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a native button named by its words that controls its content", %{doc: doc} do
+      assert present?(doc, "button#more[type=button][aria-controls=more-content]")
+      assert text(doc, "#more") == "More"
+    end
+
+    test "reports collapsed and expanded", %{doc: doc} do
+      assert present?(doc, "#more[aria-expanded=false]")
+      assert present?(doc, "#less[aria-expanded=true]")
+    end
+
+    test "forwards its action", %{doc: doc} do
+      assert present?(doc, "#more[phx-click=toggle]")
+    end
+  end
+
   describe "busy button" do
     setup do
       doc =

@@ -67,6 +67,9 @@ defmodule Armature.Catalogue.BaselineExamples do
       exporting: false,
       exports: 0,
       export_starts: 0,
+      disclosed: false,
+      open_sections: MapSet.new(["example-shipping"]),
+      sections_redrawn: 0,
       tab: "overview",
       tree_tab: "alder",
       tabs_refreshed: 0
@@ -209,6 +212,26 @@ defmodule Armature.Catalogue.BaselineExamples do
   def handle_event("example:export-finish", _params, state),
     do: %{state | exporting: false, exports: state.exports + 1}
 
+  def handle_event("example:disclosure", _params, state),
+    do: %{state | disclosed: !state.disclosed}
+
+  def handle_event("example:section", %{"id" => id}, state)
+      when id in ~w(example-shipping example-returns example-care) do
+    sections = state.open_sections
+
+    %{
+      state
+      | open_sections:
+          if(MapSet.member?(sections, id),
+            do: MapSet.delete(sections, id),
+            else: MapSet.put(sections, id)
+          )
+    }
+  end
+
+  def handle_event("example:sections-redraw", _params, state),
+    do: %{state | sections_redrawn: state.sections_redrawn + 1}
+
   def handle_event("example:updates", %{"updates" => updates}, state),
     do: %{state | updates: updates == "true"}
 
@@ -313,6 +336,13 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:button),
     do:
       "Primary, secondary and disabled actions; activation updates a local count. Export records is busy until Finish export; while busy it stays a Tab stop and does nothing."
+
+  defp description(:disclosure),
+    do: "Enter or Space shows and hides the content it controls; focus stays on the button."
+
+  defp description(:collapsible),
+    do:
+      "Three sections stacked as an accordion, each its own Tab stop. Enter or Space shows or hides one; Redraw renders the page again and leaves them as they are."
 
   defp description(:spinner),
     do: "A spinner with its name hidden, and one that shows it."
@@ -530,6 +560,18 @@ defmodule Armature.Catalogue.BaselineExamples do
           />
           <Atoms.progress id="example-export" label="Preparing export" />
         </Layouts.stack>
+      <% :disclosure -> %>
+        <Atoms.disclosure
+          id="example-disclosure"
+          expanded={@state.disclosed}
+          controls="example-disclosure-content"
+          phx-click="example:disclosure"
+        >
+          More options
+        </Atoms.disclosure>
+        <p :if={@state.disclosed} id="example-disclosure-content">
+          Options appear here while the button is expanded.
+        </p>
       <% :spinner -> %>
         <Layouts.stack>
           <Atoms.spinner id="example-spinner" />
@@ -682,6 +724,44 @@ defmodule Armature.Catalogue.BaselineExamples do
             errors={["Choose how to contact you."]}
           />
         </.form>
+      <% :collapsible -> %>
+        <div>
+          <Molecules.collapsible
+            id="example-shipping"
+            label="Shipping"
+            open={MapSet.member?(@state.open_sections, "example-shipping")}
+            event="example:section"
+          >
+            <p>Orders leave the warehouse within two working days.</p>
+            <Atoms.link href="#catalogue-usage">Read the shipping terms</Atoms.link>
+          </Molecules.collapsible>
+          <Molecules.collapsible
+            id="example-returns"
+            label="Returns"
+            open={MapSet.member?(@state.open_sections, "example-returns")}
+            event="example:section"
+          >
+            <p>Return an unused item within thirty days for a refund.</p>
+          </Molecules.collapsible>
+          <Molecules.collapsible
+            id="example-care"
+            label="Care"
+            open={MapSet.member?(@state.open_sections, "example-care")}
+            event="example:section"
+          >
+            <p>Wipe clean with a damp cloth.</p>
+          </Molecules.collapsible>
+        </div>
+        <Layouts.cluster>
+          <Atoms.button
+            id="example-sections-redraw"
+            variant="secondary"
+            phx-click="example:sections-redraw"
+          >
+            Redraw
+          </Atoms.button>
+          <p role="status">Redrawn {@state.sections_redrawn} times.</p>
+        </Layouts.cluster>
       <% :notice -> %>
         <Layouts.stack>
           <Molecules.notice id="example-static" title="Information">

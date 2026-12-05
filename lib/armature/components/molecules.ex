@@ -224,6 +224,42 @@ defmodule Armature.Components.Molecules do
   end
 
   @doc """
+  A disclosure: a button that shows or hides the content below it.
+
+  `label` is the button's words. `open` shows the content, which the
+  application owns, so a redraw never closes it; closed content is not
+  rendered. Enter, Space or a click sends `event` with `%{"id" => id}`;
+  handle it by flipping `open`. The content is indented to the button's
+  words and has the id `<id>-content`; the button has `<id>-button`. An
+  accordion is a stack of collapsibles, each its own Tab stop.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:open, :boolean, default: false)
+  attr(:event, :any, required: true)
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def collapsible(assigns) do
+    ~H"""
+    <div id={@id} class={["armature-collapsible"]} {@rest}>
+      <Atoms.disclosure
+        id={@id <> "-button"}
+        expanded={@open}
+        controls={@id <> "-content"}
+        phx-click={@event}
+        phx-value-id={@id}
+      >
+        {@label}
+      </Atoms.disclosure>
+      <div :if={@open} id={@id <> "-content"} class={["armature-collapsible-content"]}>
+        {render_slot(@inner_block)}
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
   A fieldset of native radios with a visible legend, hint and validation
   messages, for a choice of one among a few options.
 
