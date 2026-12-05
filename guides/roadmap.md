@@ -40,9 +40,7 @@ each repository's source on 2026-12-04:
 4. **Sheet.** Built as `sheet`, modal or non-modal.
 5. **Tabs.** Built as `tabs`, with manual activation because Roost's graph
    groups render on the server.
-6. **Switch.** An on or off setting that acts at once, such as a feature
-   toggle on a settings page. A native checkbox with `role="switch"`, as an
-   atom with a `field` type. APG: Switch. Low cost after Checkbox.
+6. **Switch.** Built as the `switch` type of `field`.
 7. **Radio group.** A choice of a few options in a form. A molecule of
    native radios in a fieldset with a legend, with errors bound like
    `field`. `theme_switch` already proves the visual language. APG: Radio
@@ -126,7 +124,7 @@ record.
 | Skeleton | — | Missing | Weak fit for now. See top ten #9. |
 | Slider | — | Missing | Weak fit. A native range input in `field` if a consumer needs one. APG: Slider. |
 | Spinner | — | Missing | Fits. Top ten #9. |
-| Switch | — | Missing | Fits. Top ten #6. |
+| Switch | `field` with `type="switch"` | Has | APG Switch on a native checkbox. |
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
 | Tabs | `tabs` | Has | APG Tabs with manual activation; see the UX contract. |
 | Textarea | `textarea` | Has | |

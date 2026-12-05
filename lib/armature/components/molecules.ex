@@ -152,7 +152,8 @@ defmodule Armature.Components.Molecules do
   appear only after Phoenix considers the input used. `translate_error` accepts
   each FormField error tuple and returns text; the default uses its message.
   Plain `errors` are already translated strings. `type` selects an input type,
-  `select` or `textarea`. Multiple selects append `[]` to FormField names.
+  `select` or `textarea`. `type="switch"` is a checkbox with the switch role,
+  for a setting that applies at once; it submits like a checkbox. Multiple selects append `[]` to FormField names.
   Caller `aria-describedby` ids are preserved; their elements belong to the caller.
   """
   attr(:field, Phoenix.HTML.FormField, default: nil)
@@ -175,7 +176,7 @@ defmodule Armature.Components.Molecules do
 
     ~H"""
     <div class={["armature-field"]}>
-      <Atoms.label :if={@type != "checkbox"} for={@id}>{@label}</Atoms.label>
+      <Atoms.label :if={@type not in ~w(checkbox switch)} for={@id}>{@label}</Atoms.label>
       <%= case @type do %>
         <% "select" -> %>
           <Atoms.select
@@ -189,10 +190,10 @@ defmodule Armature.Components.Molecules do
           />
         <% "textarea" -> %>
           <Atoms.textarea id={@id} name={@name} value={@value} {@control_rest} />
-        <% "checkbox" -> %>
-          <%!-- A checkbox sits before its label, and the row is the touch target.
-               An unchecked box submits nothing; the hidden input sends "false". --%>
-          <div class={["armature-check"]}>
+        <% type when type in ~w(checkbox switch) -> %>
+          <%!-- A checkbox or switch sits before its label, and the row is the touch
+               target. An unchecked box submits nothing; the hidden input sends "false". --%>
+          <div class={["armature-check", type == "switch" && "armature-switch"]}>
             <input
               type="hidden"
               name={@name}
@@ -205,6 +206,7 @@ defmodule Armature.Components.Molecules do
               name={@name}
               value="true"
               type="checkbox"
+              role={type == "switch" && "switch"}
               checked={@checked}
               {@control_rest}
             />

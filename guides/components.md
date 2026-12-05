@@ -25,6 +25,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
+| `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
@@ -237,6 +238,22 @@ returns true; plain `errors` are strings and display immediately. Omit errors wh
 valid. Caller `aria-describedby` ids are preserved and must point at caller-owned
 elements. `aria-invalid` is emitted only when displayed errors exist.
 With plain name/value inputs, supply a stable unique `id`.
+
+`type="checkbox"` puts a native checkbox before its label. `type="switch"`
+is the same checkbox with the switch role, for a setting that applies at
+once, such as a notification preference saved on `phx-change`; a choice
+that waits for a Save stays a checkbox. Both submit `"true"` when checked
+and `"false"` otherwise. The switch draws a track twice as wide as it is
+tall with a round thumb: off, the thumb sits at the inline start on
+`--armature-recessed`; on, at the inline end on `--armature-accent`. A
+disabled switch has a dashed border and a muted thumb. The label names the
+setting and does not change with the state.
+
+```heex
+<.form for={@settings} id="settings" phx-change="save-settings">
+  <.field field={@settings[:email_updates]} type="switch" label="Email me updates" />
+</.form>
+```
 
 ## Icons, icon buttons and toolbars
 

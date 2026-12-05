@@ -6,7 +6,7 @@ defmodule Armature.Components.MoleculesTest do
   describe "field with hint and errors" do
     setup do
       docs =
-        for type <- ~w(text select textarea checkbox) do
+        for type <- ~w(text select textarea checkbox switch) do
           doc =
             document(
               fn assigns ->
@@ -28,7 +28,7 @@ defmodule Armature.Components.MoleculesTest do
               %{type: type}
             )
 
-          tag = if type in ~w(text checkbox), do: "input", else: type
+          tag = if type in ~w(text checkbox switch), do: "input", else: type
           {tag, doc}
         end
 
@@ -225,6 +225,39 @@ defmodule Armature.Components.MoleculesTest do
 
       assert Plug.Conn.Query.decode("sample[accepted]=false&sample[accepted]=true") ==
                %{"sample" => %{"accepted" => "true"}}
+    end
+  end
+
+  describe "switch field" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.field id="updates" name="updates" type="switch" label="Email me updates" checked />
+          <Molecules.field id="plain" name="plain" type="checkbox" label="Plain" />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a checkbox with the switch role, before its label", %{doc: doc} do
+      assert present?(
+               doc,
+               ".armature-check.armature-switch > input#updates[type=checkbox][role=switch]"
+             )
+
+      assert present?(doc, ".armature-switch > input#updates + label[for=updates]")
+    end
+
+    test "submits like a checkbox", %{doc: doc} do
+      assert present?(doc, ".armature-switch input[type=hidden][name=updates][value=false]")
+      assert present?(doc, "input#updates[name=updates][value=true][checked]")
+    end
+
+    test "a checkbox field has no switch role", %{doc: doc} do
+      refute present?(doc, "#plain[role]")
+      refute present?(doc, ".armature-switch #plain")
     end
   end
 

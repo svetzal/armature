@@ -10,6 +10,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `switch` type for `field`: a native checkbox with the switch role, for a
+  setting that applies at once. Space turns it on and off; it submits like a
+  checkbox and draws a track and thumb whose position shows the state.
 - The catalogue serves Armature's `armature-fonts.css` and Barlow files under
   `armature-fonts/` below its path. Previews that render in their own
   document, such as `app_shell` and `record_header`, link it and draw in

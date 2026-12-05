@@ -19,7 +19,8 @@ and register what you add. Full guides: `deps/armature/README.md` and
   `pagination`, `inspector`, `record_header`, `icon_button`, `toolbar`,
   `list_row`, and the layouts `stack`, `cluster`, `grid` and `split`.
 - Forms: use `field` with `field={@form[:name]}` and a visible `label`. Use
-  `type` for `select`, `textarea` and `checkbox`. Do not hand-build label,
+  `type` for `select`, `textarea` and `checkbox`. For a setting that applies
+  at once, with no Save, use `type="switch"`. Do not hand-build label,
   hint and error markup; `field` binds them with `aria-describedby` and
   `aria-invalid`. Pass `translate_error` to use the application's Gettext.
 - Text a component renders on its own is an attribute with a neutral English
