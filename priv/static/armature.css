@@ -949,7 +949,8 @@
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }
   .armature-radio-group > legend { padding: var(--armature-space-zero); margin-block-end: var(--armature-space-2); }
   .armature-radio-group > .armature-check { min-height: var(--armature-target-size); }
-  .armature-radio-group > .armature-check:has(.armature-input:disabled) .armature-label { color: var(--armature-muted); cursor: not-allowed; }
+  /* A disabled checkbox, switch or radio mutes its label the same way. */
+  .armature-check:has(.armature-input:disabled) .armature-label { color: var(--armature-muted); cursor: not-allowed; }
 
   /* A switch is a track twice as wide as it is tall with a round thumb. Off,
      the thumb sits at the inline start on a recessed track; on, at the inline

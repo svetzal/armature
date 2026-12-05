@@ -248,6 +248,8 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- A disabled checkbox's or switch's label is muted, as a disabled radio's
+  already was. It was drawn in full ink.
 - The inspector templates' skip link is hidden until it has focus, as the
   app shell's is, instead of showing at rest in the flow.
 - `--armature-weight-brand` is 600, not 750. Armature ships only Barlow 400
