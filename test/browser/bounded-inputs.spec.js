@@ -1,0 +1,132 @@
+const { test, expect } = require('./helpers');
+
+// The UX contract's Number, date and time fields, on the input example. The
+// locale is fixed so a date's parts run year, month, day.
+test.use({ locale: 'en-CA' });
+
+const input = (page, id) => page.locator(`#example-input-${id}`);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/ui?node=input');
+  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+});
+
+async function invalidForAssistiveTechnology(page, name) {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+  const node = nodes.find(n => n.name && n.name.value === name && n.role && n.role.value !== 'LabelText' && (n.properties || []).some(p => p.name === 'invalid'));
+  return node.properties.find(p => p.name === 'invalid').value.value;
+}
+
+async function press(page, locator, keys) {
+  const values = [];
+  for (const key of keys) {
+    await page.keyboard.press(key);
+    values.push(await locator.inputValue());
+  }
+  return values;
+}
+
+test.describe('outside its bounds', () => {
+  for (const [id, name] of [['seats', 'Seats, 1 to 10 in threes'], ['departure', 'Departure, 2027 to 2029'], ['early', 'Early start, 09:00 to 17:00']]) {
+    test(`${name} is invalid for assistive technology, with no error border`, async ({ page }) => {
+      const field = input(page, id);
+      expect(await field.evaluate(el => el.validity.rangeUnderflow || el.validity.rangeOverflow)).toBe(true);
+      await expect(field).not.toHaveAttribute('aria-invalid', /.*/);
+      expect(await invalidForAssistiveTechnology(page, name)).toBe('true');
+      const borders = await field.evaluate(el => {
+        const valid = document.getElementById('example-input-guests');
+        return { outside: getComputedStyle(el).borderTopColor, inside: getComputedStyle(valid).borderTopColor };
+      });
+      expect(borders.outside).toBe(borders.inside);
+    });
+  }
+
+  test('a value inside its bounds is valid for assistive technology', async ({ page }) => {
+    expect(await invalidForAssistiveTechnology(page, 'Guests, 1 to 10 in threes')).toBe('false');
+  });
+});
+
+test.describe('number', () => {
+  test('Up and Down step by step, counted from min, and stay within the bounds', async ({ page }) => {
+    const guests = input(page, 'guests');
+    await guests.focus();
+    expect(await press(page, guests, ['ArrowUp', 'ArrowUp', 'ArrowUp'])).toEqual(['7', '10', '10']);
+    expect(await press(page, guests, ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown'])).toEqual(['7', '4', '1', '1']);
+  });
+
+  test('above its bounds, Up does nothing and Down goes to the nearest allowed value', async ({ page }) => {
+    const seats = input(page, 'seats');
+    await seats.focus();
+    expect(await press(page, seats, ['ArrowUp'])).toEqual(['12']);
+    expect(await press(page, seats, ['ArrowDown', 'ArrowDown'])).toEqual(['10', '7']);
+  });
+
+  test('below its bounds, Down does nothing and Up goes to the nearest allowed value', async ({ page }) => {
+    const seats = input(page, 'seats');
+    await seats.fill('-2');
+    expect(await press(page, seats, ['ArrowDown'])).toEqual(['-2']);
+    expect(await press(page, seats, ['ArrowUp'])).toEqual(['1']);
+  });
+});
+
+test.describe('date', () => {
+  test('Up and Down change the focused part, and Tab moves to the next part', async ({ page }) => {
+    const arrival = input(page, 'arrival');
+    await arrival.focus();
+    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual(['2029-03-15', '2028-03-15']);
+    await page.keyboard.press('Tab');
+    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2028-04-15']);
+    await page.keyboard.press('Tab');
+    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2028-04-16']);
+    await page.keyboard.press('Shift+Tab');
+    expect(await press(page, arrival, ['ArrowDown'])).toEqual(['2028-03-16']);
+  });
+
+  test('the year wraps within the years from min to max', async ({ page }) => {
+    const arrival = input(page, 'arrival');
+    await arrival.focus();
+    expect(await press(page, arrival, ['ArrowUp', 'ArrowUp', 'ArrowDown'])).toEqual(['2029-03-15', '2027-03-15', '2029-03-15']);
+  });
+
+  test('outside its bounds, Up goes to the year of min and Down to the year of max; the other parts stay outside', async ({ page }) => {
+    const departure = input(page, 'departure');
+    await departure.focus();
+    expect(await press(page, departure, ['ArrowUp'])).toEqual(['2027-12-31']);
+    for (const [year, key, stepped] of [['2026', 'ArrowDown', '2029'], ['2031', 'ArrowUp', '2027'], ['2031', 'ArrowDown', '2029']]) {
+      await page.reload();
+      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+      await departure.evaluate((el, value) => { el.value = value; }, `${year}-12-31`);
+      await departure.focus();
+      expect(await press(page, departure, [key])).toEqual([`${stepped}-12-31`]);
+    }
+    await page.reload();
+    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await departure.focus();
+    await page.keyboard.press('Tab');
+    expect(await press(page, departure, ['ArrowUp'])).toEqual(['2026-01-31']);
+    expect(await departure.evaluate(el => el.validity.rangeUnderflow)).toBe(true);
+  });
+});
+
+test.describe('time', () => {
+  test('Up and Down change the focused part, and Tab moves to the next part', async ({ page }) => {
+    const start = input(page, 'start');
+    await start.focus();
+    expect(await press(page, start, ['ArrowUp', 'ArrowDown'])).toEqual(['11:30', '10:30']);
+    await page.keyboard.press('Tab');
+    expect(await press(page, start, ['ArrowUp'])).toEqual(['10:31']);
+  });
+
+  test('a stepped time can stay or fall outside the bounds', async ({ page }) => {
+    const early = input(page, 'early');
+    await early.focus();
+    expect(await press(page, early, ['ArrowDown'])).toEqual(['07:30']);
+    expect(await early.evaluate(el => el.validity.rangeUnderflow)).toBe(true);
+    const start = input(page, 'start');
+    await start.fill('16:30');
+    await start.focus();
+    expect(await press(page, start, ['ArrowUp', 'ArrowUp'])).toEqual(['17:30', '18:30']);
+    expect(await start.evaluate(el => el.validity.rangeOverflow)).toBe(true);
+  });
+});

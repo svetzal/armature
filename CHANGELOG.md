@@ -10,6 +10,8 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- The catalogue's `input` example shows number, date and time inputs with
+  `min`, `max` and `step`, some starting outside their bounds.
 - A `collapsible` molecule and its `disclosure` atom: a full-width button
   that shows or hides the content below it, with the open state owned by the
   application so a redraw never closes it. Stack them for an accordion.
