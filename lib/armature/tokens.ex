@@ -475,6 +475,11 @@ defmodule Armature.Tokens do
       role: "Duration of a normal transition."
     },
     %Token{
+      name: "--armature-duration-loop",
+      group: :motion,
+      role: "Duration of one cycle of a looping busy animation."
+    },
+    %Token{
       name: "--armature-duration-reduced",
       group: :motion,
       role: "Duration used when reduced motion is requested."

@@ -63,6 +63,7 @@ defmodule Armature.Catalogue.BaselineExamples do
       filters_open: false,
       updates: false,
       delivery: "standard",
+      imported: 1,
       tab: "overview",
       tree_tab: "alder",
       tabs_refreshed: 0
@@ -194,6 +195,11 @@ defmodule Armature.Catalogue.BaselineExamples do
       when delivery in ~w(standard express overnight),
       do: %{state | delivery: delivery}
 
+  def handle_event("example:import", _params, state),
+    do: %{state | imported: min(state.imported + 1, 4)}
+
+  def handle_event("example:import-reset", _params, state), do: %{state | imported: 0}
+
   def handle_event("example:updates", %{"updates" => updates}, state),
     do: %{state | updates: updates == "true"}
 
@@ -297,6 +303,10 @@ defmodule Armature.Catalogue.BaselineExamples do
   defp description(:radio_group),
     do:
       "Arrow keys move and choose, and wrap; Collect in store is disabled and skipped. Contact has no choice yet and shows an error."
+
+  defp description(:progress),
+    do:
+      "Advance fills the import bar a quarter at a time; storage names its own value and the export does not know how far it has to go."
 
   defp description(:tab),
     do: "A selected and an unselected tab; only the selected tab is a Tab stop."
@@ -454,6 +464,34 @@ defmodule Armature.Catalogue.BaselineExamples do
           hidden
         >
         </div>
+      <% :progress -> %>
+        <Layouts.stack>
+          <Atoms.progress id="example-import" label="Import" value={@state.imported} max={4} />
+          <Layouts.cluster>
+            <Atoms.button
+              id="example-import-advance"
+              phx-click="example:import"
+              disabled={@state.imported == 4}
+            >
+              Advance
+            </Atoms.button>
+            <Atoms.button
+              id="example-import-reset"
+              variant="secondary"
+              phx-click="example:import-reset"
+            >
+              Reset
+            </Atoms.button>
+          </Layouts.cluster>
+          <Atoms.progress
+            id="example-storage"
+            label="Storage"
+            value={3.2}
+            max={8}
+            value_label="3.2 of 8 GB"
+          />
+          <Atoms.progress id="example-export" label="Preparing export" />
+        </Layouts.stack>
       <% :status -> %>
         <Layouts.cluster>
           <Atoms.status

@@ -27,6 +27,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
 | `radio_group` | Radio group (native) | One Tab stop, on the checked radio; with none checked, on the first (the last with Shift+Tab). Down and Right move to the next radio and check it, Up and Left to the previous; they wrap and skip a disabled radio. Space checks the focused radio when none is checked. |
 | `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
+| `progress` | Progress bar (native) | Not a Tab stop; no keys. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
@@ -57,6 +58,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `label` | — | A native label bound to its control. |
 | `menu_item` | — | One action in a menu. |
 | `tab` | — | One tab in a tab list. |
+| `progress` | — | A labelled bar that shows determinate or indeterminate progress. |
 | `status` | — | A status expressed in words. |
 
 ## Layouts
@@ -717,6 +719,22 @@ page instead. The hook has no dependencies, no inline script and no `eval`.
 
 `status` labels must express meaning in words, such as "Complete" or "Needs review".
 Tones are `neutral`, `success`, `warning` and `error`.
+
+`progress` is an **atom** for work that takes a while: an upload, a build,
+provisioning. It is a native `progress` element named by its visible
+`label`, a bar `--armature-space-2` tall that fills with the accent from the
+inline start. With a `value` out of `max` (default 100) the label row shows
+the rounded percentage at its inline end, or `value_label` for the
+application's own words, such as "3 of 8 files"; the same words are the
+bar's value text. Without a `value` the bar is indeterminate and an accent
+segment moves along the track; with reduced motion it stands still. Progress
+is not a live region: report the outcome with a `notice` or a toast.
+
+```heex
+<.progress id="upload" label="Uploading photos" value={@sent} max={@total}
+  value_label={"#{@sent} of #{@total} photos"} />
+<.progress id="provision" label="Provisioning" />
+```
 
 `notice` defaults to static guidance with no live region. Set `result` when reporting
 an outcome: non-error results use `role="status"`, errors use `role="alert"`.

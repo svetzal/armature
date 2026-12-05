@@ -17,7 +17,7 @@ and register what you add. Full guides: `deps/armature/README.md` and
   hand-written markup: `button`, `link`, `label`, `field`, `status`, `notice`,
   `facts`, `empty_state`, `panel`, `data_table`, `table_toolbar`,
   `pagination`, `inspector`, `record_header`, `icon_button`, `toolbar`,
-  `list_row`, and the layouts `stack`, `cluster`, `grid` and `split`.
+  `list_row`, `progress`, and the layouts `stack`, `cluster`, `grid` and `split`.
 - Forms: use `field` with `field={@form[:name]}` and a visible `label`. Use
   `type` for `select`, `textarea` and `checkbox`. For a setting that applies
   at once, with no Save, use `type="switch"`. For one choice among a few
