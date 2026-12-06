@@ -26,29 +26,40 @@ defmodule PreviewLayout do
                    )
   @stylesheet @font_stylesheet <> File.read!(Path.expand("../priv/static/armature.css", __DIR__))
 
-  # The playground's layout builds its LiveSocket from window.hooks, so the
-  # toolbar, list, grid, menu, dialog, toasts and tabs hooks join that object before the socket's views mount. An
-  # application imports the module in app.js instead; see guides/components.md.
-  @toolbar_hook (for name <- ~w(toolbar list grid menu dialog toasts tabs), into: "" do
-                  hook = "Armature" <> String.capitalize(name)
+  # The playground's layout builds its LiveSocket from window.hooks, so every
+  # hook shipped in priv/static joins that object before the socket's views
+  # mount. A hook is a file whose module ends in `export default ArmatureX;`.
+  # The keyboard hooks import armature-roving.js; its source goes once into
+  # the outer function, without the export keywords, and each hook's import
+  # line is dropped. An application imports the modules in app.js instead;
+  # see guides/components.md.
+  @roving Path.expand("../priv/static/armature-roving.js", __DIR__)
+          |> File.read!()
+          |> String.replace(~r/^export /m, "")
 
-                  "(function () {\n" <>
-                    String.replace(
-                      File.read!(Path.expand("../priv/static/armature-#{name}.js", __DIR__)),
-                      "export default #{hook};",
-                      "window.hooks.#{hook} = #{hook};"
-                    ) <> "\n})();\n"
-                end)
+  @hooks (for path <-
+                Enum.sort(Path.wildcard(Path.expand("../priv/static/armature-*.js", __DIR__))),
+              source = File.read!(path),
+              [_, hook] <- [Regex.run(~r/^export default (Armature\w+);$/m, source)],
+              reduce: "(function () {\n" <> @roving do
+            script ->
+              source =
+                source
+                |> String.replace(~r/^import .* from "\.\/armature-roving\.js";\n/m, "")
+                |> String.replace("export default #{hook};", "window.hooks.#{hook} = #{hook};")
+
+              script <> "(function () {\n" <> source <> "\n})();\n"
+          end) <> "})();\n"
 
   def root(assigns) do
-    assigns = assign(assigns, stylesheet: @stylesheet, toolbar_hook: @toolbar_hook)
+    assigns = assign(assigns, stylesheet: @stylesheet, hooks: @hooks)
 
     content = ~H"""
     <style>
       <%= Phoenix.HTML.raw(@stylesheet) %>
     </style>
     <script>
-      <%= Phoenix.HTML.raw(@toolbar_hook) %>
+      <%= Phoenix.HTML.raw(@hooks) %>
     </script>
     {@inner_content}
     """

@@ -406,9 +406,10 @@ a text field, select or radio keep their native meaning. After every LiveView
 patch the hook applies the tabindex again, keeping the control that last had
 focus as the tab stop while it is present and enabled, else the first.
 
-The hook is plain JavaScript with no dependencies in
-`priv/static/armature-toolbar.js`, an ES module whose default export is the
-hook. Import it in your `assets/js/app.js` and register it under the name the
+The hook is plain JavaScript in `priv/static/armature-toolbar.js`, an ES
+module whose default export is the hook. It imports
+`priv/static/armature-roving.js`, the arrow-key and tab-stop model that the
+toolbar, tabs, menu, list and grid hooks share. Import it in your `assets/js/app.js` and register it under the name the
 markup uses, `ArmatureToolbar`:
 
 ```javascript
@@ -423,7 +424,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
 The path is relative to `assets/js/`. Phoenix's esbuild configuration puts
 `deps` on `NODE_PATH`, so `"armature/priv/static/armature-toolbar.js"` also
 works. A vendored copy (`{:armature, path: "vendor/armature"}`) imports from
-`"../../vendor/armature/priv/static/armature-toolbar.js"`. If you already
+`"../../vendor/armature/priv/static/armature-toolbar.js"`. Your bundler
+follows the import to `armature-roving.js` from either path; if you copy a
+hook file on its own, copy `armature-roving.js` beside it. If you already
 spread other hooks, add it beside them:
 `hooks: { ...colocatedHooks, ArmatureToolbar }`. Without the hook, LiveView
 logs that the hook is unknown and the toolbar keeps working with Tab. On a
@@ -507,8 +510,8 @@ const liveSocket = new LiveSocket("/live", Socket, {
 ```
 
 The hook sets the menu's position through the CSSOM, which a strict content
-security policy allows. It has no dependencies, no inline script and no
-`eval`.
+security policy allows. It imports `armature-roving.js`, which ships beside
+it, and has no other dependencies, no inline script and no `eval`.
 
 ## Tabs
 
@@ -574,7 +577,8 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 ```
 
-It has no dependencies, no inline script and no `eval`.
+It imports `armature-roving.js`, which ships beside it, and has no other
+dependencies, no inline script and no `eval`.
 
 ## Dialogs
 
@@ -899,8 +903,8 @@ because `pagination` pages the records. A cell with more than one control,
 which only a non-selectable table can have, is reached as a cell and its
 controls stay ordinary Tab stops; the grid has no Enter-to-enter, Escape-to-
 leave cell navigation. Use one control per cell in a sorting table. Like the
-other hooks, it is plain JavaScript with no dependencies, no inline script,
-no `eval` and no inline styles.
+toolbar hook, it is plain JavaScript that imports `armature-roving.js`, with
+no other dependencies, no inline script, no `eval` and no inline styles.
 The default `row_id` reads `row.id`; override it with a function returning a
 unique, DOM-safe identifier. Match `selected_id` to that function's return type.
 A selectable table whose rows have no `:id` and no `row_id` raises a clear
@@ -1050,8 +1054,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 ```
 
-Like the toolbar hook, it is plain JavaScript with no dependencies, no inline
-script, no `eval` and no inline styles.
+Like the toolbar hook, it is plain JavaScript that imports
+`armature-roving.js`, with no other dependencies, no inline script, no `eval`
+and no inline styles.
 
 `data_table` takes an optional `empty` slot. When `rows` is empty it renders
 the slot inside the scroll region in place of `empty_label`, which is how

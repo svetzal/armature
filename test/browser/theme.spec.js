@@ -1,4 +1,4 @@
-const { test, expect, appearance } = require('./helpers');
+const { test, expect, appearance, visitLive } = require('./helpers');
 
 const NAMES = { auto: 'System', light: 'Light', dark: 'Dark' };
 const choice = (page, id, theme) => page.locator(`#${id}-${theme}`);
@@ -74,8 +74,7 @@ test('unavailable storage still permits choosing a theme for the page', async ({
 });
 
 test('catalogue connects and LiveView owns theme change and submit events', async ({ page }) => {
-  await page.goto('/ui?node=button');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=button');
   const shell = page.locator('#armature-catalogue');
   const form = page.locator('#catalogue-theme');
   await expect(form).not.toHaveAttribute('data-armature-theme-enhanced');

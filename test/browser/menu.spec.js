@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The action_menu example: Rename, Duplicate and a disabled Download in an
 // "Edit" group, then Archive (error tone) in a "Remove" group.
@@ -7,8 +7,7 @@ const menu = page => page.locator('#example-menu-menu');
 const item = (page, name) => page.locator(`#example-menu-${name}`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=action_menu');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=action_menu');
   await expect(page.getByText('No menu action yet.')).toBeVisible();
 });
 
@@ -199,15 +198,8 @@ test.describe('acting and closing', () => {
 
 test('a destructive item uses the error colour', async ({ page }) => {
   await openWith(page, 'Enter');
-  const colours = await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--armature-error-emphasis)';
-    document.querySelector('#example-menu-menu').appendChild(probe);
-    const expected = getComputedStyle(probe).color;
-    probe.remove();
-    return { expected, actual: getComputedStyle(document.querySelector('#example-menu-archive')).color };
-  });
-  expect(colours.actual).toBe(colours.expected);
+  const expected = await tokenValue(page.locator('#example-menu-menu'), 'color', '--armature-error-emphasis');
+  await expect(page.locator('#example-menu-archive')).toHaveCSS('color', expected);
 });
 
 test('a text trigger and its menu are named by the visible words', async ({ page }) => {
@@ -220,13 +212,6 @@ test('a text trigger and its menu are named by the visible words', async ({ page
 
 test('a disabled item uses the muted colour', async ({ page }) => {
   await openWith(page, 'Enter');
-  const colours = await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--armature-muted)';
-    document.querySelector('#example-menu-menu').appendChild(probe);
-    const expected = getComputedStyle(probe).color;
-    probe.remove();
-    return { expected, actual: getComputedStyle(document.querySelector('#example-menu-download')).color };
-  });
-  expect(colours.actual).toBe(colours.expected);
+  const expected = await tokenValue(page.locator('#example-menu-menu'), 'color', '--armature-muted');
+  await expect(page.locator('#example-menu-download')).toHaveCSS('color', expected);
 });

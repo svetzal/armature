@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The tabs example: Overview, Growth and Notes in a horizontal tab list, a
 // Refresh button that redraws the Overview panel, and Alder, Birch and Cedar
@@ -9,8 +9,7 @@ const treeTab = (page, key) => page.locator(`#example-tree-tabs-tab-${key}`);
 const refresh = page => page.locator('#example-tabs-refresh');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=tabs');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=tabs');
 });
 
 async function focusOn(page, locator, ...keys) {
@@ -18,16 +17,6 @@ async function focusOn(page, locator, ...keys) {
   for (const key of keys) await page.keyboard.press(key);
 }
 
-async function tokenColour(page, token) {
-  return page.evaluate(name => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.querySelector('#example-tabs').appendChild(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, token);
-}
 
 test.describe('semantics', () => {
   test('a named tab list of tabs, each controlling its panel', async ({ page }) => {
@@ -195,9 +184,9 @@ test.describe('vertical', () => {
 
 test.describe('appearance', () => {
   test('the selected tab has ink words and a selected-cue bar; the others are muted', async ({ page }) => {
-    const ink = await tokenColour(page, '--armature-ink');
-    const muted = await tokenColour(page, '--armature-muted');
-    const cue = await tokenColour(page, '--armature-selected-cue');
+    const ink = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-ink');
+    const muted = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-muted');
+    const cue = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-selected-cue');
     const style = await page.evaluate(() => {
       const selected = document.querySelector('#example-tabs-tab-overview');
       const other = document.querySelector('#example-tabs-tab-growth');

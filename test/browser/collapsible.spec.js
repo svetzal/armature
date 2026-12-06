@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The collapsible example: Shipping starts open with a link inside; Returns
 // and Care start closed. Redraw renders the example again.
@@ -6,8 +6,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 const content = (page, id) => page.locator(`#example-${id}-content`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=collapsible');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=collapsible');
 });
 
 test('each section is a button that says whether it is expanded and controls its content', async ({ page }) => {
@@ -114,22 +113,14 @@ test('the button spans the row at the target size, and the content starts under 
 });
 
 test('hover shows the hover surface', async ({ page }) => {
-  const colours = await button(page, 'Returns').evaluate(el => {
-    const probe = document.createElement('span');
-    probe.style.backgroundColor = 'var(--armature-hover)';
-    el.parentElement.appendChild(probe);
-    const hover = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return hover;
-  });
+  const hover = await tokenValue(button(page, 'Returns').locator('..'), 'background-color', '--armature-hover');
   await button(page, 'Returns').hover();
-  await expect(button(page, 'Returns')).toHaveCSS('background-color', colours);
+  await expect(button(page, 'Returns')).toHaveCSS('background-color', hover);
 });
 
 test.describe('disclosure atom', () => {
   test('Enter and Space expand and collapse it, keeping focus', async ({ page }) => {
-    await page.goto('/ui?node=disclosure');
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await visitLive(page, '/ui?node=disclosure');
     const more = button(page, 'More options');
     await more.focus();
     await page.keyboard.press('Enter');

@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // The table_inspector example is a selectable, sortable data_table: a grid.
 // Its columns are Identifier (plain text), Name (the row-label button) and
@@ -16,8 +16,7 @@ const focusInGrid = page => page.evaluate(() =>
   document.querySelector('#example-records-table').contains(document.activeElement));
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=table_inspector');
-  await expect(page.locator('.phx-connected').first()).toBeAttached();
+  await visitLive(page, '/ui?node=table_inspector');
   await expect(page.locator('#example-records-toolbar-count')).toHaveText('200 results');
 });
 

@@ -1,11 +1,10 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // Keys documented in the guide's keyboard table that no component-specific
 // spec presses: the skip links and the pagination buttons.
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=table_inspector');
-  await expect(page.locator('.phx-connected').first()).toBeAttached();
+  await visitLive(page, '/ui?node=table_inspector');
   await expect(page.locator('#example-records-toolbar-count')).toHaveText('200 results');
 });
 
@@ -88,8 +87,7 @@ for (const [node, id] of [['table_inspector', 'example-records'], ['list_inspect
     const link = page => page.locator(`#${id} a[href="#${id}-inspector"]`);
 
     test.beforeEach(async ({ page }) => {
-      await page.goto(`/ui?node=${node}`);
-      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+      await visitLive(page, `/ui?node=${node}`);
     });
 
     async function drawn(locator) {

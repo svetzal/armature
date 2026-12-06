@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 async function styles(locator, pseudo = null) {
   return locator.evaluate((el, pseudo) => {
@@ -219,8 +219,7 @@ test.describe('coarse pointer', () => {
 
 for (const theme of ['light', 'dark']) {
   test(`compact tables reduce cell padding while keeping named row actions (${theme})`, async ({ page }) => {
-    await page.goto('/ui?node=data_table');
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await visitLive(page, '/ui?node=data_table');
     await page.locator(`#catalogue-theme-${theme}`).check();
     const compact = page.locator('#example-table tbody tr').first();
     const regular = page.locator('#example-table-default tbody tr').first();

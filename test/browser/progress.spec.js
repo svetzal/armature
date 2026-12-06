@@ -1,12 +1,11 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The progress example: an import that Advance fills a quarter at a time, a
 // storage bar with its own value words, and an indeterminate export.
 const bar = (page, name) => page.getByRole('progressbar', { name });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=progress');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=progress');
 });
 
 test('each bar is a progressbar named by its visible label', async ({ page }) => {
@@ -39,25 +38,20 @@ test('the bar is the small spacing step tall with a recessed, bordered track', a
   const measured = await bar(page, 'Import').evaluate(el => {
     const probe = document.createElement('div');
     probe.style.height = 'var(--armature-space-2)';
-    probe.style.color = 'var(--armature-control-border)';
-    probe.style.backgroundColor = 'var(--armature-recessed)';
     el.parentElement.appendChild(probe);
-    const expected = getComputedStyle(probe);
-    const actual = getComputedStyle(el);
     const result = {
       height: el.getBoundingClientRect().height,
-      expectedHeight: probe.getBoundingClientRect().height,
-      border: actual.borderTopColor,
-      expectedBorder: expected.color,
-      track: actual.backgroundColor,
-      expectedTrack: expected.backgroundColor
+      expectedHeight: probe.getBoundingClientRect().height
     };
     probe.remove();
     return result;
   });
   expect(measured.height).toBeCloseTo(measured.expectedHeight, 0);
-  expect(measured.border).toBe(measured.expectedBorder);
-  expect(measured.track).toBe(measured.expectedTrack);
+  const track = bar(page, 'Import').locator('..');
+  const border = await tokenValue(track, 'color', '--armature-control-border');
+  const recessed = await tokenValue(track, 'background-color', '--armature-recessed');
+  await expect(bar(page, 'Import')).toHaveCSS('border-top-color', border);
+  await expect(bar(page, 'Import')).toHaveCSS('background-color', recessed);
 });
 
 test('indeterminate progress has no value and its segment moves', async ({ page }) => {

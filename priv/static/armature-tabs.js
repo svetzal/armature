@@ -24,11 +24,11 @@
  * A LiveView patch resets the Tab stop to the server's, so the hook applies it
  * again after every update.
  *
- * It has no dependencies, no inline script and no eval.
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script and no eval.
  */
 
-var NEXT = { horizontal: "ArrowRight", vertical: "ArrowDown" };
-var PREVIOUS = { horizontal: "ArrowLeft", vertical: "ArrowUp" };
+import { orientation, modified, step, setTabStop } from "./armature-roving.js";
 
 function tablist(hook) {
   return hook.el.querySelector(":scope > [role=tablist]");
@@ -43,32 +43,18 @@ function selected(hook) {
 }
 
 function rove(hook, stop) {
-  tabs(hook).forEach(function (tab) {
-    tab.setAttribute("tabindex", tab === stop ? "0" : "-1");
-  });
+  setTabStop(tabs(hook), stop);
 }
 
 function onKeydown(hook, event) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (modified(event)) return;
 
   var all = tabs(hook);
   var index = all.indexOf(event.target);
   if (index === -1) return;
 
-  var axis = tablist(hook).getAttribute("aria-orientation") === "vertical" ? "vertical" : "horizontal";
-  var target;
-
-  if (event.key === NEXT[axis]) {
-    target = all[(index + 1) % all.length];
-  } else if (event.key === PREVIOUS[axis]) {
-    target = all[(index - 1 + all.length) % all.length];
-  } else if (event.key === "Home") {
-    target = all[0];
-  } else if (event.key === "End") {
-    target = all[all.length - 1];
-  } else {
-    return;
-  }
+  var target = step(all, index, event.key, orientation(tablist(hook)), true);
+  if (!target) return;
 
   event.preventDefault();
   rove(hook, target);

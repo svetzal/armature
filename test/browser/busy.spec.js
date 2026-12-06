@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // The button example: Export records and Export as CSV are busy from a click
 // on Export records until Finish export.
@@ -8,8 +8,7 @@ const finish = page => page.getByRole('button', { name: 'Finish export' });
 const status = page => page.locator('#example-export-status');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=button');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=button');
 });
 
 async function startExport(page) {
@@ -129,8 +128,7 @@ test('with reduced motion the busy spinner stands still', async ({ page }) => {
 
 test.describe('spinner', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/ui?node=spinner');
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await visitLive(page, '/ui?node=spinner');
   });
 
   test('is a polite status that says Loading, hidden visually', async ({ page }) => {

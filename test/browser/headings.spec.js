@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, tokenValue } = require('./helpers');
 
 // Only Barlow 400 and 600 ship, so a heading left at the browser's bold (700)
 // is synthesised. Every component heading uses --armature-weight-emphasis.
@@ -18,15 +18,8 @@ for (const [node, selector] of Object.entries(headings)) {
       ? page.frameLocator(selector[0]).locator(selector[1]).first()
       : page.locator(selector).first();
     await expect(heading).toBeAttached();
-    const weights = await heading.evaluate(el => {
-      const probe = document.createElement('span');
-      probe.style.fontWeight = 'var(--armature-weight-emphasis)';
-      document.body.appendChild(probe);
-      const expected = getComputedStyle(probe).fontWeight;
-      probe.remove();
-      return { expected, actual: getComputedStyle(el).fontWeight };
-    });
-    expect(weights.expected).toBe('600');
-    expect(weights.actual).toBe(weights.expected);
+    const emphasis = await tokenValue(heading, 'font-weight', '--armature-weight-emphasis');
+    expect(emphasis).toBe('600');
+    await expect(heading).toHaveCSS('font-weight', emphasis);
   });
 }
