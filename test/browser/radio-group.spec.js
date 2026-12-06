@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, connected, visitLive, tokenValue } = require('./helpers');
 
 // The radio_group example: Delivery (Standard checked; Collect in store
 // disabled) applies on change; Contact has no choice yet and an error.
@@ -7,8 +7,7 @@ const radio = (page, name) => page.getByRole('radio', { name, exact: true });
 const status = page => page.locator('#example-radio-form [role=status]');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=radio_group');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=radio_group');
 });
 
 test('a group named by its legend and described by its hint', async ({ page }) => {
@@ -78,7 +77,7 @@ test.describe('with none checked', () => {
     await page.keyboard.press('Tab');
     await expect(radio(page, 'Email')).toBeFocused();
     await page.reload();
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await connected(page);
     await page.locator('#catalogue-uses a').first().focus();
     await page.keyboard.press('Shift+Tab');
     await expect(radio(page, 'Post')).toBeFocused();
@@ -101,17 +100,9 @@ test.describe('with none checked', () => {
 });
 
 test("a disabled radio's label is muted", async ({ page }) => {
-  const colours = await page.evaluate(() => {
-    const probe = document.createElement('span');
-    probe.style.color = 'var(--armature-muted)';
-    document.querySelector('#example-delivery').appendChild(probe);
-    const muted = getComputedStyle(probe).color;
-    probe.remove();
-    const label = id => getComputedStyle(document.querySelector(`label[for=${id}]`)).color;
-    return { muted, disabled: label('example-delivery-2'), enabled: label('example-delivery-1') };
-  });
-  expect(colours.disabled).toBe(colours.muted);
-  expect(colours.enabled).not.toBe(colours.muted);
+  const muted = await tokenValue(page.locator('#example-delivery'), 'color', '--armature-muted');
+  await expect(page.locator('label[for=example-delivery-2]')).toHaveCSS('color', muted);
+  await expect(page.locator('label[for=example-delivery-1]')).not.toHaveCSS('color', muted);
 });
 
 test('each radio row meets the target size, below the legend', async ({ page }) => {

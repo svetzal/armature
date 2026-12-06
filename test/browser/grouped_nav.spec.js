@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // Below 760px the catalogue's component navigation is a native select with a
 // Go button. Changing the select must not navigate; Go and Enter do.
@@ -7,8 +7,7 @@ const go = page => page.locator('#catalogue-components-go');
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 900 });
-  await page.goto('/ui?node=table_inspector');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=table_inspector');
   await expect(picker(page)).toBeVisible();
 });
 

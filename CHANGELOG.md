@@ -153,6 +153,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- The `ArmatureToolbar`, `ArmatureTabs`, `ArmatureMenu`, `ArmatureList` and
+  `ArmatureGrid` hooks share one arrow-key and tab-stop model, which they
+  import from a new sibling module, `priv/static/armature-roving.js`. Their
+  keys and behaviour are unchanged. An `app.js` that imports the hooks from
+  `deps/` or `vendor/` needs no change; the bundler follows the import. If you
+  copy hook files by hand, copy `armature-roving.js` beside them.
 - The baseline examples are split by level internally, one module per
   level plus the shared record scenario. The public API of
   `Armature.Catalogue.BaselineExamples` and the catalogue are unchanged.

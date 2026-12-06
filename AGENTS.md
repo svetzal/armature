@@ -68,7 +68,8 @@ contract. In this repository:
 
 - When a component needs a hook for its keyboard model, ship the hook in
   `priv/static/` with the component, and register it in
-  `test/browser/connect.js` and `examples/preview.exs`.
+  `test/browser/connect.js`. `examples/preview.exs` picks it up from
+  `priv/static/`, and `test/hooks_test.exs` fails if `connect.js` misses it.
 - Playwright is the evidence for keys: it presses every documented key in a
   real browser. LiveViewTest cannot press keys, so it does not count here.
 - Each interactive component documents its keys in `guides/components.md`,

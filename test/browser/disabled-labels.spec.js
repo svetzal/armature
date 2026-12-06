@@ -1,17 +1,7 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The UX contract: a disabled checkbox, switch or radio mutes its label the
 // same way, and an enabled one keeps the ink colour.
-async function tokenColour(page, token) {
-  return page.evaluate(name => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.querySelector('[data-phx-main]').appendChild(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, token);
-}
 
 const labelFor = (page, id) => page.locator(`label[for="${id}"]`);
 
@@ -22,10 +12,9 @@ for (const scheme of ['light', 'dark']) {
     });
 
     test('disabled checkbox and switch labels are muted; enabled ones are ink', async ({ page }) => {
-      await page.goto('/ui?node=field');
-      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
-      const muted = await tokenColour(page, '--armature-muted');
-      const ink = await tokenColour(page, '--armature-ink');
+      await visitLive(page, '/ui?node=field');
+      const muted = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-muted');
+      const ink = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-ink');
       expect(muted).not.toBe(ink);
       await expect(labelFor(page, 'example-checkbox-disabled')).toHaveCSS('color', muted);
       await expect(labelFor(page, 'example-switch-disabled')).toHaveCSS('color', muted);
@@ -34,10 +23,9 @@ for (const scheme of ['light', 'dark']) {
     });
 
     test('a disabled radio label is muted the same way', async ({ page }) => {
-      await page.goto('/ui?node=radio_group');
-      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
-      const muted = await tokenColour(page, '--armature-muted');
-      const ink = await tokenColour(page, '--armature-ink');
+      await visitLive(page, '/ui?node=radio_group');
+      const muted = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-muted');
+      const ink = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-ink');
       const disabled = page.getByRole('radio', { name: 'Collect in store' });
       await expect(disabled).toBeDisabled();
       const id = await disabled.getAttribute('id');

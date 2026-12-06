@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The field example's switch: "Email me updates" applies at once; "Locked
 // setting" is on and disabled.
@@ -7,8 +7,7 @@ const locked = page => page.getByRole('switch', { name: 'Locked setting' });
 const status = page => page.locator('#example-settings [role=status]');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=field');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=field');
 });
 
 async function track(locator) {
@@ -19,16 +18,6 @@ async function track(locator) {
   });
 }
 
-async function tokenColour(page, token) {
-  return page.evaluate(name => {
-    const probe = document.createElement('span');
-    probe.style.color = `var(${name})`;
-    document.querySelector('#example-settings').appendChild(probe);
-    const colour = getComputedStyle(probe).color;
-    probe.remove();
-    return colour;
-  }, token);
-}
 
 test('a switch named by its label and described by its hint', async ({ page }) => {
   await expect(toggle(page)).toHaveAttribute('type', 'checkbox');
@@ -75,8 +64,8 @@ test('the label does not change with the state', async ({ page }) => {
 });
 
 test('a track twice as wide as it is tall, the thumb moving from start to end', async ({ page }) => {
-  const recessed = await tokenColour(page, '--armature-recessed');
-  const accent = await tokenColour(page, '--armature-accent');
+  const recessed = await tokenValue(page.locator('#example-settings'), 'color', '--armature-recessed');
+  const accent = await tokenValue(page.locator('#example-settings'), 'color', '--armature-accent');
   const off = await track(toggle(page));
   expect(off.width).toBeCloseTo(off.height * 2, 0);
   expect(off.background).toBe(recessed);

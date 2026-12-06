@@ -24,9 +24,12 @@
  * applies the roving tabindex after every update, keeping the focused option
  * as the tab stop while focus is in the list.
  *
- * It has no dependencies, no inline script, no eval and sets no inline
- * styles, so it runs under a strict content security policy.
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script, no eval and sets no inline styles, so it
+ * runs under a strict content security policy.
  */
+
+import { modified, step, setTabStop } from "./armature-roving.js";
 
 function options(list) {
   return Array.prototype.slice.call(list.querySelectorAll("[role=option]"));
@@ -41,9 +44,7 @@ function rove(list, chosen) {
           return item.getAttribute("aria-selected") === "true";
         })[0] || items[0];
 
-  items.forEach(function (item) {
-    item.setAttribute("tabindex", item === stop ? "0" : "-1");
-  });
+  setTabStop(items, stop);
 }
 
 function move(list, target) {
@@ -54,33 +55,24 @@ function move(list, target) {
 }
 
 function onKeydown(list, event) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (modified(event) || event.shiftKey) return;
 
   var items = options(list);
   var index = items.indexOf(event.target);
   if (index === -1) return;
 
-  var target;
-
-  if (event.key === "ArrowDown") {
-    target = items[index + 1];
-  } else if (event.key === "ArrowUp") {
-    target = items[index - 1];
-  } else if (event.key === "Home") {
-    target = items[0];
-  } else if (event.key === "End") {
-    target = items[items.length - 1];
-  } else if (event.key === " ") {
+  if (event.key === " ") {
     event.preventDefault();
     if (event.target.getAttribute("aria-selected") !== "true") event.target.click();
     return;
-  } else {
-    return;
   }
+
+  var target = step(items, index, event.key, "vertical", false);
+  if (!target) return;
 
   // At an end the key does nothing, rather than scrolling the region.
   event.preventDefault();
-  if (target && target !== event.target) move(list, target);
+  if (target !== event.target) move(list, target);
 }
 
 var ArmatureList = {

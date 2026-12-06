@@ -36,11 +36,12 @@
  * LiveView's acknowledgement of a row's selection event, which patches the
  * row without calling the hook.
  *
- * It has no dependencies, no inline script, no eval and sets no inline
- * styles, so it runs under a strict content security policy.
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script, no eval and sets no inline styles, so it
+ * runs under a strict content security policy.
  */
 
-var CONTROLS = "a[href], button, input, select, textarea, [tabindex]";
+import { CONTROLS, setTabStop } from "./armature-roving.js";
 
 function rows(table) {
   return Array.prototype.slice.call(table.rows);
@@ -103,12 +104,13 @@ function rove(hook) {
   var stop = stopCell(hook);
   var target = stop && focusTarget(stop);
 
+  var reached = [];
   rows(table).forEach(function (row) {
     cells(row).forEach(function (cell) {
-      var reached = focusTarget(cell);
-      reached.setAttribute("tabindex", reached === target ? "0" : "-1");
+      reached.push(focusTarget(cell));
     });
   });
+  setTabStop(reached, target);
 
   return target;
 }

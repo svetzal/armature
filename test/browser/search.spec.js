@@ -1,10 +1,9 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 const search = page => page.locator('#example-records-toolbar-search');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=table_inspector');
-  await expect(page.locator('.phx-connected').first()).toBeAttached();
+  await visitLive(page, '/ui?node=table_inspector');
   await expect(page.locator('#example-records-toolbar-count')).toHaveText('200 results');
 });
 
@@ -71,8 +70,7 @@ test.describe('list_inspector', () => {
   const selection = page => page.locator('#example-list-selection');
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/ui?node=list_inspector');
-    await expect(page.locator('.phx-connected').first()).toBeAttached();
+    await visitLive(page, '/ui?node=list_inspector');
     await expect(page.locator('#example-list-toolbar-count')).toHaveText('200 results');
   });
 
@@ -214,17 +212,9 @@ test.describe('list_inspector', () => {
     await option(page, 'R-173').click();
     const selected = option(page, 'R-173');
     await expect(selected).toHaveAttribute('aria-selected', 'true');
-    const look = await selected.evaluate(el => {
-      const probe = document.createElement('span');
-      probe.style.background = 'var(--armature-selected)';
-      el.appendChild(probe);
-      const expected = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      const style = getComputedStyle(el);
-      return { background: style.backgroundColor, expected, shadow: style.boxShadow };
-    });
-    expect(look.background).toBe(look.expected);
-    expect(look.shadow).toContain('inset');
+    const surface = await tokenValue(selected, 'background-color', '--armature-selected');
+    await expect(selected).toHaveCSS('background-color', surface);
+    await expect(selected).toHaveCSS('box-shadow', /inset/);
   });
 
   test('clearing from the empty state returns focus to the search input', async ({ page }) => {
@@ -239,8 +229,7 @@ test.describe('list_inspector', () => {
 });
 
 test('list_row options in a listbox move and select with the arrow keys', async ({ page }) => {
-  await page.goto('/ui?node=list_row');
-  await expect(page.locator('.phx-connected').first()).toBeAttached();
+  await visitLive(page, '/ui?node=list_row');
   const rows = page.locator('#example-list-rows [role=option]');
   await expect(page.locator('#example-list-rows [role=option][tabindex="0"]')).toHaveCount(1);
   await rows.first().focus();

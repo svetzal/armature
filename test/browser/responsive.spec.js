@@ -1,4 +1,4 @@
-const { test, expect, resize } = require('./helpers');
+const { test, expect, resize, visitLive } = require('./helpers');
 
 async function box(page, selector) { return page.locator(selector).boundingBox(); }
 
@@ -56,8 +56,7 @@ for (const theme of ['light', 'dark']) {
     await page.goto(`/fixtures?theme=${theme}`);
     await expect(page.locator('#navigation-choice')).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.goto('/ui?node=button');
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await visitLive(page, '/ui?node=button');
     await page.locator(`#catalogue-theme-${theme}`).check();
     await expect(page.locator('#catalogue-components-choice')).toBeVisible();
     await page.locator('#catalogue-components-choice').selectOption('/ui?node=link');
@@ -71,8 +70,7 @@ for (const theme of ['light', 'dark']) {
 
 for (const theme of ['light', 'dark']) {
   test(`catalogue walkthrough includes table selection and inspector reflow (${theme})`, async ({ page }) => {
-    await page.goto('/ui?node=table_inspector');
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await visitLive(page, '/ui?node=table_inspector');
     await page.locator(`#catalogue-theme-${theme}`).check();
     const template = page.locator('#example-records');
     const selection = template.locator('tbody .armature-button').first();

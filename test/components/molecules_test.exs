@@ -1397,10 +1397,4 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "#tools [tabindex]")
     end
   end
-
-  test "the toolbar hook ships in the Hex package under the name the markup uses" do
-    script = File.read!(Path.expand("../../priv/static/armature-toolbar.js", __DIR__))
-    assert "priv/static" in Mix.Project.config()[:package][:files]
-    assert script =~ "export default ArmatureToolbar;"
-  end
 end

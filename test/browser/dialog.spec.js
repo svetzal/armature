@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The confirm_dialog example: a list of trees, each with an action menu whose
 // "Remove…" item opens the confirmation dialog.
@@ -8,8 +8,7 @@ const confirm = page => page.locator('#example-confirm-confirm');
 const trigger = (page, tree) => page.locator(`#example-tree-${tree}-menu-trigger`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=confirm_dialog');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=confirm_dialog');
   await expect(page.getByText('Nothing removed yet.')).toBeVisible();
 });
 
@@ -41,15 +40,8 @@ test.describe('semantics', () => {
 
   test('a destructive Confirm uses the error fill', async ({ page }) => {
     await askToRemove(page, 'birch');
-    const colours = await confirm(page).evaluate(el => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--armature-error-emphasis)';
-      el.appendChild(probe);
-      const expected = getComputedStyle(probe).color;
-      probe.remove();
-      return { expected, actual: getComputedStyle(el).backgroundColor };
-    });
-    expect(colours.actual).toBe(colours.expected);
+    const error = await tokenValue(confirm(page), 'color', '--armature-error-emphasis');
+    await expect(confirm(page)).toHaveCSS('background-color', error);
   });
 });
 

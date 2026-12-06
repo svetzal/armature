@@ -16,6 +16,29 @@ const test = base.extend({
   },
 });
 
+// The LiveView is connected once its root carries phx-connected.
+async function connected(page) {
+  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+}
+
+async function visitLive(page, path) {
+  await page.goto(path);
+  await connected(page);
+}
+
+// The computed value of a token for a CSS property, as resolved inside scope.
+// The probe stays inside scope because themes re-declare tokens there.
+async function tokenValue(scope, property, token) {
+  return scope.evaluate((element, [name, value]) => {
+    const probe = document.createElement('span');
+    probe.style.setProperty(name, `var(${value})`);
+    element.appendChild(probe);
+    const resolved = getComputedStyle(probe).getPropertyValue(name);
+    probe.remove();
+    return resolved;
+  }, [property, token]);
+}
+
 async function appearance(locator) {
   return locator.evaluate(element => {
     const style = getComputedStyle(element);
@@ -31,4 +54,4 @@ async function resize(page, selector, width) {
     .toBeCloseTo(width, 0);
 }
 
-module.exports = { test, expect, appearance, resize };
+module.exports = { test, expect, appearance, resize, connected, visitLive, tokenValue };

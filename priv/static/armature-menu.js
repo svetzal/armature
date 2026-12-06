@@ -29,8 +29,11 @@
  * trigger, or above it when there is no room below, aligned to the trigger's
  * start edge, or its end edge when there is no room. The hook sets that
  * position through the CSSOM, which a strict content security policy allows.
- * It has no dependencies, no inline script and no eval.
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script and no eval.
  */
+
+import { modified, step } from "./armature-roving.js";
 
 function trigger(hook) {
   return hook.el.querySelector("[aria-haspopup=menu]");
@@ -96,7 +99,7 @@ function close(hook) {
 }
 
 function onTriggerKeydown(hook, event) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (modified(event) || event.shiftKey) return;
 
   if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
     event.preventDefault();
@@ -117,28 +120,19 @@ function onMenuKeydown(hook, event) {
     return;
   }
 
-  if (event.altKey || event.ctrlKey || event.metaKey || index === -1) return;
+  if (modified(event) || index === -1) return;
 
-  var target;
+  var target = step(all, index, event.key, "vertical", true);
 
-  if (event.key === "ArrowDown") {
-    target = all[(index + 1) % all.length];
-  } else if (event.key === "ArrowUp") {
-    target = all[(index - 1 + all.length) % all.length];
-  } else if (event.key === "Home") {
-    target = all[0];
-  } else if (event.key === "End") {
-    target = all[all.length - 1];
-  } else if (event.key.length === 1 && event.key !== " ") {
+  if (!target && event.key.length === 1 && event.key !== " ") {
     var key = event.key.toLowerCase();
-    for (var step = 1; step <= all.length && !target; step++) {
-      var candidate = all[(index + step) % all.length];
+    for (var ahead = 1; ahead <= all.length && !target; ahead++) {
+      var candidate = all[(index + ahead) % all.length];
       if (words(candidate).indexOf(key) === 0) target = candidate;
     }
-    if (!target) return;
-  } else {
-    return;
   }
+
+  if (!target) return;
 
   event.preventDefault();
   target.focus();

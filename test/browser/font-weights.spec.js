@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // Every weight Armature uses is a Barlow face it ships, so the browser never
 // synthesizes a bold. Each element that shows text, on the page and in every
@@ -61,8 +61,7 @@ for (const theme of ['light', 'dark']) {
     await page.goto('/ui');
     const nodes = await page.locator('[id^="catalogue-node-"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
     for (const path of ['/ui', '/ui?section=tokens', ...nodes]) {
-      await page.goto(path);
-      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+      await visitLive(page, path);
       // The page and each preview that renders in its own document.
       for (const frame of page.frames()) {
         if (frame !== page.mainFrame()) previews += 1;

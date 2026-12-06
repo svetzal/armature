@@ -23,19 +23,14 @@
  * roving tabindex again after every update. It keeps the control that last
  * had focus as the tab stop while that control is still present and enabled.
  *
- * It has no dependencies, no inline script, no eval and sets no inline
- * styles, so it runs under a strict content security policy.
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script, no eval and sets no inline styles, so it
+ * runs under a strict content security policy.
  */
 
-var CONTROLS = "a[href], button, input, select, textarea, [tabindex]";
+import { CONTROLS, orientation, modified, step, setTabStop } from "./armature-roving.js";
+
 var NATIVE_KEYS = "input:not([type=button]):not([type=checkbox]):not([type=reset]):not([type=submit]), select, textarea, [contenteditable]";
-var NEXT = { horizontal: "ArrowRight", vertical: "ArrowDown" };
-var PREVIOUS = { horizontal: "ArrowLeft", vertical: "ArrowUp" };
-
-function orientation(toolbar) {
-  return toolbar.getAttribute("aria-orientation") === "vertical" ? "vertical" : "horizontal";
-}
-
 // Separators and groups are not controls. A control that is disabled or not
 // rendered cannot take focus, so it never becomes the tab stop.
 function controls(toolbar) {
@@ -48,9 +43,7 @@ function rove(hook, chosen) {
   var items = controls(hook.el);
   var stop = items.indexOf(chosen) !== -1 ? chosen : items[0];
 
-  items.forEach(function (control) {
-    control.setAttribute("tabindex", control === stop ? "0" : "-1");
-  });
+  setTabStop(items, stop);
 
   hook.stop = stop || null;
 }
@@ -61,27 +54,15 @@ function move(hook, target) {
 }
 
 function onKeydown(hook, event) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (modified(event)) return;
   if (event.target.closest(NATIVE_KEYS)) return;
 
   var items = controls(hook.el);
   var index = items.indexOf(event.target);
   if (index === -1) return;
 
-  var axis = orientation(hook.el);
-  var target;
-
-  if (event.key === NEXT[axis]) {
-    target = items[(index + 1) % items.length];
-  } else if (event.key === PREVIOUS[axis]) {
-    target = items[(index - 1 + items.length) % items.length];
-  } else if (event.key === "Home") {
-    target = items[0];
-  } else if (event.key === "End") {
-    target = items[items.length - 1];
-  } else {
-    return;
-  }
+  var target = step(items, index, event.key, orientation(hook.el), true);
+  if (!target) return;
 
   event.preventDefault();
   move(hook, target);

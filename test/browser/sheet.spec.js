@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // The sheet example: each tree opens a non-modal sheet beside the list;
 // Filters opens a modal sheet with a checkbox and Apply.
@@ -7,8 +7,7 @@ const filters = page => page.locator('#example-filters');
 const tree = (page, name) => page.locator(`#example-sheet-${name}`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=sheet');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=sheet');
 });
 
 async function press(page, locator, key = 'Enter') {

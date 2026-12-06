@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, connected, visitLive } = require('./helpers');
 
 // The UX contract's Number, date and time fields, on the input example. The
 // locale is fixed so a date's parts run year, month, day.
@@ -7,8 +7,7 @@ test.use({ locale: 'en-CA' });
 const input = (page, id) => page.locator(`#example-input-${id}`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=input');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=input');
 });
 
 async function invalidForAssistiveTechnology(page, name) {
@@ -95,13 +94,13 @@ test.describe('date', () => {
     expect(await press(page, departure, ['ArrowUp'])).toEqual(['2027-12-31']);
     for (const [year, key, stepped] of [['2026', 'ArrowDown', '2029'], ['2031', 'ArrowUp', '2027'], ['2031', 'ArrowDown', '2029']]) {
       await page.reload();
-      await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+      await connected(page);
       await departure.evaluate((el, value) => { el.value = value; }, `${year}-12-31`);
       await departure.focus();
       expect(await press(page, departure, [key])).toEqual([`${stepped}-12-31`]);
     }
     await page.reload();
-    await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+    await connected(page);
     await departure.focus();
     await page.keyboard.press('Tab');
     expect(await press(page, departure, ['ArrowUp'])).toEqual(['2026-01-31']);

@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 // The dialog example: Rename names its field as the initial focus; Details
 // starts on its first link; About has no control but Close.
@@ -8,8 +8,7 @@ const about = page => page.locator('#example-about');
 const nameField = page => rename(page).getByRole('textbox', { name: 'Name' });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/ui?node=dialog');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=dialog');
   await expect(page.locator('#example-dialog-name')).toHaveText('Record name: Example record');
 });
 

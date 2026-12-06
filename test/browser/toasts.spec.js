@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, connected, visitLive, tokenValue } = require('./helpers');
 
 // The toast_group example: one button per flash kind. The clock is simulated
 // and paused, so only runFor advances the 8-second timer.
@@ -10,8 +10,7 @@ const start = new Date('2026-01-01T09:00:00Z');
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: start });
-  await page.goto('/ui?node=toast_group');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=toast_group');
   await page.clock.pauseAt(new Date(start.getTime() + 60000));
 });
 
@@ -139,15 +138,8 @@ test('a toast has a paper surface in both themes', async ({ page }) => {
   for (const theme of ['light', 'dark']) {
     await page.evaluate(t => document.querySelector(`#catalogue-theme-${t}`).click(), theme);
     await expect(page.locator(`[data-armature-theme="${theme}"]`)).toBeAttached();
-    const colours = await toast(page, 'info').evaluate(el => {
-      const probe = document.createElement('span');
-      probe.style.color = 'var(--armature-paper)';
-      el.appendChild(probe);
-      const expected = getComputedStyle(probe).color;
-      probe.remove();
-      return { expected, actual: getComputedStyle(el).backgroundColor };
-    });
-    expect(colours.actual).toBe(colours.expected);
+    const paper = await tokenValue(toast(page, 'info'), 'color', '--armature-paper');
+    await expect(toast(page, 'info')).toHaveCSS('background-color', paper);
   }
 });
 
@@ -162,8 +154,7 @@ test('a connection toast shows while the server is unreachable', async ({ page }
       sockets.push(ws);
     }
   });
-  await page.goto('/ui?node=toast_group');
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await visitLive(page, '/ui?node=toast_group');
   await expect(page.locator('#example-toasts-connection')).toBeHidden();
 
   blocked = true;
@@ -174,6 +165,6 @@ test('a connection toast shows while the server is unreachable', async ({ page }
 
   blocked = false;
   await page.clock.runFor(30000);
-  await expect(page.locator('[data-phx-main]')).toHaveClass(/phx-connected/);
+  await connected(page);
   await expect(page.locator('#example-toasts-connection')).toBeHidden();
 });
