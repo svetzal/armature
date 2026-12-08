@@ -10,6 +10,16 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A separator for `split`, with the `ArmatureSplitter` hook: the APG Window
+  Splitter. Give `split` a `resize_event`, an `id` and a `separator_label`;
+  `value` is the first region's share of the width, a whole percentage from
+  `min` to `max` (default 20 to 80). Left and Right move it by `step`
+  (default 5), Home and End to the ends, and a drag moves it without moving
+  focus. Each settled position goes to `resize_event`, and the application
+  renders it back. A narrow split stacks its regions and hides the
+  separator. The position is a class, so the split needs no inline style.
+  Register the hook in your LiveSocket.
+
 - A `tree_grid` organism, with the `ArmatureTreegrid` hook: the APG
   Treegrid, a table whose rows form a tree, single-select on rows. Rows
   and cells both take focus; on a row the tree's keys move, expand and

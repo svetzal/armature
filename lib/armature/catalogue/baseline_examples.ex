@@ -10,7 +10,7 @@ defmodule Armature.Catalogue.BaselineExamples do
   alias Armature.Catalogue.BaselineExamples.TemplateDemos
 
   @demo_modules [AtomDemos, LayoutDemos, MoleculeDemos, OrganismDemos, TemplateDemos]
-  @state_modules [RecordBrowser, AtomDemos, MoleculeDemos, OrganismDemos]
+  @state_modules [RecordBrowser, AtomDemos, LayoutDemos, MoleculeDemos, OrganismDemos]
   @default_description "A named native control or region using the current theme."
 
   @impl true

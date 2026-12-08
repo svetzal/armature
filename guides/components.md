@@ -56,6 +56,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_grid` | Treegrid, single-select on rows | One Tab stop, on the row or cell focused last, else the selected row, else the first. On a row: Down and Up move between visible rows without wrapping; Home and End, and Ctrl+Home and Ctrl+End, go to the first and last; Right expands a collapsed parent, else enters the first cell; Left collapses an expanded parent, else moves to the parent row. In a cell: the grid's keys, without selecting; Left in the first cell returns to the row. Enter and Space select the row; on a sort header they sort. Selection never follows focus. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
+| `split` with a `resize_event` | Window Splitter | One Tab stop, between the regions. Left and Right move the separator one step toward the arrow, and stop at the minimum and maximum; Home and End go to the minimum and maximum. Up, Down, Page Up, Page Down and Enter do nothing. A drag moves it without moving focus. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
 | `data_table` that sorts or selects, `table_inspector` | Data grid | One Tab stop. The arrow keys move cell by cell, no wrap; Home and End go along the row, Ctrl+Home and Ctrl+End to the first and last cell. Up and Down select the row in a selectable grid; Enter and Space select or sort. |
 | `data_table` that only shows data | Table | Not interactive. Its scroll region is a Tab stop, so the arrow keys scroll it. |
@@ -88,7 +89,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `stack` | — | Vertical rhythm. |
 | `cluster` | — | A wrapping inline group. |
 | `grid` | — | Responsive minimum-width columns. |
-| `split` | — | Two regions that stack. |
+| `split` | — | Two regions that stack, with an optional separator that resizes them. |
 
 ## Molecules
 
@@ -852,7 +853,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch, ArmatureSplitter },
   params: { _csrf_token: csrfToken },
 })
 ```
@@ -1102,6 +1103,32 @@ items stack when there is insufficient width. Gaps use `--armature-space-4`.
 <.split id="regions">
   <p>First region</p>
   <:secondary><p>Second region</p></:secondary>
+</.split>
+```
+
+Give `split` a `resize_event` to add a separator between the regions, the
+APG Window Splitter. The first region is the primary region, and `value` is
+its share of the split's width, a whole percentage from `min` to `max`
+(default 20 to 80). The separator is one Tab stop between the regions: Left
+and Right move it by `step` (default 5), Home and End to `min` and `max`, and
+a drag moves it with the pointer without moving focus. In a right-to-left
+page the primary region is on the right, so Right makes it smaller. Each
+settled position, after a key or on release after a drag, goes to
+`resize_event` as `%{"value" => value}`. Keep it where you choose, such as in
+the person's preferences, and render it back as `value`. `id` and
+`separator_label` are required. When the split is too narrow for both regions
+side by side, it stacks them and hides the separator. Register the
+`ArmatureSplitter` hook.
+
+```heex
+<.split
+  id="records"
+  resize_event="resize_list"
+  separator_label="Resize the list"
+  value={@list_share}
+>
+  <.record_list records={@records} />
+  <:secondary><.record_details record={@record} /></:secondary>
 </.split>
 ```
 

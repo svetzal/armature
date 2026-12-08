@@ -219,7 +219,7 @@ defmodule Armature.UI.Registry do
         level: :layout,
         module: Layouts,
         function: :split,
-        purpose: "Two regions that stack.",
+        purpose: "Two regions that stack, with an optional separator that resizes them.",
         uses: []
       },
       %Node{
