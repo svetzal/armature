@@ -23,6 +23,16 @@ async function mount(page, attributes) {
   return page.locator('#probe');
 }
 
+// The input's parts and the separators between them, in display order:
+// [name] for a part and the separator's words for a separator.
+async function layout(page) {
+  const { nodes } = await page.cdp.send('Accessibility.getFullAXTree');
+  const start = nodes.findIndex(node => node.role && node.role.value === 'spinbutton');
+  const rest = nodes.slice(start).filter(node => node.role && ['spinbutton', 'StaticText'].includes(node.role.value));
+  const end = rest.findLastIndex(node => node.role.value === 'spinbutton');
+  return rest.slice(0, end + 1).map(node => node.role.value === 'spinbutton' ? `[${node.name.value}]` : node.name.value);
+}
+
 // The input's parts in display order, as { name: value } pairs; an empty part
 // reads 0.
 async function parts(page) {
@@ -300,6 +310,32 @@ test.describe('date and time', () => {
     const time = await mount(page, 'type="time" value="10:30:00"');
     expect(await time.inputValue()).toBe('10:30:00');
   });
+
+  test('a comma and a space separate the date from the time, and a colon the hour from the minute', async ({ page }) => {
+    await mount(page, 'type="datetime-local" value="2028-03-15T10:30:15"');
+    const shown = await layout(page);
+    expect(shown[shown.indexOf('[Hours]') - 1]).toBe(', ');
+    expect(shown.slice(shown.indexOf('[Hours]'), shown.indexOf('[Seconds]') + 1)).toEqual(['[Hours]', ':', '[Minutes]', ':', '[Seconds]']);
+    if (shown.includes('[AM/PM]')) expect(shown[shown.indexOf('[AM/PM]') - 1]).toBe(' ');
+  });
+
+  test('on a year-first system, a hyphen separates the year, month and day', async ({ page }) => {
+    await mount(page, 'type="datetime-local" value="2028-03-15T10:30"');
+    const shown = await layout(page);
+    test.skip(shown[0] !== '[Year]', 'this locale does not put the year first');
+    expect(shown).toEqual(['[Year]', '-', '[Month]', '-', '[Day]', ', ', '[Hours]', ':', '[Minutes]', ...(shown.includes('[AM/PM]') ? [' ', '[AM/PM]'] : [])]);
+  });
+
+  for (const [type, day] of [['time', ''], ['datetime-local', '2028-03-15T']]) {
+    test(`a ${type} without seconds counts as :00 against min and max`, async ({ page }) => {
+      const exact = await mount(page, `type="${type}" max="${day}10:30" value="${day}10:30:00"`);
+      expect(await exact.evaluate(el => el.validity.rangeOverflow)).toBe(false);
+      const after = await mount(page, `type="${type}" max="${day}10:30" value="${day}10:30:01"`);
+      expect(await after.evaluate(el => el.validity.rangeOverflow)).toBe(true);
+      const atMin = await mount(page, `type="${type}" min="${day}10:30:00" value="${day}10:30"`);
+      expect(await atMin.evaluate(el => el.validity.rangeUnderflow)).toBe(false);
+    });
+  }
 
   test('a value before min is a range underflow and stays as entered', async ({ page }) => {
     const moment = await mount(page, 'type="datetime-local" min="2028-03-15T09:00" value="2028-03-15T08:30"');
