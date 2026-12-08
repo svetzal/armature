@@ -148,6 +148,7 @@ defmodule Armature.Components.AtomsTest do
           <Atoms.textarea id="disabled-notes" disabled aria-label="Disabled notes" />
           <Atoms.input id="when" type="date" aria-label="When" />
           <Atoms.input id="at" type="time" aria-label="At" />
+          <Atoms.input id="moment" type="datetime-local" aria-label="Moment" />
           """
         end)
 
@@ -158,9 +159,11 @@ defmodule Armature.Components.AtomsTest do
       assert present?(doc, "input#name[value=Example]")
     end
 
-    test "date and time inputs carry the hook that mutes them while empty", %{doc: doc} do
+    test "date, time and date and time inputs carry the hook that mutes them while empty",
+         %{doc: doc} do
       assert present?(doc, "input#when[phx-hook=ArmatureDateTime]")
       assert present?(doc, "input#at[phx-hook=ArmatureDateTime]")
+      assert present?(doc, "input#moment[phx-hook=ArmatureDateTime]")
       refute present?(doc, "input#name[phx-hook]")
     end
 

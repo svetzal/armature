@@ -10,6 +10,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A date and time input: `type="datetime-local"` on `input` and `field`,
+  with the date's parts, then the time's. It carries the `ArmatureDateTime`
+  hook, so it is muted while every part is empty, and it is as tall as a
+  text input. The catalogue's `input` example shows one with a value and one
+  empty.
 - A `calendar` organism on a `calendar_day` atom: a month grid with the APG
   Date Picker Dialog's keys, shipped with the `ArmatureCalendar` hook. The
   application owns the month and the selected day and passes today; days
