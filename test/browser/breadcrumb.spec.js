@@ -180,3 +180,27 @@ test.describe('a narrow screen', () => {
     }
   });
 });
+
+test.describe('a coarse pointer', () => {
+  test.use({ hasTouch: true });
+
+  test('the gaps between items are equal: each link is as wide as its words, and keeps the target height', async ({ page }) => {
+    const target = parseFloat(await tokenValue(trail(page), 'height', '--armature-target-size'));
+    expect(target).toBe(44);
+    const gaps = [];
+    for (const item of (await items(page).all()).slice(0, ANCESTORS.length)) {
+      const link = item.getByRole('link');
+      const words = await link.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().width;
+      });
+      const box = await link.boundingBox();
+      expect(box.width).toBeCloseTo(words, 0);
+      expect(box.height).toBeGreaterThanOrEqual(target);
+      const icon = await item.locator('.armature-icon').boundingBox();
+      gaps.push(Math.round((icon.x - (box.x + box.width)) * 10) / 10);
+    }
+    expect(new Set(gaps).size).toBe(1);
+  });
+});

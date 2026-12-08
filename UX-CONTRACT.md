@@ -605,8 +605,10 @@ words. Behaviour not listed here follows the APG pattern.
   reads only the pages and the list's count.
 - **Appearance:** one line of items at `--armature-text-base`, in Barlow
   400. Each ancestor is a link as the link atom draws it: `--armature-accent`
-  words, underlined, at least `--armature-target-size` tall. The current page
-  is `--armature-ink` words at `--armature-weight-emphasis`, not underlined.
+  words, underlined, at least `--armature-target-size` tall and as wide as
+  its words, with no minimum width, so the gaps between items are equal on
+  every pointer. The current page is `--armature-ink` words at
+  `--armature-weight-emphasis`, not underlined.
   Between items, a chevron pointing toward the inline end, at
   `--armature-text-small` square in `--armature-muted`, with
   `--armature-space-1` on each side; it points the other way in a
