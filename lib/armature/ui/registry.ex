@@ -239,6 +239,14 @@ defmodule Armature.UI.Registry do
         uses: [:disclosure]
       },
       %Node{
+        id: :breadcrumb,
+        level: :molecule,
+        module: Molecules,
+        function: :breadcrumb,
+        purpose: "A trail of links to the pages above the current one, then the current page.",
+        uses: [:link, :icon]
+      },
+      %Node{
         id: :radio_group,
         level: :molecule,
         module: Molecules,

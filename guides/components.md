@@ -28,6 +28,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `button` busy | Button, busy | Stays a Tab stop and keeps focus. Enter, Space and a click do nothing, and it submits no form. |
 | `spinner` | Status | Not a Tab stop; no keys. |
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
+| `breadcrumb` | Breadcrumb | Each page above the current one is a link and a Tab stop, in order; Enter follows it. The current page is not a link and not a Tab stop. No arrow keys. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
 | `input`, `field` number, date, time and date and time (`datetime-local`) | Native number, date and time inputs | A number is one Tab stop; Up and Down step it. A date, time or date and time is one input whose parts Tab and Shift+Tab move between: a date and time has the date's parts, then the time's. Up and Down change the focused part and wrap it without carrying into the next part; digits fill it; Backspace empties it. |
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
@@ -90,6 +91,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `page_heading` | `eyebrow`, `cluster` | A page heading with context and actions. |
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
 | `collapsible` | `disclosure` | A button that shows or hides the content below it. |
+| `breadcrumb` | `link`, `icon` | A trail of links to the pages above the current one, then the current page. |
 | `radio_group` | `input`, `label` | A labelled choice of one among a few options, with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
@@ -298,6 +300,24 @@ stack of collapsibles, each its own Tab stop.
 <.collapsible id="shipping" label="Shipping" open={"shipping" in @open} event="toggle-section">
   <p>Orders leave the warehouse within two working days.</p>
 </.collapsible>
+```
+
+`breadcrumb` is a **molecule** for the APG Breadcrumb: a navigation
+landmark named "Breadcrumb" (the `label` attribute) that holds an ordered
+list of the pages from the top page to the current one. Each `item` but the
+last is a `link` atom to its page; the last is the current page, plain text
+with `aria-current="page"`, and is not a Tab stop. A muted chevron, hidden
+from assistive technology, follows each link and points the other way in a
+right-to-left page. On a narrow screen the trail wraps between items and a
+long item's words wrap within it, so nothing is hidden and the trail never
+scrolls sideways.
+
+```heex
+<.breadcrumb>
+  <:item navigate={~p"/customers"}>Customers</:item>
+  <:item navigate={~p"/customers/#{@customer}"}>{@customer.name}</:item>
+  <:item>Invoice {@invoice.number}</:item>
+</.breadcrumb>
 ```
 
 `radio_group` is a **molecule** for one choice among a few options. A
