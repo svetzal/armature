@@ -14,7 +14,7 @@
   }
   .armature-catalogue-detail { overflow-wrap: anywhere; }
   .armature-catalogue-detail > section > h2 { font-size: var(--armature-text-large); }
-  .armature-catalogue-detail ul a { min-width: var(--armature-target-size); }
+  .armature-catalogue-detail > section > ul a { min-width: var(--armature-target-size); }
   .armature-catalogue-panels article { min-width: var(--armature-space-zero); }
   .armature-catalogue-panels article:only-child { grid-column: 1 / -1; }
   .armature-catalogue-preview-scroll { overflow: auto; max-width: 100%; }
@@ -27,7 +27,8 @@
   .armature-catalogue-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--armature-layout-min-width) * 0.75)), 1fr)); gap: var(--armature-space-2); }
   .armature-catalogue-icons li { display: flex; align-items: center; gap: var(--armature-space-2); padding: var(--armature-space-2); border: var(--armature-border-width) solid var(--armature-line); border-radius: var(--armature-radius-base); }
   .armature-catalogue-icons code { font-family: var(--armature-font-mono); font-size: var(--armature-text-small); }
-  .armature-catalogue-detail ul { list-style: none; padding: var(--armature-space-zero); margin: var(--armature-space-zero); }
+  /* The catalogue's own lists, never the lists inside a live example. */
+  .armature-catalogue-detail > section > ul, .armature-catalogue-icons { list-style: none; padding: var(--armature-space-zero); margin: var(--armature-space-zero); }
   .armature-catalogue-detail h3 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); }
   .armature-catalogue-detail p { overflow-wrap: anywhere; }
   /* The width status reads on the select's line, not beside its label. */
