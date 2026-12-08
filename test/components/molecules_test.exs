@@ -836,8 +836,10 @@ defmodule Armature.Components.MoleculesTest do
       assert text(doc, ".armature-toolbar-actions button") == "Export"
     end
 
-    test "removing the clear button moves focus to the search input", %{doc: doc} do
-      assert focus_targets(doc, "#tools-clear", "phx-remove") == ["#tools-search"]
+    test "the clear button is a clear action for the search, under the ArmatureSearch hook",
+         %{doc: doc} do
+      assert present?(doc, "#tools[phx-hook=ArmatureSearch]")
+      assert present?(doc, "#tools-clear[data-clears=tools-search]")
     end
 
     test "names the clear button with a supplied clear_label" do
