@@ -274,6 +274,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- Date and time inputs sit at the control height, like the other inputs.
+  Chromium padded their parts and picker indicator, which made them 1.5px
+  taller.
 - A panel, an inspector and a record header style only their own heading.
   Their rules matched every `h2` inside them, so a calendar placed in a
   panel showed its month heading at the heading size instead of the base
