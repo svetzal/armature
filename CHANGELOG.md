@@ -10,6 +10,16 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `calendar` organism on a `calendar_day` atom: a month grid with the APG
+  Date Picker Dialog's keys, shipped with the `ArmatureCalendar` hook. The
+  application owns the month and the selected day and passes today; days
+  outside `min` and `max` are disabled but reachable. The week starts on
+  Sunday by default.
+- A `date_picker` organism, with the `ArmatureDatePicker` hook: the native
+  date input with a calendar button that opens `calendar` in a modal dialog.
+  Choosing a day fills the input and sends its input and change events.
+- A `trailing` slot on `field`, for controls in a row after an input.
+- A `calendar` icon, from Lucide.
 - The catalogue's `input` example shows number, date and time inputs with
   `min`, `max` and `step`, some starting outside their bounds.
 - A `collapsible` molecule and its `disclosure` atom: a full-width button

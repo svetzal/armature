@@ -26,6 +26,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   use `type="select"`. Do not hand-build label, hint and error markup;
   `field` binds them with `aria-describedby` and `aria-invalid`. Pass
   `translate_error` to use the application's Gettext.
+- For a date in a form, use `date_picker` with `today` and a
+  `navigate_event` that sets `month`; to choose a day in the page, use
+  `calendar`. Pass today's date in; never let a component read the clock.
 - Use `collapsible` instead of `<details>`, with `open` held in assigns and
   flipped by its `event`, so a redraw never closes it. Stack collapsibles for
   an accordion.

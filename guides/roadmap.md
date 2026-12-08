@@ -49,8 +49,9 @@ each repository's source on 2026-12-04:
 10. **Collapsible (disclosure).** Built as `collapsible`, on the
     `disclosure` atom. An accordion is a stack of them.
 
-Next after the ten: a `date` and `datetime-local` type for `field` (native
-inputs, low cost, the template already uses them), Breadcrumb, and Combobox,
+After the ten, `calendar` and `date_picker` are built (Stacey approved them
+on 2026-12-08). Next: a `datetime-local` type for `field` (a native input,
+low cost), Breadcrumb, and Combobox,
 which the charter's domain-informed forms will need for choosing a related
 record.
 
@@ -69,7 +70,7 @@ record.
 | Bubble | — | Missing | Conversation set; not judged yet. |
 | Button | `button` | Has | Primary and secondary, `tone="error"`. |
 | Button Group | `toolbar` group, `cluster` | Equivalent | A toolbar group when the buttons are one widget; a cluster when they are separate. |
-| Calendar | — | Missing | Poor fit. A grid date picker is a large widget that native date inputs already cover. |
+| Calendar | `calendar` | Has | A month grid with the APG Date Picker Dialog's keys; the application owns the month and the day. |
 | Card | `panel` | Has | Panel is the considered surface. |
 | Carousel | — | Missing | No fit. Hides content and moves on its own; no operator task needs it. |
 | Chart | — | Missing | No fit now. A chart is a business composition or a separate library; Armature's job is the frame around it. |
@@ -80,7 +81,7 @@ record.
 | Command | — | Missing | Weak fit. A command palette is an application feature; it could compose Combobox later. |
 | Context Menu | `action_menu` | Equivalent | A right-click menu hides actions from keyboard and touch users; the menu button shows them. |
 | Data Table | `data_table`, `table_inspector` | Has | Sorting, selection, paging and the keyboard grid. |
-| Date Picker | — | Equivalent | A native `date` input in `field` is the planned route (see "Next after the ten"). |
+| Date Picker | `date_picker` | Has | The native date input with a calendar button that opens `calendar` in a dialog. |
 | Dialog | `dialog` | Has | APG Dialog (Modal); shares its hook with `confirm_dialog`. |
 | Direction | — | Equivalent | The stylesheet uses logical properties, so right-to-left follows the document's `dir`. |
 | Drawer | `sheet` | Equivalent | A bottom drawer is a mobile variant of the same dialog. |

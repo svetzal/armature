@@ -58,6 +58,20 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
 
   def example(:inspector), do: %{render: &inspector_demo/1}
 
+  def example(:calendar),
+    do: %{
+      description:
+        "Today is 18 March 2027 here. Arrows move by day and week, Home and End to the week's ends, Page Up and Page Down by month and with Shift by year; Enter or Space chooses. Days before 5 March and after 20 June are disabled but reachable.",
+      render: &calendar_demo/1
+    }
+
+  def example(:date_picker),
+    do: %{
+      description:
+        "Type a date, or open the calendar with its button: focus goes to the field's date, else today (18 March 2027 here). Choosing a day fills the field; Escape or a click outside closes the calendar. Dates before 5 March and after 20 June 2027 are out of bounds.",
+      render: &date_picker_demo/1
+    }
+
   def example(_id), do: nil
 
   @doc false
@@ -73,7 +87,11 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       filters_open: false,
       tab: "overview",
       tree_tab: "alder",
-      tabs_refreshed: 0
+      tabs_refreshed: 0,
+      calendar_month: ~D[2027-03-01],
+      calendar_selected: nil,
+      due: "",
+      due_month: nil
     }
   end
 
@@ -135,7 +153,26 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   def handle_event("example:tabs-refresh", _params, state),
     do: %{state | tabs_refreshed: state.tabs_refreshed + 1}
 
+  def handle_event("example:calendar-choose", %{"date" => date}, state),
+    do: with_date(date, state, &%{&2 | calendar_selected: &1})
+
+  def handle_event("example:calendar-month", %{"month" => month}, state),
+    do: with_date(month, state, &%{&2 | calendar_month: &1})
+
+  def handle_event("example:due-month", %{"month" => month}, state),
+    do: with_date(month, state, &%{&2 | due_month: &1})
+
+  def handle_event("example:due", %{"due" => due}, state),
+    do: %{state | due: due, due_month: nil}
+
   def handle_event(_event, _params, state), do: state
+
+  defp with_date(iso, state, update) do
+    case Date.from_iso8601(iso) do
+      {:ok, date} -> update.(date, state)
+      {:error, _reason} -> state
+    end
+  end
 
   @doc "Navigation items the navigation and shell demonstrations share."
   def example_nav do
@@ -408,6 +445,58 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   end
 
   attr(:state, :map, required: true)
+
+  @example_today ~D[2027-03-18]
+
+  defp calendar_demo(assigns) do
+    assigns = assign(assigns, :today, @example_today)
+
+    ~H"""
+    <Layouts.stack>
+      <Organisms.calendar
+        id="example-calendar"
+        month={@state.calendar_month}
+        today={@today}
+        selected={@state.calendar_selected}
+        min={~D[2027-03-05]}
+        max={~D[2027-06-20]}
+        event="example:calendar-choose"
+        navigate_event="example:calendar-month"
+      />
+      <p id="example-calendar-status" role="status">
+        {if @state.calendar_selected,
+          do: "Chosen: #{Date.to_iso8601(@state.calendar_selected)}.",
+          else: "No day chosen yet."}
+      </p>
+    </Layouts.stack>
+    """
+  end
+
+  defp date_picker_demo(assigns) do
+    assigns = assign(assigns, :today, @example_today)
+
+    ~H"""
+    <.form for={%{}} id="example-due-form" phx-change="example:due">
+      <Layouts.stack>
+        <Organisms.date_picker
+          id="example-due"
+          name="due"
+          value={@state.due}
+          label="Due date"
+          hint="Between 5 March and 20 June 2027."
+          min="2027-03-05"
+          max="2027-06-20"
+          today={@today}
+          month={@state.due_month}
+          navigate_event="example:due-month"
+        />
+        <p id="example-due-status" role="status">
+          {if @state.due == "", do: "No due date yet.", else: "Due: #{@state.due}."}
+        </p>
+      </Layouts.stack>
+    </.form>
+    """
+  end
 
   defp tabs_demo(assigns) do
     ~H"""

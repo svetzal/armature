@@ -155,6 +155,9 @@ defmodule Armature.Components.Molecules do
   `select` or `textarea`. `type="switch"` is a checkbox with the switch role,
   for a setting that applies at once; it submits like a checkbox. Multiple selects append `[]` to FormField names.
   Caller `aria-describedby` ids are preserved; their elements belong to the caller.
+  The optional `trailing` slot puts controls in a row after an input, such as
+  the calendar button of `Armature.Components.Organisms.date_picker/1`; it
+  applies to the input types, not to select, textarea, checkbox or switch.
   """
   attr(:field, Phoenix.HTML.FormField, default: nil)
   attr(:id, :string, default: nil)
@@ -170,6 +173,7 @@ defmodule Armature.Components.Molecules do
   attr(:multiple, :boolean, default: false)
 
   attr(:rest, :global, include: @field_attributes)
+  slot(:trailing)
 
   def field(assigns) do
     assigns = prepare_field(assigns)
@@ -213,7 +217,18 @@ defmodule Armature.Components.Molecules do
             <Atoms.label for={@id}>{@label}</Atoms.label>
           </div>
         <% _ -> %>
-          <Atoms.input id={@id} name={@name} value={@value} type={@type} {@control_rest} />
+          <Atoms.input
+            :if={@trailing == []}
+            id={@id}
+            name={@name}
+            value={@value}
+            type={@type}
+            {@control_rest}
+          />
+          <div :if={@trailing != []} class={["armature-control-row"]}>
+            <Atoms.input id={@id} name={@name} value={@value} type={@type} {@control_rest} />
+            {render_slot(@trailing)}
+          </div>
       <% end %>
       <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
       <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>

@@ -890,6 +890,67 @@
     padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control));
   }
 
+  /* Calendar: a heading row between the month buttons, then a grid of
+     square day cells. Today has an inset ring in the selected cue, the
+     selected day the accent fill, a disabled day a line through its muted
+     number, and an adjacent month's day a muted number only. The focus ring
+     is drawn inside the cell so its neighbours do not cover it. */
+  .armature-calendar { display: inline-grid; inline-size: max-content; max-inline-size: 100%; gap: var(--armature-space-2); color: var(--armature-ink); font-family: var(--armature-font-sans); font-size: var(--armature-text-control); line-height: var(--armature-line-height); }
+  .armature-calendar-header { display: flex; align-items: center; justify-content: space-between; gap: var(--armature-space-2); }
+  .armature-calendar-header .armature-icon:dir(rtl) { transform: scaleX(-1); }
+  .armature-calendar-heading { margin: var(--armature-space-zero); font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); }
+  .armature-calendar-grid { border-collapse: collapse; }
+  .armature-calendar-weekday { padding: var(--armature-space-zero); color: var(--armature-muted); font-size: var(--armature-text-small); font-weight: var(--armature-weight-emphasis); text-align: center; }
+  .armature-calendar-cell { padding: var(--armature-space-zero); text-align: center; }
+  .armature-calendar-day,
+  .armature-calendar-outside {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: max(var(--armature-control-height-compact), var(--armature-target-size));
+    block-size: max(var(--armature-control-height-compact), var(--armature-target-size));
+    border-radius: var(--armature-radius-base);
+    font-variant-numeric: tabular-nums;
+  }
+  .armature-calendar-day {
+    padding: var(--armature-space-zero);
+    border: none;
+    background: none;
+    color: var(--armature-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .armature-calendar-day:focus-visible { outline-offset: calc(var(--armature-focus-width) * -1); }
+  .armature-calendar-day:hover { background: var(--armature-hover); }
+  .armature-calendar-day[aria-current="date"] { box-shadow: inset var(--armature-space-zero) var(--armature-space-zero) var(--armature-space-zero) var(--armature-border-width) var(--armature-selected-cue); }
+  .armature-calendar-cell[aria-selected="true"] > .armature-calendar-day {
+    background: var(--armature-accent);
+    color: var(--armature-on-accent);
+    font-weight: var(--armature-weight-emphasis);
+  }
+  .armature-calendar-day[aria-disabled="true"] { color: var(--armature-muted); text-decoration: line-through; cursor: not-allowed; }
+  .armature-calendar-day[aria-disabled="true"]:hover { background: none; }
+  .armature-calendar-outside { color: var(--armature-muted); }
+
+  /* Date picker: the native input with the calendar button after it, and
+     the calendar in a popover dialog that the hook places below the input.
+     The browser's own picker indicator is hidden. */
+  .armature-control-row { display: flex; align-items: center; gap: var(--armature-space-2); }
+  .armature-control-row > .armature-input { flex: 1; min-inline-size: var(--armature-space-zero); }
+  .armature-date-picker .armature-input::-webkit-calendar-picker-indicator { display: none; }
+  .armature-date-picker-dialog {
+    position: fixed;
+    inset: auto;
+    margin: var(--armature-space-1) var(--armature-space-zero);
+    padding: var(--armature-space-3);
+    background: var(--armature-paper);
+    color: var(--armature-ink);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+    box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
+  }
+
   /* Spinner: a ring the icon size in the text colour, with a quarter cut
      away, turning once a cycle. The base layer stops it with reduced
      motion. A busy button draws the same ring centred over its words. */

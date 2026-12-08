@@ -39,6 +39,13 @@ defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
 
   def example(:menu_item), do: %{render: &menu_item_demo/1}
 
+  def example(:calendar_day),
+    do: %{
+      description:
+        "A plain day, today, the selected day, a disabled day and a day of the next month, in one week's row.",
+      render: &calendar_day_demo/1
+    }
+
   def example(:tab),
     do: %{
       description: "A selected and an unselected tab; only the selected tab is a Tab stop.",
@@ -280,6 +287,28 @@ defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
       </Atoms.menu_item>
     </div>
     <p role="status">{@state.menu_status}</p>
+    """
+  end
+
+  defp calendar_day_demo(assigns) do
+    ~H"""
+    <table role="grid" aria-label="Example days" class={["armature-calendar-grid"]}>
+      <tbody>
+        <tr>
+          <Atoms.calendar_day date={~D[2027-03-29]} tab_stop />
+          <Atoms.calendar_day date={~D[2027-03-30]} today />
+          <Atoms.calendar_day date={~D[2027-03-31]} selected />
+          <Atoms.calendar_day date={~D[2027-04-01]} outside />
+        </tr>
+      </tbody>
+    </table>
+    <table role="grid" aria-label="Example disabled day" class={["armature-calendar-grid"]}>
+      <tbody>
+        <tr>
+          <Atoms.calendar_day date={~D[2027-03-28]} disabled tab_stop />
+        </tr>
+      </tbody>
+    </table>
     """
   end
 

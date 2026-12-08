@@ -305,6 +305,53 @@ defmodule Armature.Components.Atoms do
   end
 
   @doc """
+  One day in a calendar grid: a gridcell that holds a button named by the
+  day number.
+
+  `selected` marks the gridcell selected, `today` marks the button as the
+  current date, and `disabled` makes the button `aria-disabled`: it stays
+  focusable and should carry no action. `tab_stop` makes the button the
+  grid's Tab stop; every other day takes `tabindex="-1"`. An `outside` day
+  belongs to an adjacent month: it shows its number, hidden from assistive
+  technology, and is not a button. The button carries `data-date` with the
+  ISO date. `Armature.Components.Organisms.calendar/1` renders its days with
+  this atom.
+  """
+  attr(:date, Date, required: true)
+  attr(:outside, :boolean, default: false)
+  attr(:selected, :boolean, default: false)
+  attr(:today, :boolean, default: false)
+  attr(:disabled, :boolean, default: false)
+  attr(:tab_stop, :boolean, default: false)
+  attr(:rest, :global)
+
+  def calendar_day(%{outside: true} = assigns) do
+    ~H"""
+    <td class={["armature-calendar-cell"]}>
+      <span class={["armature-calendar-outside"]} aria-hidden="true">{@date.day}</span>
+    </td>
+    """
+  end
+
+  def calendar_day(assigns) do
+    ~H"""
+    <td class={["armature-calendar-cell"]} aria-selected={to_string(@selected)}>
+      <button
+        type="button"
+        class={["armature-calendar-day"]}
+        tabindex={if(@tab_stop, do: "0", else: "-1")}
+        aria-current={@today && "date"}
+        aria-disabled={@disabled && "true"}
+        data-date={Date.to_iso8601(@date)}
+        {@rest}
+      >
+        {@date.day}
+      </button>
+    </td>
+    """
+  end
+
+  @doc """
   One tab in a tab list: a native button with the `tab` role.
 
   `selected` sets `aria-selected` and makes the tab the tab list's Tab stop;
