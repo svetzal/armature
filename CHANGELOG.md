@@ -278,6 +278,12 @@ Until 1.0.0, a minor version can change the public surface.
   Their rules matched every `h2` inside them, so a calendar placed in a
   panel showed its month heading at the heading size instead of the base
   text size, and a panel in an inspector lost its heading size.
+- Tables, side navs, fields, record headers and table toolbars style only
+  their own parts. Their rules matched any cell, row, paragraph, navigation
+  link or form inside them, so a date picker's calendar in a table cell took
+  sticky table headers and row heights, a field's hint in a record header's
+  actions took the context line's style, and a navigation in a side nav's
+  footnote took the side nav's link style.
 - A disabled checkbox's or switch's label is muted, as a disabled radio's
   already was. It was drawn in full ink.
 - The inspector templates' skip link is hidden until it has focus, as the

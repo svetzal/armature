@@ -1234,7 +1234,7 @@ control sizes are minimums, allowing text to grow.
 | Compact cells: 6px × 16px, 34px rows | `table-cell-padding-compact`, `table-row-height-compact`; `data-density="compact"` |
 | Rows: 1px line dividers, hover/focus surface, selected surface and 3px inset accent bar | `border-width`, `line`, `hover`, `selected`, `cue-width`, `accent`; first-cell shadow |
 | Secondary cell line: muted, 11px | `td small`, `muted`, `text-micro` |
-| Inline sorting with faint arrow, stronger on hover/active | `.armature-table thead .armature-button`, `sort-opacity`, `opacity-full`, active heading rule |
+| Inline sorting with faint arrow, stronger on hover/active | `.armature-table > thead .armature-button`, `sort-opacity`, `opacity-full`, active heading rule |
 | Toolbar: 8px × 16px, bottom divider, actions at end | `space-2`, `space-4`, `border-width`, `line`; action auto margin |
 | Search: 240px, decorative leading icon, named clear action inside | `search-width`; search layout and Clear search button |
 | Pagination: 10px × 16px, top divider, 12px muted tabular range, compact buttons | `space-detail`, `space-4`, `border-width`, `line`, `text-small`, `muted`, `control-height-compact` |

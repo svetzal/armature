@@ -294,13 +294,13 @@
   .armature-side-nav-brand:has(.armature-side-nav-mark) small { grid-column: 2; }
   .armature-side-nav-brand small { display: block; font-size: var(--armature-text-small); font-weight: var(--armature-weight-normal); letter-spacing: normal; color: var(--armature-rail-muted); }
   .armature-side-nav > .armature-eyebrow { color: var(--armature-rail-muted); padding: var(--armature-space-detail) var(--armature-space-3); }
-  .armature-side-nav nav { display: flex; flex-direction: column; gap: var(--armature-space-rail-gap); }
-  .armature-side-nav nav > a { display: flex; align-items: center; min-height: max(var(--armature-target-enhanced), var(--armature-target-size)); padding: var(--armature-space-nav) var(--armature-space-3); border-radius: var(--armature-radius-base); color: var(--armature-rail-text); text-decoration: none; transition: outline-color var(--armature-duration-fast) var(--armature-easing); }
-  .armature-side-nav nav > a:hover { outline: var(--armature-border-width) solid var(--armature-rail-muted); outline-offset: calc(var(--armature-border-width) * -1); }
-  .armature-side-nav nav > a[aria-current="page"] { background: var(--armature-rail-current-surface); color: var(--armature-rail-current-text); font-weight: var(--armature-weight-emphasis); }
+  .armature-side-nav > nav { display: flex; flex-direction: column; gap: var(--armature-space-rail-gap); }
+  .armature-side-nav > nav > a { display: flex; align-items: center; min-height: max(var(--armature-target-enhanced), var(--armature-target-size)); padding: var(--armature-space-nav) var(--armature-space-3); border-radius: var(--armature-radius-base); color: var(--armature-rail-text); text-decoration: none; transition: outline-color var(--armature-duration-fast) var(--armature-easing); }
+  .armature-side-nav > nav > a:hover { outline: var(--armature-border-width) solid var(--armature-rail-muted); outline-offset: calc(var(--armature-border-width) * -1); }
+  .armature-side-nav > nav > a[aria-current="page"] { background: var(--armature-rail-current-surface); color: var(--armature-rail-current-text); font-weight: var(--armature-weight-emphasis); }
   .armature-side-nav :focus-visible { outline-color: var(--armature-rail-focus); }
-  .armature-side-nav nav > a[aria-current="page"]:focus-visible { outline-color: var(--armature-rail-current-focus); outline-offset: calc(var(--armature-focus-width) * -1); }
-  .armature-side-nav nav > a:active { transform: translateY(var(--armature-press-offset)); }
+  .armature-side-nav > nav > a[aria-current="page"]:focus-visible { outline-color: var(--armature-rail-current-focus); outline-offset: calc(var(--armature-focus-width) * -1); }
+  .armature-side-nav > nav > a:active { transform: translateY(var(--armature-press-offset)); }
   .armature-side-nav-footnote { margin-top: auto; padding: var(--armature-space-6) var(--armature-space-3) var(--armature-space-zero); font-size: var(--armature-text-micro); color: var(--armature-rail-muted); }
   .armature-top-bar { font-family: var(--armature-font-sans); line-height: var(--armature-line-height); padding: var(--armature-space-top-bar) var(--armature-space-shell); background: var(--armature-paper); border-bottom: var(--armature-border-width) solid var(--armature-line); font-size: var(--armature-text-micro); color: var(--armature-muted); }
   .armature-top-bar > .armature-cluster, .armature-page-heading > .armature-cluster, .armature-panel > .armature-cluster { justify-content: space-between; }
@@ -433,12 +433,12 @@
     .armature-side-nav { flex-direction: row; flex-wrap: wrap; padding: var(--armature-space-3); }
     .armature-side-nav-brand { flex-basis: 100%; padding: var(--armature-space-zero) var(--armature-space-3); margin: var(--armature-space-zero); border: none; font-size: var(--armature-text-brand); }
     .armature-side-nav-brand small, .armature-side-nav > .armature-eyebrow, .armature-side-nav-footnote { display: none; }
-    .armature-side-nav nav { flex-direction: row; flex-wrap: wrap; }
+    .armature-side-nav > nav { flex-direction: row; flex-wrap: wrap; }
     .armature-app-shell-content { padding-inline: var(--armature-space-4); }
     .armature-page-heading, .armature-top-bar { padding-inline: var(--armature-space-4); }
   }
   @media (forced-colors: active) {
-    .armature-grouped-nav-links a[aria-current="page"], .armature-side-nav a[aria-current="page"] { border: var(--armature-border-width) solid var(--armature-selected-cue); }
+    .armature-grouped-nav-links a[aria-current="page"], .armature-side-nav > nav > a[aria-current="page"] { border: var(--armature-border-width) solid var(--armature-selected-cue); }
   }
 
   .armature-button, .armature-input, .armature-select, .armature-textarea {
@@ -1063,7 +1063,7 @@
   .armature-label, .armature-notice-title { font-weight: var(--armature-weight-emphasis); }
   .armature-hint { color: var(--armature-muted); }
   .armature-errors { color: var(--armature-error-emphasis); }
-  .armature-field p { margin: var(--armature-space-zero); }
+  .armature-field > p, .armature-field > .armature-errors > p { margin: var(--armature-space-zero); }
   .armature-hint, .armature-errors, .armature-status { font-size: var(--armature-text-small); }
   .armature-status {
     font-size: var(--armature-text-micro);
@@ -1144,22 +1144,22 @@
   }
 
   .armature-table { width: 100%; white-space: nowrap; border-collapse: separate; border-spacing: var(--armature-space-zero); }
-  .armature-table caption { white-space: normal; text-align: start; padding: var(--armature-space-3); font-weight: var(--armature-weight-emphasis); }
-  .armature-table th, .armature-table td {
+  .armature-table > caption { white-space: normal; text-align: start; padding: var(--armature-space-3); font-weight: var(--armature-weight-emphasis); }
+  .armature-table > thead > tr > th, .armature-table > tbody > tr > td {
     padding: var(--armature-table-cell-padding);
     text-align: start;
     border-bottom: var(--armature-border-width) solid var(--armature-line);
   }
-  .armature-table th { position: sticky; top: var(--armature-space-zero); background: var(--armature-canvas); color: var(--armature-muted); font-size: var(--armature-text-micro); font-weight: var(--armature-weight-emphasis); padding: var(--armature-space-detail) var(--armature-space-4); }
+  .armature-table > thead > tr > th { position: sticky; top: var(--armature-space-zero); background: var(--armature-canvas); color: var(--armature-muted); font-size: var(--armature-text-micro); font-weight: var(--armature-weight-emphasis); padding: var(--armature-space-detail) var(--armature-space-4); }
   /* During keyboard interaction, headings join the flow so they cannot obscure focus. */
-  .armature-table-scroll:focus-within th { position: static; }
+  .armature-table-scroll:focus-within > .armature-table > thead > tr > th { position: static; }
   .armature-table .armature-numeric { text-align: end; font-variant-numeric: tabular-nums; }
-  .armature-table-striped tbody tr:nth-child(even) { background: var(--armature-stripe); }
-  .armature-table tbody tr:hover, .armature-table tbody tr:focus-within { background: var(--armature-hover); }
-  .armature-table tbody tr.armature-row-selected { background: var(--armature-selected); }
+  .armature-table-striped > tbody > tr:nth-child(even) { background: var(--armature-stripe); }
+  .armature-table > tbody > tr:hover, .armature-table > tbody > tr:focus-within { background: var(--armature-hover); }
+  .armature-table > tbody > tr.armature-row-selected { background: var(--armature-selected); }
   /* Sort headings read as heading text, not as boxed buttons. They keep the
      target size and the base focus ring; a faint glyph marks unsorted columns. */
-  .armature-table thead .armature-button {
+  .armature-table > thead .armature-button {
     min-height: var(--armature-target-size);
     padding: var(--armature-space-zero) var(--armature-space-1);
     border-style: none;
@@ -1167,9 +1167,9 @@
     font: inherit;
     color: var(--armature-muted);
   }
-  .armature-table thead .armature-button:hover { background: var(--armature-hover); box-shadow: none; }
+  .armature-table > thead .armature-button:hover { background: var(--armature-hover); box-shadow: none; }
   th[aria-sort] .armature-button { color: var(--armature-ink); }
-  .armature-table thead .armature-button .armature-icon svg { width: var(--armature-text-small); height: var(--armature-text-small); }
+  .armature-table > thead .armature-button .armature-icon svg { width: var(--armature-text-small); height: var(--armature-text-small); }
   th:not([aria-sort]) .armature-button .armature-icon { opacity: var(--armature-sort-opacity); }
   th:not([aria-sort]) .armature-button:hover .armature-icon { opacity: var(--armature-opacity-full); }
   .armature-table-toolbar, .armature-pagination, .armature-record-header,
@@ -1180,7 +1180,7 @@
     gap: var(--armature-space-3);
   }
   .armature-table-toolbar, .armature-pagination, .armature-record-header { justify-content: space-between; padding: var(--armature-space-3); }
-  .armature-table-toolbar form, .armature-pagination form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--armature-space-2); }
+  .armature-table-toolbar > form, .armature-pagination > form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--armature-space-2); }
   .armature-inspector {
     padding: var(--armature-space-panel);
     background: var(--armature-canvas);
@@ -1190,8 +1190,8 @@
 
   .armature-inspector:focus-visible { outline-offset: var(--armature-focus-offset); }
   .armature-inspector > h2 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
-  .armature-record-header > div > h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
-  .armature-record-header p, .armature-table-empty, .armature-list-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
+  .armature-record-header > div:first-child > h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
+  .armature-record-header > div:first-child > p, .armature-table-empty, .armature-list-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
   .armature-inspector-workflow > .armature-split {
     margin-top: var(--armature-space-zero);
     gap: var(--armature-space-zero);
@@ -1227,14 +1227,14 @@
   .armature-select[multiple] { appearance: auto; padding-inline-end: var(--armature-space-detail); }
   .armature-select-wrap:has(> .armature-select[multiple])::after { content: none; }
   .armature-input:hover, .armature-select:hover, .armature-textarea:hover { border-color: var(--armature-accent); }
-  .armature-table td { height: var(--armature-table-row-height); box-sizing: border-box; font-size: var(--armature-text-control); }
-  .armature-table[data-density="compact"] td { padding: var(--armature-table-cell-padding-compact); height: var(--armature-table-row-height-compact); }
-  .armature-table td small { display: block; color: var(--armature-muted); font-size: var(--armature-text-micro); }
-  .armature-table tbody tr.armature-row-selected td:first-child { box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
+  .armature-table > tbody > tr > td { height: var(--armature-table-row-height); box-sizing: border-box; font-size: var(--armature-text-control); }
+  .armature-table[data-density="compact"] > tbody > tr > td { padding: var(--armature-table-cell-padding-compact); height: var(--armature-table-row-height-compact); }
+  .armature-table > tbody > tr > td small { display: block; color: var(--armature-muted); font-size: var(--armature-text-micro); }
+  .armature-table > tbody > tr.armature-row-selected > td:first-child { box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
 
   /* A grid cell's focus ring sits inside the cell, so it never overlaps its
      neighbours or hides under the scroll region's edge. */
-  .armature-table[role="grid"] th:focus-visible, .armature-table[role="grid"] td:focus-visible {
+  .armature-table[role="grid"] > thead > tr > th:focus-visible, .armature-table[role="grid"] > tbody > tr > td:focus-visible {
     outline-offset: calc(var(--armature-focus-width) * -1);
   }
   .armature-clickable-row { cursor: pointer; }
@@ -1293,7 +1293,7 @@
   .armature-table-toolbar { padding: var(--armature-space-2) var(--armature-space-4); border-bottom: var(--armature-border-width) solid var(--armature-line); justify-content: start; }
   .armature-table-toolbar [role="status"] { color: var(--armature-muted); font-size: var(--armature-text-small); font-variant-numeric: tabular-nums; }
   .armature-toolbar-actions { margin-inline-start: auto; }
-  .armature-table-toolbar form { max-width: 100%; min-width: var(--armature-space-zero); }
+  .armature-table-toolbar > form { max-width: 100%; min-width: var(--armature-space-zero); }
   .armature-search { display: flex; position: relative; align-items: center; width: var(--armature-search-width); max-width: 100%; }
   .armature-search > .armature-icon { position: absolute; inset-inline-start: var(--armature-space-detail); pointer-events: none; }
   .armature-search .armature-input { width: 100%; min-width: var(--armature-space-zero); min-height: max(var(--armature-control-height-compact), var(--armature-target-size)); padding-block: var(--armature-space-1); padding-inline: var(--armature-control-height-compact) calc(var(--armature-target-size) + var(--armature-space-2)); }
@@ -1304,7 +1304,7 @@
   .armature-pagination .armature-button { padding-inline: var(--armature-space-detail); }
   .armature-pagination .armature-label, .armature-grouped-nav-picker .armature-label { font-weight: inherit; }
   .armature-record-header { padding: var(--armature-space-panel); border-bottom: var(--armature-border-width) solid var(--armature-line); }
-  .armature-record-header p { color: var(--armature-muted); font-size: var(--armature-text-small); padding-block: var(--armature-space-1); }
+  .armature-record-header > div:first-child > p { color: var(--armature-muted); font-size: var(--armature-text-small); padding-block: var(--armature-space-1); }
 
   .armature-inspector-workflow { position: relative; container-type: inline-size; border: var(--armature-border-width) solid var(--armature-line); border-radius: var(--armature-radius-panel); background: var(--armature-paper); }
 
