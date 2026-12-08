@@ -629,8 +629,9 @@ months' days that fill the first and last weeks are muted numbers, not
 buttons. The focus ring is drawn inside the cell.
 
 `date_picker` is an **organism** that keeps the native date input of
-`field`, with its keys and validation, and replaces the browser's picker
-indicator with a calendar `icon_button`. The button opens a `calendar` in a
+`field`, with its keys and validation, and adds a calendar `icon_button`.
+Armature hides the browser's picker indicator on every date and time input,
+so a plain input is typed and this is how a person gets a calendar. The button opens a `calendar` in a
 modal dialog below the input. Choosing a day fills the input and sends its
 input and change events, so the form's `phx-change` sees it as typed. `min`
 and `max` bound the input and disable the calendar's days outside them. The

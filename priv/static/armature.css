@@ -813,11 +813,13 @@
   .armature-icon { display: inline-flex; vertical-align: middle; }
   .armature-icon svg { width: var(--armature-text-large); height: var(--armature-text-large); }
   .armature-input, .armature-select, .armature-textarea { max-width: 100%; }
-  /* Chromium pads a date or time input's parts and its picker indicator
-     inside the content box, which makes the input taller than the control
-     height. */
-  .armature-input::-webkit-datetime-edit-fields-wrapper,
-  .armature-input::-webkit-calendar-picker-indicator { padding-block: var(--armature-space-zero); }
+  /* Chromium pads a date or time input's parts inside the content box,
+     which makes the input taller than the control height. */
+  .armature-input::-webkit-datetime-edit-fields-wrapper { padding-block: var(--armature-space-zero); }
+  /* A plain date or time input is typed; date_picker gives a calendar.
+     Chromium's picker indicator would be a Tab stop after the last part,
+     which the UX contract does not have. */
+  .armature-input::-webkit-calendar-picker-indicator { display: none; }
   /* The ArmatureDateTime hook marks a date or time input whose every part is
      empty; the browser gives no way to mute one part. */
   .armature-input[data-empty] { color: var(--armature-muted); }
@@ -945,11 +947,9 @@
   .armature-calendar-outside { color: var(--armature-muted); }
 
   /* Date picker: the native input with the calendar button after it, and
-     the calendar in a popover dialog that the hook places below the input.
-     The browser's own picker indicator is hidden. */
+     the calendar in a popover dialog that the hook places below the input. */
   .armature-control-row { display: flex; align-items: center; gap: var(--armature-space-2); }
   .armature-control-row > .armature-input { flex: 1; min-inline-size: var(--armature-space-zero); }
-  .armature-date-picker .armature-input::-webkit-calendar-picker-indicator { display: none; }
   .armature-date-picker-dialog {
     position: fixed;
     inset: auto;

@@ -176,6 +176,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- Every date, time and date and time `input` and `field` hides the
+  browser's picker indicator, the calendar or clock glyph at the input's
+  inline end, so Tab leaves the input after its last part. This is a
+  visible change: a plain input is typed, and `date_picker` is how a person
+  gets a calendar. A tap on a touch screen still focuses the input.
 - The browser suite is a required local quality gate, and fixes the browser's
   locale so the date and time key tests give the same result on every host.
 
