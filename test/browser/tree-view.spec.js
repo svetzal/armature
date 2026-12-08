@@ -383,6 +383,29 @@ test.describe('appearance', () => {
     }
   });
 
+  // Stacey chose full-width rows: only the contents indent.
+  test('a level-3 row spans the tree: its selected surface and focus ring start at the tree\'s inline edge', async ({ page }) => {
+    const tree = page.locator('#example-files');
+    await focusFiles(page, 'guides');
+    await press(page, 'ArrowRight');
+    await expect(files(page, 'guides')).toHaveAttribute('aria-expanded', 'true');
+    await press(page, 'ArrowDown', 'Enter');
+    const install = files(page, 'install');
+    await expect(install).toHaveAttribute('aria-selected', 'true');
+    await expect(install).toHaveAttribute('aria-level', '3');
+    const row = install.locator(':scope > .armature-tree-row');
+    const treeBox = await tree.boundingBox();
+    const rowBox = await row.boundingBox();
+    expect(rowBox.x).toBeCloseTo(treeBox.x, 0);
+    expect(rowBox.width).toBeCloseTo(treeBox.width, 0);
+    expect(await row.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenValue(tree, 'color', '--armature-selected'));
+    expect(await row.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+    const toggle = await row.locator(':scope > .armature-tree-toggle').boundingBox();
+    const space2 = await px(tree, '--armature-space-2');
+    const space4 = await px(tree, '--armature-space-4');
+    expect(toggle.x - treeBox.x).toBeCloseTo(space2 + 2 * space4, 0);
+  });
+
   test('an end node keeps the chevron space, so words at one level line up', async ({ page }) => {
     const guides = await page.locator('#example-files-node-guides-words').boundingBox();
     const readme = await page.locator('#example-files-node-readme-words').boundingBox();
@@ -395,11 +418,8 @@ test.describe('appearance', () => {
     const empty = page.locator('#example-files-node-scratch-empty');
     await expect(empty).toBeVisible();
     const readme = await page.locator('#example-files-node-readme-words').boundingBox();
-    expect((await empty.evaluate(el => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return range.getBoundingClientRect().x;
-    }))).toBeCloseTo(readme.x, 0);
+    expect((await empty.locator(':scope > span:last-child').boundingBox()).x).toBeCloseTo(readme.x, 0);
+    await expect(empty).toHaveText('Empty');
     const tree = page.locator('#example-files');
     expect(await empty.evaluate(el => getComputedStyle(el).color)).toBe(await tokenValue(tree, 'color', '--armature-muted'));
     expect(await empty.evaluate(el => getComputedStyle(el).fontSize)).toBe(await tokenValue(tree, 'font-size', '--armature-text-small'));

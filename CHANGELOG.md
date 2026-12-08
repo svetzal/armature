@@ -47,7 +47,10 @@ Until 1.0.0, a minor version can change the public surface.
   `expanded` and `selected` and handles `expand_event` and `select_event`.
   A parent whose `children` are `:not_loaded` is busy until the application
   loads them; an expanded parent with no children shows "Empty", and a tree
-  with no nodes shows "No items". Register the hook in your LiveSocket.
+  with no nodes shows "No items". Rows are full width: the selected
+  surface, bar and focus ring start at the tree's inline edge, and each
+  level indents a row's contents with spacers, so no inline style is
+  needed at any depth. Register the hook in your LiveSocket.
 
 - A `combobox` organism, with the `ArmatureCombobox` hook: the APG
   Combobox with a listbox popup and list autocomplete with manual

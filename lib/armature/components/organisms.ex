@@ -743,6 +743,7 @@ defmodule Armature.Components.Organisms do
       phx-mounted={JS.ignore_attributes(["tabindex"])}
     >
       <div class={["armature-tree-row"]}>
+        <.tree_indent levels={@node.level - 1} />
         <span class={["armature-tree-toggle"]} aria-hidden="true">
           <span :if={@node.busy?} class={["armature-spinner-ring"]}></span>
           <Atoms.icon
@@ -754,7 +755,9 @@ defmodule Armature.Components.Organisms do
       </div>
       <span :if={@node.busy?} id={@node_id <> "-loading"} hidden>{@loading_text}</span>
       <p :if={@node.empty?} id={@node_id <> "-empty"} class={["armature-tree-empty"]}>
-        {@empty_text}
+        <.tree_indent levels={@node.level} />
+        <span class={["armature-tree-toggle"]} aria-hidden="true"></span>
+        <span>{@empty_text}</span>
       </p>
       <ul :if={@node.children != []} role="group">
         <.tree_item
