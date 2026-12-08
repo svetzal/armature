@@ -16,6 +16,19 @@ module.exports = defineConfig({
     // process locale, not from the context's `locale` option.
     launchOptions: { env: { ...process.env, LANGUAGE: 'en_US' } },
   },
+  projects: [
+    { name: 'chromium' },
+    // Browsers disagree on Left and Right in a right-to-left range input:
+    // Chromium moves the thumb the way the arrow points and WebKit does not.
+    // ArmatureSlider evens them out, so its right-to-left tests also run in
+    // WebKit.
+    {
+      name: 'webkit-slider-rtl',
+      testMatch: /slider\.spec\.js/,
+      grep: /right-to-left/,
+      use: { browserName: 'webkit' },
+    },
+  ],
   webServer: {
     command: 'MIX_ENV=test mix run --no-halt test/browser/server.exs',
     env: { MIX_BUILD_PATH: require('node:path').resolve('_build/browser') },
