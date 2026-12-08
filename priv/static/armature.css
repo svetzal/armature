@@ -828,6 +828,9 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
+  /* The trail's links are spaced by their chevrons, so each is as wide as
+     its words; a target-size minimum width would leave uneven gaps. */
+  .armature-breadcrumb > ol > li > .armature-link { min-width: var(--armature-space-zero); }
   .armature-breadcrumb > ol > li > [aria-current="page"] {
     color: var(--armature-ink);
     font-weight: var(--armature-weight-emphasis);

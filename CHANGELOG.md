@@ -15,7 +15,8 @@ Until 1.0.0, a minor version can change the public surface.
   to the pages above the current one, then the current page as plain text
   with `aria-current="page"`. Muted chevrons hidden from assistive
   technology separate the items and flip in a right-to-left page. On a
-  narrow screen the trail wraps and hides nothing.
+  narrow screen the trail wraps and hides nothing. Each link is as wide as
+  its words, so the gaps between items are equal on a coarse pointer too.
 - A date and time input: `type="datetime-local"` on `input` and `field`,
   with the date's parts, then the time's. It carries the `ArmatureDateTime`
   hook, so it is muted while every part is empty, and it is as tall as a
