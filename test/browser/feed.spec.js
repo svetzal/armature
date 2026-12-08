@@ -199,8 +199,20 @@ test.describe('keeping the place', () => {
     const before = await top(article(page, 21));
     await finishLoading(page);
     await expect(article(page, 13)).toBeAttached();
-    expect(Math.abs(await top(article(page, 21)) - before)).toBeLessThanOrEqual(1);
+    expect(await top(article(page, 21))).toBe(before);
     expect(await focused(page)).toBe('entry-21');
+  });
+
+  test('when the first article is the one in view, its words stay put as it gains the divider above it', async ({ page }) => {
+    await loadToLatest(page);
+    await article(page, 17).evaluate(el => el.scrollIntoView({ block: 'start' }));
+    await focusQuietly(article(page, 17));
+    await expect(page.locator('#example-feed-loading-before')).toBeAttached();
+    const words = page.locator('#example-feed-article-entry-17-byline');
+    const before = await top(words);
+    await finishLoading(page);
+    await expect(article(page, 13)).toBeAttached();
+    expect(await top(words)).toBe(before);
   });
 
   test('an article added after the last keeps the feed at its end when it was at the end', async ({ page }) => {
