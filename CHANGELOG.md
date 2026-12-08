@@ -17,7 +17,9 @@ Until 1.0.0, a minor version can change the public surface.
   (default 5), Home and End to the ends, and a drag moves it without moving
   focus. Each settled position goes to `resize_event`, and the application
   renders it back. A narrow split stacks its regions and hides the
-  separator. The position is a class, so the split needs no inline style.
+  separator. The settled position is a class, so the split renders no
+  inline style; during a drag the hook sets the first region's width from
+  script, so it follows the pointer, and clears it on release.
   Register the hook in your LiveSocket.
 
 - A `tree_grid` organism, with the `ArmatureTreegrid` hook: the APG
