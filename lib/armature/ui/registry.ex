@@ -391,6 +391,15 @@ defmodule Armature.UI.Registry do
         uses: [:field, :icon_button, :calendar]
       },
       %Node{
+        id: :combobox,
+        level: :organism,
+        module: Organisms,
+        function: :combobox,
+        purpose:
+          "A field that chooses one option from those the application filters as a person types.",
+        uses: [:field, :icon_button]
+      },
+      %Node{
         id: :tabs,
         level: :organism,
         module: Organisms,

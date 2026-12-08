@@ -51,8 +51,8 @@ each repository's source on 2026-12-04:
 
 After the ten, `calendar` and `date_picker` are built (Stacey approved them
 on 2026-12-08), and so are the `datetime-local` type for `input` and
-`field` and the `breadcrumb` molecule. Next: Combobox, which the charter's
-domain-informed forms will need for choosing a related record.
+`field`, the `breadcrumb` molecule and the `combobox` organism, which the
+charter's domain-informed forms need for choosing a related record.
 
 ## Inventory
 
@@ -76,7 +76,7 @@ domain-informed forms will need for choosing a related record.
 | Checkbox | `field` with `type="checkbox"` | Has | Native checkbox with label, hint and errors. |
 | Code Block | — | Missing | Weak fit. A `pre` region with a copy button would fit; syntax highlighting would add a JavaScript dependency. Molecule from `icon_button`, with a focusable named scroll region and a status for "Copied". No APG pattern. Need: none shown; Bedrock has only the inline `code` atom and its owners are not technical. |
 | Collapsible | `collapsible`, `disclosure` | Has | The application owns the open state, so a redraw never closes it. |
-| Combobox | — | Missing | Fits later. An input with a listbox popup for choosing from many options or related records. Molecule with a hook. APG: Combobox. High cost. |
+| Combobox | `combobox` | Has | The APG Combobox with a listbox popup and list autocomplete with manual selection; the application filters on the server. An organism on `field`, with a hook. |
 | Command | — | Missing | Weak fit. A command palette is an application feature; it could compose Combobox later. |
 | Context Menu | `action_menu` | Equivalent | A right-click menu hides actions from keyboard and touch users; the menu button shows them. |
 | Data Table | `data_table`, `table_inspector` | Has | Sorting, selection, paging and the keyboard grid. |

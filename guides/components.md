@@ -17,9 +17,10 @@ widget is one Tab stop with arrow-key movement inside; its hook gives it that
 [the tabs hook](#the-tabs-hook) and [the calendar hook](#the-calendar-hook)); the
 [date picker hook](#the-date-picker-hook) opens the calendar dialog, the
 [dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
-[toasts hook](#the-toasts-hook) times toasts, and the
+[toasts hook](#the-toasts-hook) times toasts, the
 [date and time hook](#the-date-and-time-hook) mutes an empty date, time, or
-date and time input. Without its hook each composite still
+date and time input, and the [combobox hook](#the-combobox-hook) opens and
+moves through the combobox's options. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -46,6 +47,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `toast_group` | None (see the UX contract) | A toast never takes focus. Each dismiss button is a Tab stop; Enter and Space dismiss, and focus returns to where it was before it entered the stack. |
 | `calendar` | Grid of the Date Picker Dialog | Three Tab stops: Previous month, Next month, then the grid, which is one stop on the selected day, else today, else the first enabled day. Left and Right move by day, Up and Down by week; Home and End go to the first and last day of the week; Page Up and Page Down move by month, and with Shift by year. Moving into another month shows it. Page Up and Page Down stop at the month of `min` or `max`, on that day; an arrow, Home or End that would leave for a month outside the bounds does nothing. Enter and Space choose; on a disabled day, which is reachable, they do nothing. Enter and Space on a month button show that month and keep focus; on a disabled month button, which is reachable, they do nothing. |
 | `date_picker` | Date Picker Dialog | The date input keeps its native keys; the calendar button is the next Tab stop. Enter or Space on the button opens the dialog with focus on the input's date, else today. Inside, the calendar's keys, and Tab and Shift+Tab wrap. Enter or Space on a day fills the input, closes the dialog and returns focus to the button. Escape closes without a change and returns focus to the button; a click outside closes it. |
+| `combobox` | Combobox, list autocomplete with manual selection | One Tab stop; focus stays in the input. Typing opens the popup and asks the application for options. Down and Up open the popup on the first or last option, then move and wrap; Alt+Down opens it with no option in visual focus, Alt+Up closes it. Enter chooses the option in visual focus and closes the popup; with none, it closes the popup; it never submits the form while the popup is open. Escape closes the popup, then empties the input and clears the choice. Home, End, Left and Right move the text cursor. Tab and Shift+Tab never choose: leaving puts back the chosen option's words, and an emptied input clears the choice. The clear button is not a Tab stop. |
 | `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
@@ -119,6 +121,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `toast_group` | `notice`, `icon_button` | Phoenix flash messages as announced, dismissible toasts. |
 | `calendar` | `calendar_day`, `icon_button` | A month grid for choosing a day, the month and day owned by the caller. |
 | `date_picker` | `field`, `icon_button`, `calendar` | A native date field with a calendar button that opens a calendar dialog. |
+| `combobox` | `field`, `icon_button` | A field that chooses one option from those the application filters as a person types. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -665,6 +668,36 @@ application passes `today` and handles `navigate_event` by setting `month`;
 </.form>
 ```
 
+`combobox` is an **organism** for choosing one option, such as a related
+record, from options the application filters as a person types: the APG
+Combobox with a listbox popup and list autocomplete with manual selection.
+It composes `field`, so it has the field's label, hint and errors, with a
+clear `icon_button` at the input's inline end. The value is the chosen
+option, never the typed words: the input shows `selected_label`, and a
+hidden input submits `value` under the field's name. As the words change,
+the hook sends `search_event` with the input's `id` and the `query`; set
+`options` to the matches, as `{label, value}` or `{label, value, detail}`.
+Choosing sets the hidden input and sends its input and change events, so
+handle the form's `phx-change` by setting `value` and `selected_label`.
+
+```heex
+<.form for={@form} id="invoice" phx-change="validate">
+  <.combobox field={@form[:customer_id]} label="Customer" selected_label={@customer_name}
+    options={@customer_options} search_event="search-customers" />
+</.form>
+```
+
+```elixir
+def handle_event("search-customers", %{"query" => query}, socket),
+  do: {:noreply, assign(socket, :customer_options, Customers.options_matching(query))}
+```
+
+The popup is a list below the input, at least as wide; it shows up to eight
+options before it scrolls, and the option in visual focus has the
+`--armature-selected` background. With no options it says "No matches".
+A polite status announces the count. `no_matches_text`, `clear_label` and
+`results_text` (a function of the count) are the words.
+
 ### The calendar hook
 
 The server renders the month with one day as the grid's Tab stop, and each
@@ -684,6 +717,16 @@ while every part is empty, and removes it once any part has a value. The
 stylesheet draws a `data-empty` input in `--armature-muted`. Without the
 hook every part is ink.
 
+### The combobox hook
+
+The `ArmatureCombobox` hook gives the combobox its keys, its popup and its
+announcements; without it the input is a text field that submits nothing.
+It sends `search_event` on each change of the words, places the popup below
+the input, keeps focus in the input and marks the option in visual focus
+with `aria-activedescendant` and `aria-selected`. When the application
+renders new options, visual focus returns to the input. A redraw keeps the
+popup open and the visual focus where it was.
+
 ### The date picker hook
 
 The dialog is a native popover that the calendar button opens, so a click
@@ -691,15 +734,16 @@ opens it and a click outside or Escape closes it without the hook. The
 `ArmatureDatePicker` hook places the dialog below the input, focuses the
 input's date or today on opening, fills the input when a day is chosen,
 wraps Tab inside the dialog and keeps the button's `aria-expanded` with the
-dialog. Register the three hooks beside the others:
+dialog. Register these hooks beside the others:
 
 ```javascript
 import ArmatureCalendar from "../../deps/armature/priv/static/armature-calendar.js"
 import ArmatureDatePicker from "../../deps/armature/priv/static/armature-date-picker.js"
 import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time.js"
+import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox },
   params: { _csrf_token: csrfToken },
 })
 ```

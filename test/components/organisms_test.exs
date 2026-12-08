@@ -699,6 +699,122 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "combobox" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.combobox
+            id="customer"
+            name="customer_id"
+            value="2"
+            selected_label="Grace Hopper"
+            label="Customer"
+            hint="Search by name."
+            errors={["Choose a customer."]}
+            search_event="customer-search"
+            options={[
+              {"Ada Lovelace", "1", "ada@example.com"},
+              {"Grace Hopper", "2"}
+            ]}
+          />
+          <Organisms.combobox
+            id="owner"
+            name="owner_id"
+            label="Owner"
+            search_event="owner-search"
+            options={[]}
+            no_matches_text="Aucun résultat"
+            clear_label="Effacer"
+            results_text={fn count -> "#{count} trouvés" end}
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "the input is a combobox with list autocomplete that controls a listbox, and no name",
+         %{doc: doc} do
+      assert present?(
+               doc,
+               "input#customer[role=combobox][aria-autocomplete=list][aria-expanded=false][aria-controls=customer-listbox][autocomplete=off]"
+             )
+
+      refute present?(doc, "input#customer[name]")
+      assert text(doc, "label[for=customer]") == "Customer"
+    end
+
+    test "the input shows the chosen option's words and the form submits its value",
+         %{doc: doc} do
+      assert present?(doc, "input#customer[value='Grace Hopper']")
+      assert present?(doc, "input#customer-value[type=hidden][name=customer_id][value='2']")
+      assert present?(doc, "input#owner-value[type=hidden][name=owner_id][value='']")
+    end
+
+    test "is described by its hint and errors, and invalid while it has errors", %{doc: doc} do
+      assert present?(doc, "input#customer[aria-describedby='customer-hint customer-errors']")
+      assert present?(doc, "input#customer[aria-invalid=true]")
+      refute present?(doc, "input#owner[aria-invalid]")
+    end
+
+    test "the popup is a listbox named by the label, one option per record", %{doc: doc} do
+      assert present?(
+               doc,
+               "#customer-popup[popover=manual] > ul#customer-listbox[role=listbox][aria-label=Customer]"
+             )
+
+      assert present?(
+               doc,
+               "li#customer-option-0[role=option][aria-selected=false][data-value='1'][data-label='Ada Lovelace'][aria-describedby=customer-option-0-detail]"
+             )
+
+      assert text(doc, "#customer-option-0-detail") == "ada@example.com"
+      refute present?(doc, "#customer-option-1[aria-describedby]")
+      refute present?(doc, "#customer-popup .armature-combobox-empty")
+    end
+
+    test "with no options the popup says so in the default or given words", %{doc: doc} do
+      assert text(doc, "#owner-popup .armature-combobox-empty") == "Aucun résultat"
+      refute present?(doc, "#owner-listbox [role=option]")
+    end
+
+    test "the hook gets the search event, the chosen words and the count to announce", %{doc: doc} do
+      assert present?(
+               doc,
+               "#customer-combobox[phx-hook=ArmatureCombobox][data-search-event=customer-search][data-results='2 results']"
+             )
+
+      assert present?(doc, "#owner-combobox[data-results='Aucun résultat']")
+      assert present?(doc, "#customer-status[role=status][phx-update=ignore]")
+    end
+
+    test "the count announced comes from results_text when one is given" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.combobox
+            id="team"
+            name="team_id"
+            label="Team"
+            search_event="team-search"
+            options={[{"Blue", "1"}, {"Green", "2"}]}
+            results_text={fn count -> "#{count} trouvés" end}
+          />
+          """
+        end)
+
+      assert present?(doc, "#team-combobox[data-results='2 trouvés']")
+    end
+
+    test "a clear button, out of the Tab order, shows while there is a choice", %{doc: doc} do
+      assert present?(doc, "button#customer-clear[tabindex='-1']:not([hidden])")
+      assert text(doc, "#customer-clear") == "Clear"
+      assert present?(doc, "button#owner-clear[hidden]")
+      assert text(doc, "#owner-clear") == "Effacer"
+    end
+  end
+
   describe "date_picker" do
     setup do
       doc =

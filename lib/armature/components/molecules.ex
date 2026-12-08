@@ -814,9 +814,15 @@ defmodule Armature.Components.Molecules do
     """
   end
 
+  @doc false
+  # A FormField's errors once Phoenix considers the input used, as text.
+  def field_errors(%Phoenix.HTML.FormField{} = field, translate_error) do
+    translator = translate_error || fn {message, _options} -> message end
+    if used_input?(field), do: Enum.map(field.errors, translator), else: []
+  end
+
   defp prepare_field(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    translator = assigns.translate_error || fn {message, _options} -> message end
-    errors = if used_input?(field), do: Enum.map(field.errors, translator), else: []
+    errors = field_errors(field, assigns.translate_error)
     name = field.name <> if(assigns.multiple, do: "[]", else: "")
 
     assigns
