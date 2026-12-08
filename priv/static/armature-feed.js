@@ -26,7 +26,8 @@
  *
  * Around each patch the hook keeps the reader's place: focus stays on its
  * element, or moves to the next article (else the previous one) when its
- * article left; the first article in view stays where it was; and when the
+ * article left; the first article in view keeps its bottom edge where it
+ * was, so its contents stay put even as it gains a divider; and when the
  * feed's end was in view it stays in view as articles arrive after the last.
  * The scroller is the nearest scrolling ancestor, else the page. Nothing
  * loads on a timer. It has no dependencies, no inline script and no eval.
@@ -211,8 +212,11 @@ var ArmatureFeed = {
       before: keys.slice(0, keys.indexOf(article.dataset.key)).reverse(),
     };
 
+    // The anchor is the first article in view, measured at its bottom edge:
+    // the first article gains a divider above it when articles arrive
+    // before it, which moves its top edge but not its contents or bottom.
     var anchor = articlesOf(this.el).find(function (each) { return inView(each, view); });
-    this.anchor = anchor && { key: anchor.dataset.key, top: anchor.getBoundingClientRect().top };
+    this.anchor = anchor && { key: anchor.dataset.key, bottom: anchor.getBoundingClientRect().bottom };
     this.atEnd = this.el.getBoundingClientRect().bottom <= view.bottom + 1;
   },
 
@@ -250,7 +254,7 @@ var ArmatureFeed = {
       if (overshoot > 0) scrollBy(scroller, overshoot);
     } else if (this.anchor) {
       var anchor = articleByKey(this.el, this.anchor.key);
-      var delta = anchor ? anchor.getBoundingClientRect().top - this.anchor.top : 0;
+      var delta = anchor ? anchor.getBoundingClientRect().bottom - this.anchor.bottom : 0;
       if (delta !== 0) scrollBy(scroller, delta);
     }
   },
