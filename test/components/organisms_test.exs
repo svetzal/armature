@@ -815,6 +815,146 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "tree_view" do
+    setup do
+      nodes = [
+        %{
+          key: "docs",
+          label: "docs",
+          children: [%{key: "guide", label: "guide.md"}, %{key: "readme", label: "README.md"}]
+        },
+        %{key: "lib", label: "lib", children: [%{key: "app", label: "app.ex"}]},
+        %{key: "archive", label: "archive", children: :not_loaded},
+        %{key: "scratch", label: "scratch", children: []},
+        %{key: "mix", label: "mix.exs"}
+      ]
+
+      doc =
+        document(fn assigns ->
+          assigns = assign(assigns, :nodes, nodes)
+
+          ~H"""
+          <Organisms.tree_view
+            id="files"
+            label="Files"
+            nodes={@nodes}
+            expanded={["docs", "archive", "scratch"]}
+            selected={["readme", "app"]}
+            expand_event="files-expand"
+            select_event="files-select"
+          />
+          <Organisms.tree_view
+            id="regions"
+            label="Regions"
+            nodes={@nodes}
+            multiple
+            expanded={["archive", "scratch"]}
+            expand_event="regions-expand"
+            select_event="regions-select"
+            loading_text="Chargement"
+            empty_text="Vide"
+          />
+          <Organisms.tree_view
+            id="nothing"
+            label="Nothing"
+            nodes={[]}
+            expand_event="nothing-expand"
+            select_event="nothing-select"
+            no_items_text="Aucun élément"
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a tree named by its label that carries its events to the hook", %{doc: doc} do
+      assert present?(
+               doc,
+               "ul#files[role=tree][aria-label=Files][phx-hook=ArmatureTree][data-expand-event=files-expand][data-select-event=files-select]"
+             )
+
+      refute present?(doc, "#files[aria-multiselectable]")
+      assert present?(doc, "#regions[role=tree][aria-multiselectable=true]")
+    end
+
+    test "each node is a treeitem named by its words, with its level, position and set size",
+         %{doc: doc} do
+      assert present?(
+               doc,
+               "#files > li#files-node-docs[role=treeitem][aria-level='1'][aria-posinset='1'][aria-setsize='5'][aria-labelledby=files-node-docs-words]"
+             )
+
+      assert text(doc, "#files-node-docs-words") == "docs"
+
+      assert present?(
+               doc,
+               "#files-node-docs > ul[role=group] > li#files-node-readme[aria-level='2'][aria-posinset='2'][aria-setsize='2']"
+             )
+    end
+
+    test "every node has a selected state, true or false, in both modes", %{doc: doc} do
+      assert attribute(doc, "#files-node-readme", "aria-selected") == "true"
+      assert attribute(doc, "#files-node-docs", "aria-selected") == "false"
+      assert attribute(doc, "#regions-node-docs", "aria-selected") == "false"
+      refute present?(doc, "[role=treeitem]:not([aria-selected])")
+    end
+
+    test "a parent is expanded or collapsed and an end node has no expanded state", %{doc: doc} do
+      assert attribute(doc, "#files-node-docs", "aria-expanded") == "true"
+      assert attribute(doc, "#files-node-lib", "aria-expanded") == "false"
+      refute present?(doc, "#files-node-mix[aria-expanded]")
+      refute present?(doc, "#files-node-readme[aria-expanded]")
+    end
+
+    test "a collapsed parent renders no children, though they can be selected", %{doc: doc} do
+      refute present?(doc, "#files-node-lib [role=group]")
+      refute present?(doc, "#files-node-app")
+    end
+
+    test "an expanded parent whose children are not loaded is busy and described by Loading",
+         %{doc: doc} do
+      assert present?(
+               doc,
+               "#files-node-archive[aria-busy=true][aria-describedby=files-node-archive-loading]"
+             )
+
+      assert text(doc, "#files-node-archive-loading[hidden]") == "Loading"
+      assert present?(doc, "#files-node-archive .armature-tree-toggle .armature-spinner-ring")
+      refute present?(doc, "#files-node-archive .armature-tree-toggle .armature-icon")
+      refute present?(doc, "#files-node-docs[aria-busy]")
+      assert text(doc, "#regions-node-archive-loading") == "Chargement"
+    end
+
+    test "an expanded parent with no children is described by Empty", %{doc: doc} do
+      assert present?(doc, "#files-node-scratch[aria-describedby=files-node-scratch-empty]")
+      assert text(doc, "p#files-node-scratch-empty.armature-tree-empty") == "Empty"
+      refute present?(doc, "#files-node-scratch [role=group]")
+      assert text(doc, "#regions-node-scratch-empty") == "Vide"
+    end
+
+    test "a parent shows its chevron and an end node keeps the space empty", %{doc: doc} do
+      assert present?(
+               doc,
+               "#files-node-lib > .armature-tree-row > .armature-tree-toggle[aria-hidden=true] .armature-icon"
+             )
+
+      refute present?(doc, "#files-node-mix .armature-tree-toggle > *")
+    end
+
+    test "the Tab stop is the first visible selected node, else the first node", %{doc: doc} do
+      assert attribute(doc, "#files-node-readme", "tabindex") == "0"
+      assert length(LazyHTML.to_tree(LazyHTML.query(doc, "#files [tabindex='0']"))) == 1
+      assert attribute(doc, "#regions-node-docs", "tabindex") == "0"
+      assert attribute(doc, "#regions-node-lib", "tabindex") == "-1"
+    end
+
+    test "a tree with no nodes shows its words in place of the tree", %{doc: doc} do
+      refute present?(doc, "#nothing[role=tree]")
+      assert text(doc, "p#nothing.armature-tree-none") == "Aucun élément"
+    end
+  end
+
   describe "date_picker" do
     setup do
       doc =

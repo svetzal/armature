@@ -400,6 +400,14 @@ defmodule Armature.UI.Registry do
         uses: [:field, :icon_button]
       },
       %Node{
+        id: :tree_view,
+        level: :organism,
+        module: Organisms,
+        function: :tree_view,
+        purpose: "A tree of nodes to move through, expand and select, single or multi-select.",
+        uses: [:icon]
+      },
+      %Node{
         id: :tabs,
         level: :organism,
         module: Organisms,

@@ -11,10 +11,11 @@ import ArmatureCalendar from '/assets/armature-calendar.js';
 import ArmatureDatePicker from '/assets/armature-date-picker.js';
 import ArmatureDateTime from '/assets/armature-date-time.js';
 import ArmatureCombobox from '/assets/armature-combobox.js';
+import ArmatureTree from '/assets/armature-tree.js';
 
 if (document.querySelector('[data-phx-main]')) {
   const liveSocket = new LiveSocket('/live', Socket, {
-    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox },
+    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree },
     params: { _csrf_token: document.querySelector('meta[name="csrf-token"]').content },
   });
   liveSocket.connect();

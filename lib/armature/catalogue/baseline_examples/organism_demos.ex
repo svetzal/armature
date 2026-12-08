@@ -79,6 +79,13 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       render: &combobox_demo/1
     }
 
+  def example(:tree_view),
+    do: %{
+      description:
+        "Files is single-select: Enter, Space or a click selects. Regions is multi-select: Space toggles, Shift with an arrow or Space selects more, and Ctrl+A selects every visible region. Down and Up move, Right and Left expand, collapse and move between parent and child, Home and End go to the ends, * expands the siblings and a letter jumps. Archive loads its children when you press Finish loading; Scratch is empty.",
+      render: &tree_view_demo/1
+    }
+
   def example(_id), do: nil
 
   @doc false
@@ -100,7 +107,12 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       due: "",
       due_month: nil,
       customer_id: "",
-      customer_options: customer_options("")
+      customer_options: customer_options(""),
+      files_expanded: ["docs"],
+      files_selected: [],
+      archive_loaded: false,
+      regions_expanded: ["north-america"],
+      regions_selected: []
     }
   end
 
@@ -206,6 +218,20 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
 
   def handle_event("example:customer", %{"customer_id" => id}, state),
     do: %{state | customer_id: id}
+
+  def handle_event("example:files-expand", %{"keys" => keys, "expanded" => expanded}, state),
+    do: %{state | files_expanded: toggle_keys(state.files_expanded, keys, expanded)}
+
+  def handle_event("example:files-select", %{"keys" => keys}, state),
+    do: %{state | files_selected: keys}
+
+  def handle_event("example:files-load", _params, state), do: %{state | archive_loaded: true}
+
+  def handle_event("example:regions-expand", %{"keys" => keys, "expanded" => expanded}, state),
+    do: %{state | regions_expanded: toggle_keys(state.regions_expanded, keys, expanded)}
+
+  def handle_event("example:regions-select", %{"keys" => keys, "selected" => selected}, state),
+    do: %{state | regions_selected: toggle_keys(state.regions_selected, keys, selected)}
 
   def handle_event(_event, _params, state), do: state
 
@@ -563,6 +589,149 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
     </.form>
     """
   end
+
+  defp toggle_keys(keys, changed, "true"), do: Enum.uniq(keys ++ changed)
+  defp toggle_keys(keys, changed, "false"), do: keys -- changed
+
+  defp file_nodes(archive_loaded) do
+    [
+      %{
+        key: "docs",
+        label: "docs",
+        children: [
+          %{
+            key: "guides",
+            label: "guides",
+            children: [
+              %{key: "install", label: "install.md"},
+              %{key: "usage", label: "usage.md"}
+            ]
+          },
+          %{key: "readme", label: "README.md"}
+        ]
+      },
+      %{
+        key: "lib",
+        label: "lib",
+        children: [
+          %{key: "armature", label: "armature.ex"},
+          %{
+            key: "components",
+            label: "components",
+            children: [
+              %{key: "atoms", label: "atoms.ex"},
+              %{key: "molecules", label: "molecules.ex"}
+            ]
+          }
+        ]
+      },
+      %{key: "archive", label: "archive", children: archive_children(archive_loaded)},
+      %{key: "scratch", label: "scratch", children: []},
+      %{key: "mix", label: "mix.exs"}
+    ]
+  end
+
+  defp archive_children(true),
+    do: [%{key: "2025", label: "2025.md"}, %{key: "2026", label: "2026.md"}]
+
+  defp archive_children(false), do: :not_loaded
+
+  @regions [
+    %{
+      key: "north-america",
+      label: "North America",
+      children: [
+        %{key: "canada", label: "Canada"},
+        %{key: "mexico", label: "Mexico"},
+        %{key: "united-states", label: "United States"}
+      ]
+    },
+    %{
+      key: "europe",
+      label: "Europe",
+      children: [
+        %{key: "france", label: "France"},
+        %{key: "germany", label: "Germany"},
+        %{key: "spain", label: "Spain"}
+      ]
+    },
+    %{
+      key: "oceania",
+      label: "Oceania",
+      children: [
+        %{key: "australia", label: "Australia"},
+        %{key: "new-zealand", label: "New Zealand"}
+      ]
+    }
+  ]
+
+  # The labels of the selected nodes, in the tree's order.
+  defp node_labels(nodes, keys) do
+    nodes
+    |> tree_flat()
+    |> Enum.filter(&(&1.key in keys))
+    |> Enum.map_join(", ", & &1.label)
+  end
+
+  defp tree_view_demo(assigns) do
+    files = file_nodes(assigns.state.archive_loaded)
+
+    assigns =
+      assign(assigns,
+        files: files,
+        regions: @regions,
+        file: node_labels(files, assigns.state.files_selected),
+        chosen_regions: node_labels(@regions, assigns.state.regions_selected)
+      )
+
+    ~H"""
+    <Layouts.stack>
+      <Organisms.tree_view
+        id="example-files"
+        label="Files"
+        nodes={@files}
+        expanded={@state.files_expanded}
+        selected={@state.files_selected}
+        expand_event="example:files-expand"
+        select_event="example:files-select"
+      />
+      <Layouts.cluster>
+        <Atoms.button
+          id="example-files-load"
+          variant="secondary"
+          phx-click="example:files-load"
+          disabled={@state.archive_loaded}
+        >
+          Finish loading
+        </Atoms.button>
+      </Layouts.cluster>
+      <p id="example-files-chosen">
+        {if @file == "", do: "No file selected.", else: "Selected: #{@file}."}
+      </p>
+      <Organisms.tree_view
+        id="example-regions"
+        label="Regions"
+        nodes={@regions}
+        multiple
+        expanded={@state.regions_expanded}
+        selected={@state.regions_selected}
+        expand_event="example:regions-expand"
+        select_event="example:regions-select"
+      />
+      <p id="example-regions-chosen">
+        {if @chosen_regions == "",
+          do: "No regions selected.",
+          else: "Selected: #{@chosen_regions}."}
+      </p>
+    </Layouts.stack>
+    """
+  end
+
+  defp tree_flat(nodes),
+    do: Enum.flat_map(nodes, &[&1 | tree_flat(child_list(Map.get(&1, :children)))])
+
+  defp child_list(children) when is_list(children), do: children
+  defp child_list(_children), do: []
 
   defp tabs_demo(assigns) do
     ~H"""
