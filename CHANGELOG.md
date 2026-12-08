@@ -306,6 +306,10 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- The catalogue's list reset no longer reaches into live examples, where it
+  removed the indentation of nested lists and gave links in lists a minimum
+  width. It now applies to the catalogue's own lists only.
+
 - Date and time inputs sit at the control height, like the other inputs.
   Chromium padded their parts and picker indicator, which made them 1.5px
   taller.
