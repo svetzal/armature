@@ -167,8 +167,8 @@ words. Behaviour not listed here follows the APG pattern.
   boundary buttons: a disabled month button stays focusable, focus does not
   move when it becomes disabled, and activating it does nothing. Inside the
   month of `min` or `max`, the days outside them stay disabled and
-  focusable. A click on an enabled day chooses it. The week starts on Sunday unless the
-  application names another day.
+  focusable. A click on an enabled day chooses it. The week starts on
+  Sunday unless the application names another day.
 - **Semantics:** a grid named by the month heading, with one column header
   per weekday that carries the full weekday name. Each day is a gridcell
   that holds a button named by its day number; the selected day's gridcell
@@ -225,8 +225,8 @@ words. Behaviour not listed here follows the APG pattern.
   value and sends the input's input and change events, so a form sees it as
   typed. The calendar takes the input's `min` and `max` as its own: it
   disables the days outside them, and its month buttons and keys stop at
-  their months. A click outside the dialog closes it without a change and leaves
-  focus where the click put it. The dialog stays open across a redraw. The
+  their months. A click outside the dialog closes it without a change and
+  leaves focus where the click put it. The dialog stays open across a redraw. The
   browser's own picker indicator is not shown.
 - **Semantics:** the calendar button has a dialog popup and an expanded
   state, and is named by its label. The dialog is modal and named by the
