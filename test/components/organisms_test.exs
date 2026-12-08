@@ -868,6 +868,32 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
+    test "a row indents its contents with one hidden spacer per level below the top",
+         %{doc: doc} do
+      spacers = fn key ->
+        doc
+        |> LazyHTML.query(
+          "#files-node-#{key} > .armature-tree-row > .armature-tree-indent[aria-hidden=true]"
+        )
+        |> Enum.count()
+      end
+
+      assert spacers.("docs") == 0
+      assert spacers.("readme") == 1
+      assert text(doc, "#files-node-readme > .armature-tree-row") == "README.md"
+
+      refute present?(
+               doc,
+               "#files-node-readme > .armature-tree-row > :not(.armature-tree-indent, .armature-tree-toggle, .armature-tree-words)"
+             )
+
+      assert doc
+             |> LazyHTML.query("#files-node-scratch-empty > .armature-tree-indent")
+             |> Enum.count() == 1
+
+      assert text(doc, "#files-node-scratch-empty") == "Empty"
+    end
+
     test "is a tree named by its label that carries its events to the hook", %{doc: doc} do
       assert present?(
                doc,
