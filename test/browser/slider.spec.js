@@ -169,6 +169,23 @@ test.describe('appearance', () => {
     expect(fill.width).toBeCloseTo(await px(field, '--armature-space-2') + 0.4 * (box.width - await px(field, '--armature-space-4')), 0);
   });
 
+  test('an invalid slider draws the error border of other invalid inputs, at twice the border width', async ({ page }) => {
+    await slider(page, 'distance').focus();
+    await press(page, 'End');
+    await expect(slider(page, 'distance')).toHaveAttribute('aria-invalid', 'true');
+    const field = page.locator('#example-distance-slider');
+    const error = await tokenValue(field, 'color', '--armature-error-emphasis');
+    const border = await px(field, '--armature-border-width');
+    const style = await slider(page, 'distance').evaluate(el => {
+      const s = getComputedStyle(el);
+      return { width: parseFloat(s.borderTopWidth), colour: s.borderTopColor, shadow: s.boxShadow };
+    });
+    expect(style.width).toBeCloseTo(border, 0);
+    expect(style.colour).toBe(error);
+    expect(style.shadow).toContain('inset');
+    expect(style.shadow).toContain(error);
+  });
+
   test('a disabled slider has a muted fill, label and value', async ({ page }) => {
     const field = page.locator('#example-volume-slider');
     const muted = await tokenValue(field, 'color', '--armature-muted');

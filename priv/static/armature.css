@@ -1046,6 +1046,7 @@
     outline: var(--armature-focus-width) solid var(--armature-focus);
     outline-offset: var(--armature-focus-offset);
   }
+  .armature-slider .armature-input[aria-invalid="true"] { border: var(--armature-border-width) solid var(--armature-error-emphasis); }
   .armature-slider .armature-input:disabled { cursor: not-allowed; }
   .armature-slider:has(.armature-input:disabled) .armature-slider-fill { background: var(--armature-muted); }
   .armature-slider .armature-input:disabled::-webkit-slider-thumb { background: var(--armature-muted); }
