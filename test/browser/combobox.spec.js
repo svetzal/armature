@@ -1,4 +1,4 @@
-const { test, expect, visitLive, tokenValue } = require('./helpers');
+const { test, expect, overlayShadow, visitLive, tokenValue } = require('./helpers');
 
 // The UX contract's Combobox field, on the combobox example: twelve
 // customers, filtered on the server by name or email. Nothing is chosen at
@@ -235,6 +235,25 @@ test.describe('keys', () => {
     });
   }
 
+  test('Escape is consumed only when it acts, so a dialog around the combobox sees it otherwise', async ({ page }) => {
+    await page.locator('#example-customer-form').evaluate(form => {
+      window.escapesSeen = 0;
+      form.addEventListener('keydown', event => {
+        if (event.key === 'Escape') window.escapesSeen += 1;
+      });
+    });
+    const seen = () => page.evaluate(() => window.escapesSeen);
+    await type(page, 'hop');
+    await filtered(page, 1);
+    await page.keyboard.press('Escape');
+    expect(await seen()).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(input(page)).toHaveValue('');
+    expect(await seen()).toBe(0);
+    await page.keyboard.press('Escape');
+    expect(await seen()).toBe(1);
+  });
+
   test('Tab closes the popup without choosing and moves on', async ({ page }) => {
     await type(page, 'hop');
     await filtered(page, 1);
@@ -353,6 +372,29 @@ test.describe('results', () => {
     expect(await activeOption(page)).toBeNull();
   });
 
+  test('a row with a detail is two lines tall: base and small text at the line height, with the small space above and below', async ({ page }) => {
+    await input(page).click();
+    await filtered(page, 12);
+    const scope = page.locator('#example-customer-combobox');
+    const px = async token => parseFloat(await tokenValue(scope, 'width', token));
+    const lineHeight = parseFloat(await scope.evaluate(el => getComputedStyle(document.documentElement).getPropertyValue('--armature-line-height')));
+    const expected = Math.max(await px('--armature-target-size'), (await px('--armature-text-base') + await px('--armature-text-small')) * lineHeight + 2 * await px('--armature-space-1'));
+    expect((await options(page).first().boundingBox()).height).toBeCloseTo(expected, 0);
+  });
+
+  test('a row without a detail is one line tall', async ({ page }) => {
+    await page.locator('#example-customer-listbox').evaluate(list => {
+      list.querySelectorAll('.armature-combobox-detail').forEach(detail => detail.remove());
+    });
+    await input(page).click();
+    const scope = page.locator('#example-customer-combobox');
+    const px = async token => parseFloat(await tokenValue(scope, 'width', token));
+    const lineHeight = parseFloat(await scope.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--armature-line-height')));
+    const row = Math.max(await px('--armature-target-size'), await px('--armature-text-base') * lineHeight + 2 * await px('--armature-space-1'));
+    expect((await options(page).first().boundingBox()).height).toBeCloseTo(row, 0);
+    expect(await listbox(page).evaluate(el => el.clientHeight)).toBeCloseTo(row * 8, 0);
+  });
+
   test('up to eight options show before the list scrolls, and visual focus scrolls into view', async ({ page }) => {
     await input(page).click();
     await filtered(page, 12);
@@ -380,6 +422,7 @@ test.describe('appearance', () => {
       await expect(popup).toHaveCSS('background-color', await tokenValue(scope, 'color', '--armature-paper'));
       await expect(popup).toHaveCSS('border-top-color', await tokenValue(scope, 'color', '--armature-line'));
       await expect(popup).toHaveCSS('border-top-left-radius', await tokenValue(scope, 'width', '--armature-radius-panel'));
+      await expect(popup).toHaveCSS('box-shadow', await overlayShadow(scope));
       const option = options(page).first();
       await expect(option).toHaveCSS('color', await tokenValue(scope, 'color', '--armature-ink'));
       await expect(option).toHaveCSS('padding-left', await tokenValue(scope, 'width', '--armature-space-3'));
@@ -397,9 +440,11 @@ test.describe('appearance', () => {
 
   test('the popup opens below the input, aligned to its inline start and at least as wide', async ({ page }) => {
     await input(page).click();
+    const scope = page.locator('#example-customer-combobox');
+    const space = parseFloat(await tokenValue(scope, 'width', '--armature-space-1'));
     const field = await input(page).boundingBox();
     const popup = await page.locator('#example-customer-popup').boundingBox();
-    expect(popup.y).toBeGreaterThanOrEqual(field.y + field.height);
+    expect(popup.y - (field.y + field.height)).toBeCloseTo(space, 0);
     expect(popup.x).toBeCloseTo(field.x, 0);
     expect(popup.width).toBeGreaterThanOrEqual(field.width - 0.5);
   });
