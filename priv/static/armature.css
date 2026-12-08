@@ -395,7 +395,9 @@
     }
   }
   .armature-panel { color: var(--armature-ink); font-family: var(--armature-font-sans); font-size: var(--armature-text-base); line-height: var(--armature-line-height); background: var(--armature-paper); border: var(--armature-border-width) solid var(--armature-line); border-radius: var(--armature-radius-panel); padding: var(--armature-space-panel-content); }
-  .armature-panel h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
+  /* Container headings use child combinators, so a component with its own
+     heading keeps its size when it is placed in the container. */
+  .armature-panel > .armature-cluster > h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-panel > .armature-cluster { margin-bottom: var(--armature-space-4); }
   .armature-grouped-nav { color: var(--armature-ink); font-family: var(--armature-font-sans); font-size: var(--armature-text-base); line-height: var(--armature-line-height); }
   .armature-grouped-nav-links { border-inline-end: var(--armature-border-width) solid var(--armature-line); padding-inline-end: var(--armature-space-text); }
@@ -1187,8 +1189,8 @@
   }
 
   .armature-inspector:focus-visible { outline-offset: var(--armature-focus-offset); }
-  .armature-inspector h2 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
-  .armature-record-header h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
+  .armature-inspector > h2 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
+  .armature-record-header > div > h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-record-header p, .armature-table-empty, .armature-list-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
   .armature-inspector-workflow > .armature-split {
     margin-top: var(--armature-space-zero);
