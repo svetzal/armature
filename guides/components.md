@@ -18,8 +18,8 @@ widget is one Tab stop with arrow-key movement inside; its hook gives it that
 [date picker hook](#the-date-picker-hook) opens the calendar dialog, the
 [dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
 [toasts hook](#the-toasts-hook) times toasts, and the
-[date and time hook](#the-date-and-time-hook) mutes an empty date or time
-input. Without its hook each composite still
+[date and time hook](#the-date-and-time-hook) mutes an empty date, time, or
+date and time input. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -29,6 +29,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `spinner` | Status | Not a Tab stop; no keys. |
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
+| `input`, `field` number, date, time and date and time (`datetime-local`) | Native number, date and time inputs | A number is one Tab stop; Up and Down step it. A date, time or date and time is one input whose parts Tab and Shift+Tab move between: a date and time has the date's parts, then the time's. Up and Down change the focused part and wrap it without carrying into the next part; digits fill it; Backspace empties it. |
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
 | `radio_group` | Radio group (native) | One Tab stop, on the checked radio; with none checked, on the first (the last with Shift+Tab). Down and Right move to the next radio and check it, Up and Left to the previous; they wrap and skip a disabled radio. Space checks the focused radio when none is checked. |
 | `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
@@ -654,7 +655,8 @@ stop.
 
 ### The date and time hook
 
-`input` gives a date or time input the `ArmatureDateTime` hook. The browser
+`input` gives a date, time or date and time (`datetime-local`) input the
+`ArmatureDateTime` hook. The browser
 draws an empty part as "yyyy" or "--" in ink and gives a page no way to
 style one part, so the hook mutes the whole input: it sets `data-empty`
 while every part is empty, and removes it once any part has a value. The

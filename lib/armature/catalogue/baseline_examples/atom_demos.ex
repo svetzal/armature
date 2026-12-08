@@ -245,6 +245,25 @@ defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
         <Atoms.label for="example-input-finish">Finish, 09:00 to 17:00</Atoms.label>
         <Atoms.input id="example-input-finish" type="time" min="09:00" max="17:00" />
       </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-meeting">Meeting, 2027 to 2029</Atoms.label>
+        <Atoms.input
+          id="example-input-meeting"
+          type="datetime-local"
+          value="2028-03-15T10:30"
+          min="2027-01-01T00:00"
+          max="2029-12-31T23:59"
+        />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-follow-up">Follow-up, 2027 to 2029</Atoms.label>
+        <Atoms.input
+          id="example-input-follow-up"
+          type="datetime-local"
+          min="2027-01-01T00:00"
+          max="2029-12-31T23:59"
+        />
+      </div>
     </Layouts.grid>
     """
   end

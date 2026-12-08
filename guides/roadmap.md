@@ -50,10 +50,9 @@ each repository's source on 2026-12-04:
     `disclosure` atom. An accordion is a stack of them.
 
 After the ten, `calendar` and `date_picker` are built (Stacey approved them
-on 2026-12-08). Next: a `datetime-local` type for `field` (a native input,
-low cost), Breadcrumb, and Combobox,
-which the charter's domain-informed forms will need for choosing a related
-record.
+on 2026-12-08), and so is the `datetime-local` type for `input` and
+`field`. Next: Breadcrumb and Combobox, which the charter's
+domain-informed forms will need for choosing a related record.
 
 ## Inventory
 

@@ -166,15 +166,15 @@ test.describe('time', () => {
 });
 
 test.describe('height', () => {
-  test('number, date and time inputs are as tall as a text input', async ({ page }) => {
+  test('number, date, time and date and time inputs are as tall as a text input', async ({ page }) => {
     // A text input sits at its minimum height, the control height.
     const text = await page.locator('#example-input').evaluate(el => el.getBoundingClientRect().height);
     expect(`${text}px`).toBe(await page.locator('#example-input').evaluate(el => getComputedStyle(el).minHeight));
     const heights = {};
-    for (const id of ['guests', 'seats', 'arrival', 'departure', 'start', 'early']) {
+    for (const id of ['guests', 'seats', 'arrival', 'departure', 'start', 'early', 'meeting', 'follow-up']) {
       heights[id] = await input(page, id).evaluate(el => el.getBoundingClientRect().height);
     }
-    expect(heights).toEqual({ guests: text, seats: text, arrival: text, departure: text, start: text, early: text });
+    expect(heights).toEqual({ guests: text, seats: text, arrival: text, departure: text, start: text, early: text, meeting: text, 'follow-up': text });
   });
 });
 
@@ -190,7 +190,7 @@ test.describe('empty parts', () => {
     };
   }
 
-  for (const [id, kind] of [['return', 'date'], ['finish', 'time']]) {
+  for (const [id, kind] of [['return', 'date'], ['finish', 'time'], ['follow-up', 'date and time']]) {
     test(`an empty ${kind} input is muted`, async ({ page }) => {
       const field = input(page, id);
       const { muted, ink } = await colours(page, field);
@@ -220,13 +220,24 @@ test.describe('empty parts', () => {
     await expect(field).toHaveCSS('color', ink);
   });
 
-  for (const [id, label] of [['arrival', 'a complete date'], ['start', 'a complete time'], ['departure', 'a complete date outside its bounds'], ['early', 'a complete time outside its bounds']]) {
+  for (const [id, label] of [['arrival', 'a complete date'], ['start', 'a complete time'], ['meeting', 'a complete date and time'], ['departure', 'a complete date outside its bounds'], ['early', 'a complete time outside its bounds']]) {
     test(`${label} is ink`, async ({ page }) => {
       const field = input(page, id);
       const { ink } = await colours(page, field);
       await expect(field).toHaveCSS('color', ink);
     });
   }
+
+  test('one date and time part with a value makes every part ink', async ({ page }) => {
+    const field = input(page, 'follow-up');
+    const { muted, ink } = await colours(page, field);
+    await focusPart(page, field, 'year');
+    await page.keyboard.press('ArrowUp');
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveCSS('color', ink);
+    await page.keyboard.press('Backspace');
+    await expect(field).toHaveCSS('color', muted);
+  });
 
   test('clearing a complete date mutes it', async ({ page }) => {
     const field = input(page, 'arrival');

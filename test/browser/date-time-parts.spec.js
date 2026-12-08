@@ -222,3 +222,88 @@ test.describe('seconds', () => {
     });
   }
 });
+
+test.describe('date and time', () => {
+  test("the date's parts come first in the date's order, then the time's parts", async ({ page }) => {
+    await mount(page, 'type="date"');
+    const dateNames = await partNames(page);
+    await mount(page, 'type="time"');
+    const timeNames = await partNames(page);
+    await mount(page, 'type="datetime-local"');
+    expect(await partNames(page)).toEqual([...dateNames, ...timeNames]);
+  });
+
+  test('Tab moves from the first part to the last without leaving the input', async ({ page }) => {
+    // Chrome then stops on its picker indicator before it leaves, which the
+    // contract does not cover, so the test stops at the last part.
+    const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:30"');
+    const names = await partNames(page);
+    await focusPart(page, moment, names[names.length - 1]);
+    await expect(moment).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown');
+    expect(await moment.inputValue()).toBe('2028-03-15T10:30');
+  });
+
+  test('an hour wraps without carrying into the day', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local" value="2028-03-15T23:30"');
+    await focusPart(page, moment, 'Hours');
+    await page.keyboard.press('ArrowUp');
+    expect(await moment.inputValue()).toBe('2028-03-15T00:30');
+    await page.keyboard.press('ArrowDown');
+    expect(await moment.inputValue()).toBe('2028-03-15T23:30');
+  });
+
+  test('a minute wraps without carrying into the hour', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:59"');
+    await focusPart(page, moment, 'Minutes');
+    await page.keyboard.press('ArrowUp');
+    expect(await moment.inputValue()).toBe('2028-03-15T10:00');
+  });
+
+  test('an empty AM/PM goes to AM on Up and PM on Down', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local"');
+    test.skip(!(await partNames(page)).includes('AM/PM'), 'this locale has a 24-hour clock');
+    await moment.fill('2028-03-15T10:30');
+    await focusPart(page, moment, 'AM/PM');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('ArrowUp');
+    expect(await moment.inputValue()).toBe('2028-03-15T10:30');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('ArrowDown');
+    expect(await moment.inputValue()).toBe('2028-03-15T22:30');
+  });
+
+  test('AM/PM switches between the halves of the day', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:30"');
+    test.skip(!(await partNames(page)).includes('AM/PM'), 'this locale has a 24-hour clock');
+    await focusPart(page, moment, 'AM/PM');
+    await page.keyboard.press('ArrowUp');
+    expect(await moment.inputValue()).toBe('2028-03-15T22:30');
+  });
+
+  for (const [label, attributes, shown] of [
+    ['a value with seconds', 'value="2028-03-15T10:30:15"', true],
+    ['a value whose seconds are zero', 'value="2028-03-15T10:30:00"', false],
+    ['a step that is not whole minutes', 'value="2028-03-15T10:30" step="1"', true],
+    ['a step of whole minutes', 'value="2028-03-15T10:30" step="900"', false],
+  ]) {
+    test(`a date and time ${shown ? 'shows' : 'hides'} seconds for ${label}`, async ({ page }) => {
+      await mount(page, `type="datetime-local" ${attributes}`);
+      expect((await partNames(page)).includes('Seconds')).toBe(shown);
+    });
+  }
+
+  test('its value drops zero seconds, unlike a time', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:30:00"');
+    expect(await moment.inputValue()).toBe('2028-03-15T10:30');
+    const time = await mount(page, 'type="time" value="10:30:00"');
+    expect(await time.inputValue()).toBe('10:30:00');
+  });
+
+  test('a value before min is a range underflow and stays as entered', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local" min="2028-03-15T09:00" value="2028-03-15T08:30"');
+    expect(await moment.inputValue()).toBe('2028-03-15T08:30');
+    expect(await moment.evaluate(el => el.validity.rangeUnderflow)).toBe(true);
+  });
+});
