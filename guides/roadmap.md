@@ -57,7 +57,8 @@ charter's domain-informed forms need for choosing a related record.
 
 Next, by Stacey's decision on 2026-12-08, relayed by the coordinator: tree
 view, treegrid, window splitter, slider, meter and feed, in that order, all
-before the conversation components. The `tree_view` and `tree_grid` organisms are built. They come from the APG coverage below,
+before the conversation components. The `tree_view` and `tree_grid` organisms and
+the window splitter, on `split`, are built. They come from the APG coverage below,
 not from shadcn, which has no tree.
 
 ## APG coverage
@@ -99,7 +100,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Tooltip | — | Left out | The native `title` only. Revisit only with a WCAG 1.4.13 design. |
 | Tree View | `tree_view` | Has | Single-select and multi-select, with children the application loads on expand. |
 | Treegrid | `tree_grid` | Has | Single-select on rows; rows and cells take focus; sorts within each parent. |
-| Window Splitter | `split` | Missing | Next, third, on `split`, which arranges panes without a handle today. |
+| Window Splitter | `split` | Has | An optional separator between the two regions; the application keeps the position. |
 
 ## Inventory
 
@@ -152,7 +153,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Progress | `progress` | Has | A native progress bar with a visible label and an indeterminate state. |
 | Questionnaire | — | Missing | Poor fit now. A multi-step wizard is close to the business compositions the charter leaves out, and `radio_group`, `field`, `progress` and `button` already compose it. Organism if ever built; each step a fieldset. Need: weak; Bedrock asks one free-text question at a time. |
 | Radio Group | `radio_group`, `theme_switch` | Has | Native radios in a fieldset; `theme_switch` is one fixed radio group. |
-| Resizable | `split` | Equivalent | `split` arranges panes without a drag handle. A resizer is the APG Window Splitter, scheduled third in the APG work. |
+| Resizable | `split` | Has | A `split` with a `resize_event` has a separator to drag or move with the keys: the APG Window Splitter. |
 | Scroll Area | — | Equivalent | Native scrolling with focusable scroll regions, as `data_table` does. Custom scrollbars hurt more than they help. |
 | Select | `select` | Equivalent | The native select. A custom listbox select costs much and adds little. |
 | Separator | toolbar and menu separators | Equivalent | Inside composites. A standalone divider is CSS on the consumer's layout. |

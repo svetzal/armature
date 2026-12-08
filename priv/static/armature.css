@@ -1216,6 +1216,153 @@
   }
   .armature-split { display: flex; flex-wrap: wrap; gap: var(--armature-space-4); }
   .armature-split > div { flex: 1 1 var(--armature-layout-min-width); min-width: var(--armature-space-zero); }
+
+  /* A split with a separator: the primary region's share is a server-rendered
+     whole-percentage class, so no inline style sets it. The separator fills
+     the gap; its line is centred in it and its hit area is centred on the
+     line. */
+  .armature-split-resizable { container: armature-split / inline-size; gap: var(--armature-space-zero); }
+  .armature-split-resizable > div:first-child { flex-grow: 0; flex-shrink: 0; }
+  .armature-split-resizable > div:last-child { flex: 1 1 var(--armature-space-zero); }
+  .armature-split > .armature-pane-separator {
+    position: relative;
+    flex: none;
+    align-self: stretch;
+    inline-size: var(--armature-space-4);
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .armature-pane-separator::before {
+    content: "";
+    position: absolute;
+    inset-block: var(--armature-space-zero);
+    left: 50%;
+    inline-size: var(--armature-target-size);
+    translate: -50% 0;
+  }
+  .armature-pane-separator::after {
+    content: "";
+    position: absolute;
+    inset-block: var(--armature-space-zero);
+    left: 50%;
+    border-inline-start: var(--armature-border-width) solid var(--armature-line);
+    translate: -50% 0;
+  }
+  .armature-pane-separator:hover::after, .armature-pane-separator-dragging::after {
+    border-inline-start: var(--armature-cue-width) solid var(--armature-accent);
+  }
+  .armature-pane-separator:focus-visible { outline: none; }
+  .armature-pane-separator:focus-visible::before {
+    outline: var(--armature-focus-width) solid var(--armature-focus);
+    outline-offset: var(--armature-space-zero);
+  }
+  .armature-split-at-0 > :first-child { flex-basis: calc(0% - var(--armature-space-2)); }
+  .armature-split-at-1 > :first-child { flex-basis: calc(1% - var(--armature-space-2)); }
+  .armature-split-at-2 > :first-child { flex-basis: calc(2% - var(--armature-space-2)); }
+  .armature-split-at-3 > :first-child { flex-basis: calc(3% - var(--armature-space-2)); }
+  .armature-split-at-4 > :first-child { flex-basis: calc(4% - var(--armature-space-2)); }
+  .armature-split-at-5 > :first-child { flex-basis: calc(5% - var(--armature-space-2)); }
+  .armature-split-at-6 > :first-child { flex-basis: calc(6% - var(--armature-space-2)); }
+  .armature-split-at-7 > :first-child { flex-basis: calc(7% - var(--armature-space-2)); }
+  .armature-split-at-8 > :first-child { flex-basis: calc(8% - var(--armature-space-2)); }
+  .armature-split-at-9 > :first-child { flex-basis: calc(9% - var(--armature-space-2)); }
+  .armature-split-at-10 > :first-child { flex-basis: calc(10% - var(--armature-space-2)); }
+  .armature-split-at-11 > :first-child { flex-basis: calc(11% - var(--armature-space-2)); }
+  .armature-split-at-12 > :first-child { flex-basis: calc(12% - var(--armature-space-2)); }
+  .armature-split-at-13 > :first-child { flex-basis: calc(13% - var(--armature-space-2)); }
+  .armature-split-at-14 > :first-child { flex-basis: calc(14% - var(--armature-space-2)); }
+  .armature-split-at-15 > :first-child { flex-basis: calc(15% - var(--armature-space-2)); }
+  .armature-split-at-16 > :first-child { flex-basis: calc(16% - var(--armature-space-2)); }
+  .armature-split-at-17 > :first-child { flex-basis: calc(17% - var(--armature-space-2)); }
+  .armature-split-at-18 > :first-child { flex-basis: calc(18% - var(--armature-space-2)); }
+  .armature-split-at-19 > :first-child { flex-basis: calc(19% - var(--armature-space-2)); }
+  .armature-split-at-20 > :first-child { flex-basis: calc(20% - var(--armature-space-2)); }
+  .armature-split-at-21 > :first-child { flex-basis: calc(21% - var(--armature-space-2)); }
+  .armature-split-at-22 > :first-child { flex-basis: calc(22% - var(--armature-space-2)); }
+  .armature-split-at-23 > :first-child { flex-basis: calc(23% - var(--armature-space-2)); }
+  .armature-split-at-24 > :first-child { flex-basis: calc(24% - var(--armature-space-2)); }
+  .armature-split-at-25 > :first-child { flex-basis: calc(25% - var(--armature-space-2)); }
+  .armature-split-at-26 > :first-child { flex-basis: calc(26% - var(--armature-space-2)); }
+  .armature-split-at-27 > :first-child { flex-basis: calc(27% - var(--armature-space-2)); }
+  .armature-split-at-28 > :first-child { flex-basis: calc(28% - var(--armature-space-2)); }
+  .armature-split-at-29 > :first-child { flex-basis: calc(29% - var(--armature-space-2)); }
+  .armature-split-at-30 > :first-child { flex-basis: calc(30% - var(--armature-space-2)); }
+  .armature-split-at-31 > :first-child { flex-basis: calc(31% - var(--armature-space-2)); }
+  .armature-split-at-32 > :first-child { flex-basis: calc(32% - var(--armature-space-2)); }
+  .armature-split-at-33 > :first-child { flex-basis: calc(33% - var(--armature-space-2)); }
+  .armature-split-at-34 > :first-child { flex-basis: calc(34% - var(--armature-space-2)); }
+  .armature-split-at-35 > :first-child { flex-basis: calc(35% - var(--armature-space-2)); }
+  .armature-split-at-36 > :first-child { flex-basis: calc(36% - var(--armature-space-2)); }
+  .armature-split-at-37 > :first-child { flex-basis: calc(37% - var(--armature-space-2)); }
+  .armature-split-at-38 > :first-child { flex-basis: calc(38% - var(--armature-space-2)); }
+  .armature-split-at-39 > :first-child { flex-basis: calc(39% - var(--armature-space-2)); }
+  .armature-split-at-40 > :first-child { flex-basis: calc(40% - var(--armature-space-2)); }
+  .armature-split-at-41 > :first-child { flex-basis: calc(41% - var(--armature-space-2)); }
+  .armature-split-at-42 > :first-child { flex-basis: calc(42% - var(--armature-space-2)); }
+  .armature-split-at-43 > :first-child { flex-basis: calc(43% - var(--armature-space-2)); }
+  .armature-split-at-44 > :first-child { flex-basis: calc(44% - var(--armature-space-2)); }
+  .armature-split-at-45 > :first-child { flex-basis: calc(45% - var(--armature-space-2)); }
+  .armature-split-at-46 > :first-child { flex-basis: calc(46% - var(--armature-space-2)); }
+  .armature-split-at-47 > :first-child { flex-basis: calc(47% - var(--armature-space-2)); }
+  .armature-split-at-48 > :first-child { flex-basis: calc(48% - var(--armature-space-2)); }
+  .armature-split-at-49 > :first-child { flex-basis: calc(49% - var(--armature-space-2)); }
+  .armature-split-at-50 > :first-child { flex-basis: calc(50% - var(--armature-space-2)); }
+  .armature-split-at-51 > :first-child { flex-basis: calc(51% - var(--armature-space-2)); }
+  .armature-split-at-52 > :first-child { flex-basis: calc(52% - var(--armature-space-2)); }
+  .armature-split-at-53 > :first-child { flex-basis: calc(53% - var(--armature-space-2)); }
+  .armature-split-at-54 > :first-child { flex-basis: calc(54% - var(--armature-space-2)); }
+  .armature-split-at-55 > :first-child { flex-basis: calc(55% - var(--armature-space-2)); }
+  .armature-split-at-56 > :first-child { flex-basis: calc(56% - var(--armature-space-2)); }
+  .armature-split-at-57 > :first-child { flex-basis: calc(57% - var(--armature-space-2)); }
+  .armature-split-at-58 > :first-child { flex-basis: calc(58% - var(--armature-space-2)); }
+  .armature-split-at-59 > :first-child { flex-basis: calc(59% - var(--armature-space-2)); }
+  .armature-split-at-60 > :first-child { flex-basis: calc(60% - var(--armature-space-2)); }
+  .armature-split-at-61 > :first-child { flex-basis: calc(61% - var(--armature-space-2)); }
+  .armature-split-at-62 > :first-child { flex-basis: calc(62% - var(--armature-space-2)); }
+  .armature-split-at-63 > :first-child { flex-basis: calc(63% - var(--armature-space-2)); }
+  .armature-split-at-64 > :first-child { flex-basis: calc(64% - var(--armature-space-2)); }
+  .armature-split-at-65 > :first-child { flex-basis: calc(65% - var(--armature-space-2)); }
+  .armature-split-at-66 > :first-child { flex-basis: calc(66% - var(--armature-space-2)); }
+  .armature-split-at-67 > :first-child { flex-basis: calc(67% - var(--armature-space-2)); }
+  .armature-split-at-68 > :first-child { flex-basis: calc(68% - var(--armature-space-2)); }
+  .armature-split-at-69 > :first-child { flex-basis: calc(69% - var(--armature-space-2)); }
+  .armature-split-at-70 > :first-child { flex-basis: calc(70% - var(--armature-space-2)); }
+  .armature-split-at-71 > :first-child { flex-basis: calc(71% - var(--armature-space-2)); }
+  .armature-split-at-72 > :first-child { flex-basis: calc(72% - var(--armature-space-2)); }
+  .armature-split-at-73 > :first-child { flex-basis: calc(73% - var(--armature-space-2)); }
+  .armature-split-at-74 > :first-child { flex-basis: calc(74% - var(--armature-space-2)); }
+  .armature-split-at-75 > :first-child { flex-basis: calc(75% - var(--armature-space-2)); }
+  .armature-split-at-76 > :first-child { flex-basis: calc(76% - var(--armature-space-2)); }
+  .armature-split-at-77 > :first-child { flex-basis: calc(77% - var(--armature-space-2)); }
+  .armature-split-at-78 > :first-child { flex-basis: calc(78% - var(--armature-space-2)); }
+  .armature-split-at-79 > :first-child { flex-basis: calc(79% - var(--armature-space-2)); }
+  .armature-split-at-80 > :first-child { flex-basis: calc(80% - var(--armature-space-2)); }
+  .armature-split-at-81 > :first-child { flex-basis: calc(81% - var(--armature-space-2)); }
+  .armature-split-at-82 > :first-child { flex-basis: calc(82% - var(--armature-space-2)); }
+  .armature-split-at-83 > :first-child { flex-basis: calc(83% - var(--armature-space-2)); }
+  .armature-split-at-84 > :first-child { flex-basis: calc(84% - var(--armature-space-2)); }
+  .armature-split-at-85 > :first-child { flex-basis: calc(85% - var(--armature-space-2)); }
+  .armature-split-at-86 > :first-child { flex-basis: calc(86% - var(--armature-space-2)); }
+  .armature-split-at-87 > :first-child { flex-basis: calc(87% - var(--armature-space-2)); }
+  .armature-split-at-88 > :first-child { flex-basis: calc(88% - var(--armature-space-2)); }
+  .armature-split-at-89 > :first-child { flex-basis: calc(89% - var(--armature-space-2)); }
+  .armature-split-at-90 > :first-child { flex-basis: calc(90% - var(--armature-space-2)); }
+  .armature-split-at-91 > :first-child { flex-basis: calc(91% - var(--armature-space-2)); }
+  .armature-split-at-92 > :first-child { flex-basis: calc(92% - var(--armature-space-2)); }
+  .armature-split-at-93 > :first-child { flex-basis: calc(93% - var(--armature-space-2)); }
+  .armature-split-at-94 > :first-child { flex-basis: calc(94% - var(--armature-space-2)); }
+  .armature-split-at-95 > :first-child { flex-basis: calc(95% - var(--armature-space-2)); }
+  .armature-split-at-96 > :first-child { flex-basis: calc(96% - var(--armature-space-2)); }
+  .armature-split-at-97 > :first-child { flex-basis: calc(97% - var(--armature-space-2)); }
+  .armature-split-at-98 > :first-child { flex-basis: calc(98% - var(--armature-space-2)); }
+  .armature-split-at-99 > :first-child { flex-basis: calc(99% - var(--armature-space-2)); }
+  .armature-split-at-100 > :first-child { flex-basis: calc(100% - var(--armature-space-2)); }
+  @container armature-split (width < 25rem) {
+    /* Outranks the armature-split-at-N rules. */
+    .armature-split.armature-split-resizable > div { flex-basis: 100%; }
+    .armature-split-resizable > div:last-child { margin-block-start: var(--armature-space-4); }
+    .armature-split > .armature-pane-separator { display: none; }
+  }
   .armature-inspector-workflow, .armature-table-toolbar, .armature-pagination,
   .armature-record-header, .armature-inspector, .armature-table-scroll {
     color: var(--armature-ink);
