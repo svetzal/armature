@@ -40,6 +40,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `radio_group` | Radio group (native) | One Tab stop, on the checked radio; with none checked, on the first (the last with Shift+Tab). Down and Right move to the next radio and check it, Up and Left to the previous; they wrap and skip a disabled radio. Space checks the focused radio when none is checked. |
 | `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
 | `progress` | Progress bar (native) | Not a Tab stop; no keys. |
+| `meter` | Meter (native) | Not a Tab stop; no keys. |
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
@@ -81,6 +82,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `calendar_day` | — | One day in a calendar grid, or a day of an adjacent month. |
 | `disclosure` | — | A button that shows or hides the content it controls. |
 | `progress` | — | A labelled bar that shows determinate or indeterminate progress. |
+| `meter` | — | A labelled bar that shows a value in a known range, with an optional tone. |
 | `status` | — | A status expressed in words. |
 
 ## Layouts
@@ -1074,6 +1076,25 @@ is not a live region: report the outcome with a `notice` or a toast.
 <.progress id="upload" label="Uploading photos" value={@sent} max={@total}
   value_label={"#{@sent} of #{@total} photos"} />
 <.progress id="provision" label="Provisioning" />
+```
+
+`meter` is an **atom** for a value in a known range that is not progress:
+disk use, a score, a response time. It is a native `meter` element named by
+its visible `label`, with `value` between `min` and `max` (default 0 and
+100). The label row shows the rounded percentage of the range at its inline
+end, or `value_label`; the same words are the meter's value text. The bar is
+`--armature-space-2` tall with round ends and no border, on a
+`--armature-line` track. With no `low`, `high` or `optimum` it is neutral and
+fills in `--armature-ink`. With any of them its tone follows HTML's meter
+element: the region holding `optimum` is good (`--armature-success-emphasis`),
+the next region fair (`--armature-warning-emphasis`) and the furthest poor
+(`--armature-error-emphasis`). Put the tone's meaning in the words, such as
+"18 GB free, low", because colour is never the only cue. A meter is not a
+live region.
+
+```heex
+<.meter id="storage" label="Storage free" value={@free_gb} max={64}
+  low={10} high={30} optimum={64} value_label={"#{@free_gb} GB free"} />
 ```
 
 `notice` defaults to static guidance with no live region. Set `result` when reporting

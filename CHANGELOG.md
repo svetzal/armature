@@ -10,6 +10,14 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `meter` atom on the native `meter` element: a value in a known range,
+  such as disk use or a score, named by its visible label. The label row
+  shows the rounded percentage of the range, or `value_label`, which is
+  also the value text. With no `low`, `high` or `optimum` it is neutral;
+  with them its tone follows HTML's meter regions, drawn in the success,
+  warning and error emphasis colours in every browser. Round ends and no
+  border keep it apart from `progress`.
+
 - A slider: `field` with `type="range"`, the APG Slider on a native range
   input, with the `ArmatureSlider` hook. `min`, `max` and `step` default to
   0, 100 and 1, and `unit`, such as `"%"`, follows the value in the label

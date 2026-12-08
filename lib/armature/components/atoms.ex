@@ -433,6 +433,91 @@ defmodule Armature.Components.Atoms do
     """
   end
 
+  @doc """
+  A labelled meter on the native `meter` element: a value in a known range,
+  such as disk use or a score.
+
+  `value` lies between `min` and `max` (default 0 and 100). The label row
+  shows `value_label`, which defaults to the rounded percentage of the range,
+  such as "72%"; the same words are the meter's value text. Give the words
+  the tone's meaning too, such as "18 GB free, low", because the colour is
+  never the only cue.
+
+  With no `low`, `high` or `optimum` the meter is neutral. With any of them,
+  its tone follows HTML's meter element: `low` and `high` divide the range
+  into three regions; the region holding `optimum` is good, the region next
+  to it fair, and the region furthest from it poor. A meter is not a live
+  region and does not move on its own.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:value, :any, required: true)
+  attr(:min, :any, default: 0)
+  attr(:max, :any, default: 100)
+  attr(:low, :any, default: nil)
+  attr(:high, :any, default: nil)
+  attr(:optimum, :any, default: nil)
+  attr(:value_label, :string, default: nil)
+  attr(:rest, :global)
+
+  def meter(assigns) do
+    assigns =
+      assign(assigns,
+        tone: meter_tone(assigns),
+        value_words: assigns.value_label || meter_percentage(assigns)
+      )
+
+    ~H"""
+    <div id={@id} class={["armature-meter", "armature-meter-#{@tone}"]} {@rest}>
+      <div class={["armature-meter-label"]}>
+        <span id={@id <> "-label"}>{@label}</span>
+        <span class={["armature-meter-value"]} aria-hidden="true">{@value_words}</span>
+      </div>
+      <meter
+        id={@id <> "-bar"}
+        aria-labelledby={@id <> "-label"}
+        value={@value}
+        min={@min}
+        max={@max}
+        low={@low}
+        high={@high}
+        optimum={@optimum}
+        aria-valuetext={@value_words}
+      >
+        {@value_words}
+      </meter>
+    </div>
+    """
+  end
+
+  defp meter_percentage(%{value: value, min: min, max: max}) when max > min,
+    do: "#{round((min(max(value, min), max) - min) / (max - min) * 100)}%"
+
+  defp meter_percentage(_assigns), do: "0%"
+
+  # HTML's meter regions: low and high default to the ends and are held in
+  # the range, and the optimum defaults to the middle.
+  defp meter_tone(%{low: nil, high: nil, optimum: nil}), do: "neutral"
+
+  defp meter_tone(assigns) do
+    %{value: value, min: min, max: max} = assigns
+    value = value |> max(min) |> min(max)
+    low = (assigns.low || min) |> max(min) |> min(max)
+    high = (assigns.high || max) |> max(low) |> min(max)
+    optimum = (assigns.optimum || (min + max) / 2) |> max(min) |> min(max)
+
+    cond do
+      optimum < low -> meter_region(value, low, high, ~w(good fair poor))
+      optimum > high -> meter_region(value, low, high, ~w(poor fair good))
+      value >= low and value <= high -> "good"
+      true -> "fair"
+    end
+  end
+
+  defp meter_region(value, low, _high, [below, _between, _above]) when value < low, do: below
+  defp meter_region(value, _low, high, [_below, _between, above]) when value > high, do: above
+  defp meter_region(_value, _low, _high, [_below, between, _above]), do: between
+
   @doc "A compact status badge. Its label must express the meaning independently of its tone."
   attr(:label, :string, required: true)
   attr(:tone, :string, default: "neutral", values: @tones)
