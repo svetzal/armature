@@ -10,6 +10,14 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `tree_grid` organism, with the `ArmatureTreegrid` hook: the APG
+  Treegrid, a table whose rows form a tree, single-select on rows. Rows
+  and cells both take focus; on a row the tree's keys move, expand and
+  collapse, and in a cell the grid's keys move. Selection never follows
+  focus. Columns sort within each parent. Each level indents the first
+  cell's contents with spacers, so it needs no inline style. Register the
+  hook in your LiveSocket.
+
 - A `tree_view` organism, with the `ArmatureTree` hook: the APG Tree View,
   single-select or, with `multiple`, multi-select. The tree is one Tab
   stop; the arrow keys, Home, End, `*` and a character move, expand and

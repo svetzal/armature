@@ -1325,6 +1325,29 @@
   .armature-table[role="grid"] > thead > tr > th:focus-visible, .armature-table[role="grid"] > tbody > tr > td:focus-visible {
     outline-offset: calc(var(--armature-focus-width) * -1);
   }
+  /* Treegrid. A row's header cell looks like its other cells. Rows and
+     cells both take focus, each with its ring inside. The first cell's
+     contents carry the tree: one space-4 spacer per level after the cell's
+     padding, then the tree view's chevron column and words. */
+  .armature-treegrid > tbody > tr { cursor: pointer; }
+  .armature-treegrid > tbody > tr > th {
+    height: var(--armature-table-row-height);
+    box-sizing: border-box;
+    padding: var(--armature-table-cell-padding);
+    border-bottom: var(--armature-border-width) solid var(--armature-line);
+    font-size: var(--armature-text-control);
+    font-weight: var(--armature-weight-normal);
+    text-align: start;
+  }
+  .armature-treegrid > tbody > tr.armature-row-selected > th { box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
+  .armature-treegrid > tbody > tr:focus-visible, .armature-treegrid > thead > tr > th:focus-visible, .armature-treegrid > tbody > tr > :focus-visible {
+    outline: var(--armature-focus-width) solid var(--armature-focus);
+    outline-offset: calc(var(--armature-focus-width) * -1);
+  }
+  .armature-treegrid-name { display: flex; align-items: center; }
+  .armature-treegrid-name > .armature-tree-toggle { margin-inline-end: var(--armature-space-2); }
+  .armature-tree-indent { flex: none; inline-size: var(--armature-space-4); }
+  .armature-treegrid-empty { margin: var(--armature-space-zero); color: var(--armature-muted); font-size: var(--armature-text-small); white-space: normal; }
   .armature-clickable-row { cursor: pointer; }
   .armature-clickable-row:focus-within {
     outline: var(--armature-focus-width) solid var(--armature-focus);

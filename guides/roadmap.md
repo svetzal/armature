@@ -57,7 +57,7 @@ charter's domain-informed forms need for choosing a related record.
 
 Next, by Stacey's decision on 2026-12-08, relayed by the coordinator: tree
 view, treegrid, window splitter, slider, meter and feed, in that order, all
-before the conversation components. The `tree_view` organism is built. They come from the APG coverage below,
+before the conversation components. The `tree_view` and `tree_grid` organisms are built. They come from the APG coverage below,
 not from shadcn, which has no tree.
 
 ## APG coverage
@@ -98,7 +98,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Toolbar | `toolbar` | Has | |
 | Tooltip | — | Left out | The native `title` only. Revisit only with a WCAG 1.4.13 design. |
 | Tree View | `tree_view` | Has | Single-select and multi-select, with children the application loads on expand. |
-| Treegrid | — | Missing | Next, second. |
+| Treegrid | `tree_grid` | Has | Single-select on rows; rows and cells take focus; sorts within each parent. |
 | Window Splitter | `split` | Missing | Next, third, on `split`, which arranges panes without a handle today. |
 
 ## Inventory

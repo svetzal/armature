@@ -21,7 +21,9 @@ widget is one Tab stop with arrow-key movement inside; its hook gives it that
 [date and time hook](#the-date-and-time-hook) mutes an empty date, time, or
 date and time input, the [combobox hook](#the-combobox-hook) opens and
 moves through the combobox's options, and the [tree hook](#the-tree-hook)
-moves through, expands and selects a tree's nodes. Without its hook each composite still
+moves through, expands and selects a tree's nodes, and the
+[treegrid hook](#the-treegrid-hook) does the same for a treegrid's rows and
+cells. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -51,6 +53,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `combobox` | Combobox, list autocomplete with manual selection | One Tab stop; focus stays in the input. Typing opens the popup and asks the application for options. Down and Up open the popup on the first or last option, then move and wrap; Alt+Down opens it with no option in visual focus, Alt+Up closes it. Enter chooses the option in visual focus and closes the popup; with none, it closes the popup; it never submits the form while the popup is open. Escape closes the popup, then empties the input and clears the choice. Home, End, Left and Right move the text cursor. Tab and Shift+Tab never choose: leaving puts back the chosen option's words, and an emptied input clears the choice. The clear button is not a Tab stop. |
 | `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
 | `tree_view` | Tree View, single-select or multi-select | One Tab stop, on the first visible selected node, else the first. Down and Up move between visible nodes without wrapping; Home and End go to the first and last. Right expands a collapsed parent, then moves to its first child; Left collapses an expanded parent, else moves to the parent. `*` expands the focused node's collapsed siblings. A character moves to the next node that starts with it, and wraps. Selection never follows focus. Single-select: Enter and Space select. Multi-select: Space and Enter select or unselect; Shift+Down and Shift+Up move and select or unselect; Shift+Space selects from the last node selected or unselected to the focused one; Ctrl+A selects every visible node, or unselects them all. |
+| `tree_grid` | Treegrid, single-select on rows | One Tab stop, on the row or cell focused last, else the selected row, else the first. On a row: Down and Up move between visible rows without wrapping; Home and End, and Ctrl+Home and Ctrl+End, go to the first and last; Right expands a collapsed parent, else enters the first cell; Left collapses an expanded parent, else moves to the parent row. In a cell: the grid's keys, without selecting; Left in the first cell returns to the row. Enter and Space select the row; on a sort header they sort. Selection never follows focus. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
@@ -125,6 +128,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `date_picker` | `field`, `icon_button`, `calendar` | A native date field with a calendar button that opens a calendar dialog. |
 | `combobox` | `field`, `icon_button` | A field that chooses one option from those the application filters as a person types. |
 | `tree_view` | `icon` | A tree of nodes to move through, expand and select, single or multi-select. |
+| `tree_grid` | `button`, `icon` | A table whose rows form a tree, to expand, sort and select one row from. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -676,6 +680,46 @@ import ArmatureTree from "../../deps/armature/priv/static/armature-tree.js"
 ```
 
 It imports `armature-roving.js`, which ships beside it.
+
+### Treegrids
+
+`tree_grid` is an **organism** for records that hold other records and have
+columns of their own, such as folders and files with their sizes: the APG
+Treegrid, single-select on rows. Nodes are maps with a `key` and whatever
+the columns render, with `children` as in `tree_view`. Each `col` renders a
+node through `:let`; the first column carries the tree and names the row.
+
+```heex
+<.tree_grid id="files" caption="Project files" nodes={@files} expanded={@expanded}
+  selected={@selected} expand_event="files-expand" select_event="files-select"
+  sort_event="files-sort" sort_by={@sort_by} sort_direction={@sort_direction}>
+  <:col :let={file} label="Name" sort_key="name">{file.name}</:col>
+  <:col :let={file} label="Size" numeric sort_key="size">{file.size}</:col>
+</.tree_grid>
+```
+
+`expand_event` is as in `tree_view`. `select_event` names one key, which
+becomes `selected`. A `sort_key` column sorts through `sort_event`, as in
+`data_table`; sort the rows within each parent, so children stay under
+their parent row. Each level indents the first cell's contents by
+`--armature-space-4` after the cell's padding; the row's surface and
+selected bar span the whole row. `loading_text`, `empty_text` and
+`empty_label` are the words.
+
+### The treegrid hook
+
+The `ArmatureTreegrid` hook gives rows and cells focus and the keys of
+both: on a row the tree's keys, in a cell the grid's. It sends
+`expand_event` and `select_event` and never changes either itself. A click
+on a parent row's chevron column expands or collapses it without moving
+focus, unless it collapses the parent that holds focus; a click elsewhere
+focuses the cell and selects the row. When a redraw moves the focused row,
+such as rows added above it, the hook gives focus back. Register it beside
+the others:
+
+```javascript
+import ArmatureTreegrid from "../../deps/armature/priv/static/armature-treegrid.js"
+```
 
 ## Calendars and dates
 
