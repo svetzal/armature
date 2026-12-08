@@ -6,7 +6,7 @@ const headings = {
   panel: '.armature-panel h2',
   page_heading: '.armature-page-heading h1',
   // The record_header example renders in a preview-width frame.
-  record_header: ['iframe', '.armature-record-header h2'],
+  record_header: ['iframe', '.armature-record-header > div:first-child > h2'],
   inspector: '.armature-inspector h2',
   confirm_dialog: '.armature-dialog-title',
 };
