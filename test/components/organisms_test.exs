@@ -612,6 +612,14 @@ defmodule Armature.Components.OrganismsTest do
             navigate_event="month"
             previous_label="Mois précédent"
           />
+          <Organisms.calendar
+            id="late"
+            month={~D[2027-09-01]}
+            today={~D[2027-03-18]}
+            min={~D[2027-03-05]}
+            max={~D[2027-06-20]}
+            navigate_event="month"
+          />
           """
         end)
 
@@ -657,11 +665,28 @@ defmodule Armature.Components.OrganismsTest do
     test "the month buttons send the previous and next months", %{doc: doc} do
       assert present?(
                doc,
-               "button#cal-previous[phx-click=month][phx-value-id=cal][phx-value-month='2027-02-01']"
+               "button#plain-previous[phx-click=month][phx-value-id=plain][phx-value-month='2027-03-01']"
              )
 
-      assert present?(doc, "button#cal-next[phx-value-month='2027-04-01']")
+      assert present?(doc, "button#cal-next[phx-click=month][phx-value-month='2027-04-01']")
       assert present?(doc, "button#plain-previous[title='Mois précédent']")
+      refute present?(doc, "#plain-previous[aria-disabled], #plain-next[aria-disabled]")
+    end
+
+    test "in the month of min, the previous-month button is disabled and does nothing",
+         %{doc: doc} do
+      assert present?(doc, "button#cal-previous[aria-disabled=true]")
+      refute present?(doc, "#cal-previous[phx-click], #cal-previous[phx-value-month]")
+      refute present?(doc, "#cal-next[aria-disabled]")
+    end
+
+    test "a month past max shows the month of max, with the next-month button disabled",
+         %{doc: doc} do
+      assert text(doc, "#late-heading") == "June 2027"
+      assert present?(doc, "#late[data-min='2027-03-05'][data-max='2027-06-20']")
+      assert present?(doc, "button#late-next[aria-disabled=true]")
+      refute present?(doc, "#late-next[phx-click]")
+      assert present?(doc, "button#late-previous[phx-value-month='2027-05-01']")
     end
 
     test "without an event, the days carry no action", %{doc: doc} do

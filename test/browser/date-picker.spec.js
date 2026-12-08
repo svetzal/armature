@@ -76,6 +76,24 @@ test.describe('opening', () => {
   });
 });
 
+test.describe('bounds', () => {
+  test("an input date past max opens the month of max, with focus on max", async ({ page }) => {
+    await field(page).fill('2027-09-09');
+    await expect(status(page)).toHaveText('Due: 2027-09-09.');
+    await open(page);
+    await expect(heading(page)).toHaveText('June 2027');
+    await expect(day(page, '2027-06-20')).toBeFocused();
+    await expect(page.locator('#example-due-calendar-next')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('Shift+Page Down in the dialog stops at max', async ({ page }) => {
+    await open(page);
+    await page.keyboard.press('Shift+PageDown');
+    await expect(heading(page)).toHaveText('June 2027');
+    await expect(day(page, '2027-06-20')).toBeFocused();
+  });
+});
+
 test.describe('choosing', () => {
   for (const key of ['Enter', ' ']) {
     test(`${key === ' ' ? 'Space' : key} on a day fills the input, closes the dialog and returns focus to the button`, async ({ page }) => {

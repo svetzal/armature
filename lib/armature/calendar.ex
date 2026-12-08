@@ -54,6 +54,37 @@ defmodule Armature.Calendar do
       Date.beginning_of_month(month)
   end
 
+  @doc """
+  The first day of the month to show for `month`, held within the months of
+  `min` and `max`, so a grid never shows a month that has no day in range.
+  A nil bound does not limit.
+  """
+  @spec bound_month(Date.t(), Date.t() | nil, Date.t() | nil) :: Date.t()
+  def bound_month(month, min, max) do
+    first = Date.beginning_of_month(month)
+
+    cond do
+      min && Date.compare(first, Date.beginning_of_month(min)) == :lt ->
+        Date.beginning_of_month(min)
+
+      max && Date.compare(first, Date.beginning_of_month(max)) == :gt ->
+        Date.beginning_of_month(max)
+
+      true ->
+        first
+    end
+  end
+
+  @doc "Whether `month` holds `bound`, or lies past it; a nil bound never does."
+  @spec boundary_month?(Date.t(), Date.t() | nil, :min | :max) :: boolean()
+  def boundary_month?(_month, nil, _side), do: false
+
+  def boundary_month?(month, bound, :min),
+    do: Date.compare(Date.beginning_of_month(month), Date.beginning_of_month(bound)) != :gt
+
+  def boundary_month?(month, bound, :max),
+    do: Date.compare(Date.beginning_of_month(month), Date.beginning_of_month(bound)) != :lt
+
   @doc "The first day of the month before or after `month`, `offset` months away."
   @spec shift_month(Date.t(), integer()) :: Date.t()
   def shift_month(%Date{year: year, month: month}, offset) do

@@ -20,12 +20,17 @@
  * - Page Up and Page Down move to the same day a month before or after, and
  *   with Shift a year; in a shorter month, to its last day.
  *
+ * The calendar never shows a month with no day between its min and max.
+ * Page Up and Page Down stop at the month of the bound they would pass, on
+ * the bound's day. An arrow, Home or End that would leave for such a month
+ * does nothing.
+ *
  * The focused day becomes the grid's Tab stop. When the day is in another
  * month, the hook sends the calendar's navigate event with that month and
  * focuses the day once the month renders. Another hook can ask for a day by
  * dispatching an "armature:calendar-focus" event on the calendar with
  * { detail: { date: "YYYY-MM-DD" } }; the date picker does this when it
- * opens.
+ * opens. A date in a month outside the bounds goes to the nearer bound.
  *
  * It imports armature-roving.js, which ships beside it. It has no other
  * dependencies, no inline script and no eval, and sets no inline styles.
@@ -89,6 +94,24 @@ function target(time, event, weekStart) {
   }
 }
 
+var PAGE_KEYS = ["PageUp", "PageDown"];
+
+function lastOfMonth(time) {
+  var date = new Date(time);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0);
+}
+
+// The day to move to: `time`, unless its month has no day within the
+// calendar's bounds. Then the nearer bound when `clamp` is set, else null.
+function bounded(hook, time, clamp) {
+  var min = hook.el.dataset.min && parse(hook.el.dataset.min);
+  var max = hook.el.dataset.max && parse(hook.el.dataset.max);
+
+  if (min && lastOfMonth(time) < min) return clamp ? min : null;
+  if (max && firstOfMonth(time) > max) return clamp ? max : null;
+  return time;
+}
+
 function days(hook) {
   return Array.prototype.slice.call(hook.el.querySelectorAll("[role=grid] [data-date]"));
 }
@@ -128,7 +151,8 @@ function onKeydown(hook, event) {
   if (next === null) return;
 
   event.preventDefault();
-  focusDay(hook, format(next));
+  next = bounded(hook, next, PAGE_KEYS.indexOf(event.key) !== -1);
+  if (next !== null) focusDay(hook, format(next));
 }
 
 var ArmatureCalendar = {
@@ -141,7 +165,7 @@ var ArmatureCalendar = {
     });
 
     hook.el.addEventListener("armature:calendar-focus", function (event) {
-      focusDay(hook, event.detail.date);
+      focusDay(hook, format(bounded(hook, parse(event.detail.date), true)));
     });
   },
 

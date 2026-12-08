@@ -61,7 +61,7 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   def example(:calendar),
     do: %{
       description:
-        "Today is 18 March 2027 here. Arrows move by day and week, Home and End to the week's ends, Page Up and Page Down by month and with Shift by year; Enter or Space chooses. Days before 5 March and after 20 June are disabled but reachable.",
+        "Today is 18 March 2027 here. Arrows move by day and week, Home and End to the week's ends, Page Up and Page Down by month and with Shift by year; Enter or Space chooses. Days before 5 March and after 20 June are disabled but reachable, and the calendar stays within March to June: the month buttons are disabled at those months and Page Up and Page Down stop at 5 March and 20 June.",
       render: &calendar_demo/1
     }
 

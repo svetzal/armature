@@ -13,8 +13,10 @@ Until 1.0.0, a minor version can change the public surface.
 - A `calendar` organism on a `calendar_day` atom: a month grid with the APG
   Date Picker Dialog's keys, shipped with the `ArmatureCalendar` hook. The
   application owns the month and the selected day and passes today; days
-  outside `min` and `max` are disabled but reachable. The week starts on
-  Sunday by default.
+  outside `min` and `max` are disabled but reachable. The calendar shows
+  only the months from `min`'s to `max`'s: its month buttons are disabled at
+  those months, as pagination's boundary buttons, and Page Up and Page Down
+  stop there. The week starts on Sunday by default.
 - A `date_picker` organism, with the `ArmatureDatePicker` hook: the native
   date input with a calendar button that opens `calendar` in a modal dialog.
   Choosing a day fills the input and sends its input and change events.
