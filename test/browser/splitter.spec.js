@@ -125,6 +125,24 @@ test.describe('pointer', () => {
     expect(await focused(page)).toBe('example-split-first');
   });
 
+  test('during a drag the list follows the pointer between whole percentages, then settles', async ({ page }) => {
+    const width = (await split(page).boundingBox()).width;
+    const list = page.locator('#example-split-primary');
+    await dragTo(page, 50.2);
+    const before = (await list.boundingBox()).width;
+    const handle = await separator(page).boundingBox();
+    const y = handle.y + handle.height / 2;
+    const box = await split(page).boundingBox();
+    await page.mouse.move(box.x + (box.width * 50.6) / 100, y);
+    const after = (await list.boundingBox()).width;
+    expect(after - before).toBeCloseTo((width * 0.4) / 100, 0);
+    await expect(separator(page)).toHaveAttribute('aria-valuenow', '51');
+    await page.mouse.up();
+    await expect(position(page)).toHaveText(reported(51, 1));
+    expect(await list.evaluate(el => el.style.flexBasis)).toBe('');
+    expect(await share(page)).toBeCloseTo(51, 0);
+  });
+
   test('a drag is held between the minimum and the maximum', async ({ page }) => {
     await dragTo(page, 3);
     await page.mouse.up();

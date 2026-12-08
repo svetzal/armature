@@ -15,15 +15,20 @@
  * move it by the split's data-step, toward the arrow: in a right-to-left
  * page the primary region is on the right, so Right makes it smaller. Home
  * and End go to the minimum and the maximum. A drag moves it with the
- * pointer, a whole percentage at a time, and does not move focus.
+ * pointer and does not move focus; on release it settles on the nearest
+ * whole percentage.
  *
  * The application owns the position. The hook shows each move at once and
  * sends each settled position, after a key or on release after a drag, as
  * {value} to the split's data-resize-event; the application renders it back.
  *
- * The position is a class on the split, armature-split-at-N, so the hook
- * sets no inline styles. It has no dependencies, no inline script and no
- * eval, so it runs under a strict content security policy.
+ * The settled position is a class on the split, armature-split-at-N. Only
+ * during a drag does the hook set the primary region's flex-basis through
+ * the CSSOM, so the region follows the pointer between whole percentages;
+ * it clears it on release and the class takes over. A strict content
+ * security policy allows this: style-src governs style attributes and style
+ * elements in markup, not styles set from script. It has no dependencies,
+ * no inline script and no eval.
  */
 
 var PREFIX = "armature-split-at-";
@@ -55,12 +60,16 @@ function show(split, separator, value) {
   separator.setAttribute("aria-valuenow", String(value));
 }
 
-// The whole percentage of the split's width at the pointer, from the
-// primary region's side.
+function primaryOf(split) {
+  return split.firstElementChild;
+}
+
+// The percentage of the split's width at the pointer, from the primary
+// region's side.
 function atPointer(split, event) {
   var box = split.getBoundingClientRect();
   var from = rtl(split) ? box.right - event.clientX : event.clientX - box.left;
-  return Math.round((from / box.width) * 100);
+  return (from / box.width) * 100;
 }
 
 var ArmatureSplitter = {
@@ -89,7 +98,9 @@ var ArmatureSplitter = {
 
     separator.addEventListener("pointermove", function (event) {
       if (hook.dragStart === null) return;
-      var value = clamp(separator, atPointer(split, event));
+      var exact = clamp(separator, atPointer(split, event));
+      primaryOf(split).style.flexBasis = "calc(" + exact + "% - var(--armature-space-2))";
+      var value = Math.round(exact);
       if (value !== current(separator)) show(split, separator, value);
     });
 
@@ -98,6 +109,7 @@ var ArmatureSplitter = {
       var start = hook.dragStart;
       hook.dragStart = null;
       separator.classList.remove("armature-pane-separator-dragging");
+      primaryOf(split).style.removeProperty("flex-basis");
       if (current(separator) !== start) hook.report(current(separator));
     }
 
