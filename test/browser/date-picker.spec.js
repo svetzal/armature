@@ -43,6 +43,14 @@ test.describe('semantics', () => {
     expect(names).not.toContain('Show date picker');
   });
 
+  test('the input sits at the control height', async ({ page }) => {
+    const { height, minHeight } = await field(page).evaluate(el => ({
+      height: `${el.getBoundingClientRect().height}px`,
+      minHeight: getComputedStyle(el).minHeight,
+    }));
+    expect(height).toBe(minHeight);
+  });
+
   test('the button is the Tab stop after the input', async ({ page }) => {
     await field(page).focus();
     for (let part = 0; part < 3; part++) await page.keyboard.press('Tab');

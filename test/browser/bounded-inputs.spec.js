@@ -164,3 +164,16 @@ test.describe('time', () => {
     expect(await start.evaluate(el => el.validity.rangeOverflow)).toBe(true);
   });
 });
+
+test.describe('height', () => {
+  test('number, date and time inputs are as tall as a text input', async ({ page }) => {
+    // A text input sits at its minimum height, the control height.
+    const text = await page.locator('#example-input').evaluate(el => el.getBoundingClientRect().height);
+    expect(`${text}px`).toBe(await page.locator('#example-input').evaluate(el => getComputedStyle(el).minHeight));
+    const heights = {};
+    for (const id of ['guests', 'seats', 'arrival', 'departure', 'start', 'early']) {
+      heights[id] = await input(page, id).evaluate(el => el.getBoundingClientRect().height);
+    }
+    expect(heights).toEqual({ guests: text, seats: text, arrival: text, departure: text, start: text, early: text });
+  });
+});
