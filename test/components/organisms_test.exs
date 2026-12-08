@@ -1654,4 +1654,119 @@ defmodule Armature.Components.OrganismsTest do
       %{density: density}
     )
   end
+
+  describe "feed" do
+    defp feed_document(attrs) do
+      document(fn assigns ->
+        assigns = assign(assigns, attrs)
+
+        ~H"""
+        <Organisms.feed
+          id="activity"
+          label="Activity"
+          articles={@articles}
+          more_before={@more_before}
+          more_after={@more_after}
+          loading={@loading}
+          load_event="activity-load"
+        >
+          <:byline :let={entry}>{entry.who}</:byline>
+          <:body :let={entry}>
+            <p>{entry.what}</p>
+          </:body>
+        </Organisms.feed>
+        """
+      end)
+    end
+
+    @entries [
+      %{key: "a", who: "Ada", what: "updated an invoice"},
+      %{key: "b", who: "Alan", what: "closed a question"}
+    ]
+
+    defp feed_with(overrides),
+      do:
+        feed_document(
+          Map.merge(
+            %{articles: @entries, more_before: false, more_after: false, loading: nil},
+            Map.new(overrides)
+          )
+        )
+
+    test "a feed named by its label, holding articles labelled by their byline and described by their body" do
+      doc = feed_with([])
+
+      assert attribute(doc, "#activity", "phx-hook") == "ArmatureFeed"
+      assert attribute(doc, "#activity", "data-load-event") == "activity-load"
+      assert attribute(doc, "#activity-articles[role=feed]", "aria-label") == "Activity"
+      refute present?(doc, "[role=feed][aria-busy]")
+
+      article = "#activity-articles > article#activity-article-b[tabindex='0'][data-key=b]"
+      assert attribute(doc, article, "aria-labelledby") == "activity-article-b-byline"
+      assert attribute(doc, article, "aria-describedby") == "activity-article-b-body"
+      assert text(doc, "#activity-article-b-byline") == "Alan"
+      assert text(doc, "#activity-article-b-body") == "closed a question"
+    end
+
+    test "each article has its position and the feed's size, which is unknown while more can load" do
+      doc = feed_with([])
+      assert attribute(doc, "#activity-article-b", "aria-posinset") == "2"
+      assert attribute(doc, "#activity-article-b", "aria-setsize") == "2"
+
+      for more <- [[more_before: true], [more_after: true]] do
+        doc = feed_with(more)
+        assert attribute(doc, "#activity-article-a", "aria-setsize") == "-1"
+
+        assert attribute(
+                 doc,
+                 "#activity",
+                 "data-more-#{if more[:more_before], do: "before", else: "after"}"
+               ) == "true"
+      end
+    end
+
+    test "loading makes the feed busy and shows Loading at the end that loads" do
+      doc = feed_with(more_after: true, loading: "after")
+      assert attribute(doc, "[role=feed]", "aria-busy") == "true"
+      assert text(doc, "#activity-loading-after [role=status]") == "Loading"
+      refute present?(doc, "#activity-loading-before")
+      assert present?(doc, "#activity-articles + #activity-loading-after")
+
+      doc = feed_with(more_before: true, loading: "before")
+      assert present?(doc, "#activity-loading-before + #activity-articles")
+      refute present?(doc, "#activity-loading-after")
+    end
+
+    test "No items shows only when there are no articles and no more to load" do
+      assert text(feed_with(articles: []), "#activity-empty") == "No items"
+      refute present?(feed_with(articles: [], more_after: true), "#activity-empty")
+      refute present?(feed_with([]), "#activity-empty")
+    end
+
+    test "the words are parameters" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.feed
+            id="quiet"
+            label="Quiet"
+            articles={[]}
+            more_after
+            loading="after"
+            loading_text="Chargement"
+          >
+            <:byline :let={entry}>{entry.key}</:byline>
+            <:body :let={entry}>{entry.key}</:body>
+          </Organisms.feed>
+          <Organisms.feed id="none" label="None" articles={[]} empty_text="Rien">
+            <:byline :let={entry}>{entry.key}</:byline>
+            <:body :let={entry}>{entry.key}</:body>
+          </Organisms.feed>
+          """
+        end)
+
+      assert text(doc, "#quiet-loading-after [role=status]") == "Chargement"
+      assert text(doc, "#none-empty") == "Rien"
+    end
+  end
 end

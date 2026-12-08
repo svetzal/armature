@@ -1294,6 +1294,15 @@
   .armature-meter-poor meter::-webkit-meter-even-less-good-value { background: var(--armature-error-emphasis); }
   .armature-meter-poor meter::-moz-meter-bar { background: var(--armature-error-emphasis); }
 
+  /* A feed: articles in one column, divided by lines, each a Tab stop with
+     its focus ring inside it. */
+  .armature-feed { color: var(--armature-ink); font-family: var(--armature-font-sans); font-size: var(--armature-text-base); line-height: var(--armature-line-height); }
+  .armature-feed-article { padding: var(--armature-space-3); }
+  .armature-feed-article + .armature-feed-article { border-block-start: var(--armature-border-width) solid var(--armature-line); }
+  .armature-feed-article:focus-visible { outline-offset: calc(var(--armature-focus-width) * -1); }
+  .armature-feed-loading { display: flex; justify-content: center; margin: var(--armature-space-zero); padding: var(--armature-space-3); color: var(--armature-muted); }
+  .armature-feed-empty { margin: var(--armature-space-zero); padding: var(--armature-space-3); color: var(--armature-muted); }
+
   /* A radio group is an unframed fieldset. Its legend has the label's
      style above one radio per row, and each radio matches the checkbox. */
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }

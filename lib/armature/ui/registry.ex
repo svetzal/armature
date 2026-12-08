@@ -424,6 +424,14 @@ defmodule Armature.UI.Registry do
         uses: [:button, :icon]
       },
       %Node{
+        id: :feed,
+        level: :organism,
+        module: Organisms,
+        function: :feed,
+        purpose: "A scrolling list of articles that loads more at either end as a person reads.",
+        uses: [:spinner]
+      },
+      %Node{
         id: :tabs,
         level: :organism,
         module: Organisms,

@@ -10,6 +10,18 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `feed` organism, the APG Feed: a list of articles that loads more at
+  either end as a person reads, such as an activity stream, with the
+  `ArmatureFeed` hook. Each article is a Tab stop, labelled by its `byline`
+  slot and described by its `body` slot. Page Down and Page Up move between
+  articles and, past either end, ask for more through `load_event`; Ctrl+End
+  and Ctrl+Home leave the feed. Focus or a scroll that reaches the first or
+  last article also asks. While `loading` is set the feed is busy and shows
+  a spinner at that end. Around each redraw the hook keeps focus, keeps the
+  articles in view in place, and keeps the feed at its end when its end was
+  in view. A feed with nothing to show says "No items". Register the hook
+  in your LiveSocket.
+
 - A `meter` atom on the native `meter` element: a value in a known range,
   such as disk use or a score, named by its visible label. The label row
   shows the rounded percentage of the range, or `value_label`, which is
