@@ -10,6 +10,15 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `combobox` organism, with the `ArmatureCombobox` hook: the APG
+  Combobox with a listbox popup and list autocomplete with manual
+  selection, for choosing one option, such as a related record, from
+  options the application filters as a person types. It composes `field`
+  for its label, hint and errors. The value is the chosen option, never
+  the typed words; Tab never chooses, Escape closes and then clears, and
+  leaving puts back the chosen option's words. A polite status announces
+  the count, "No matches" shows when there are none, and a clear button
+  sits at the input's inline end. Register the hook in your LiveSocket.
 - A `breadcrumb` molecule for the APG Breadcrumb: a navigation landmark
   named "Breadcrumb" (a parameter) holding an ordered list of `link` atoms
   to the pages above the current one, then the current page as plain text

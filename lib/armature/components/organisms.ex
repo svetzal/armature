@@ -505,6 +505,148 @@ defmodule Armature.Components.Organisms do
   end
 
   @doc """
+  A field for choosing one option, such as a related record, from options the
+  application filters as a person types: the APG Combobox with a listbox
+  popup and list autocomplete with manual selection.
+
+  Use `field={@form[:name]}` or supply `id`, `name` and `value`. `value` is the
+  chosen option's value and `selected_label` its words, which the input shows;
+  the form submits `value` under `name` from a hidden input, never the typed
+  words. `options` are the options for the current words, as `{label, value}`
+  or `{label, value, detail}`, where `detail` is a muted second line, such as
+  an email under a name.
+
+  Register the `ArmatureCombobox` hook. As the words change it sends
+  `search_event` with `%{"id" => id, "query" => words}`; handle it by setting
+  `options`. Down and Up open the popup and move through the options; Enter
+  or a click chooses one, which sets the hidden input and sends its input and
+  change events, so handle the form's `phx-change` by setting `value` and
+  `selected_label`. Tab never chooses. Escape closes the popup, and on a
+  closed popup empties the input and clears the choice. Leaving the field
+  puts back the chosen option's words, and an emptied input clears the
+  choice. A polite status announces the number of options.
+
+  `no_matches_text` ("No matches"), `clear_label` ("Clear") and
+  `results_text`, a function of the count ("1 result", "3 results"), are the
+  default words.
+  """
+  attr(:field, Phoenix.HTML.FormField, default: nil)
+  attr(:id, :string, default: nil)
+  attr(:name, :string, default: nil)
+  attr(:value, :any, default: nil)
+  attr(:selected_label, :string, default: nil)
+  attr(:label, :string, required: true)
+  attr(:hint, :string, default: nil)
+  attr(:errors, :list, default: [])
+  attr(:translate_error, :any, default: nil)
+  attr(:options, :list, required: true)
+  attr(:search_event, :string, required: true)
+  attr(:no_matches_text, :string, default: "No matches")
+  attr(:clear_label, :string, default: "Clear")
+  attr(:results_text, :any, default: nil)
+  attr(:rest, :global, include: ~w(disabled form readonly required placeholder))
+
+  def combobox(assigns) do
+    field = assigns.field
+    id = assigns.id || (field && field.id)
+    value = if is_nil(assigns.value) && field, do: field.value, else: assigns.value
+    count = length(assigns.options)
+
+    assigns =
+      assign(assigns,
+        id: id,
+        name: assigns.name || (field && field.name),
+        value: value,
+        field_errors: combobox_errors(assigns),
+        chosen?: value not in [nil, ""],
+        options: Enum.with_index(assigns.options, &combobox_option/2),
+        results: combobox_results(count, assigns)
+      )
+
+    ~H"""
+    <div
+      id={@id <> "-combobox"}
+      class={["armature-combobox"]}
+      phx-hook="ArmatureCombobox"
+      data-search-event={@search_event}
+      data-selected-label={@selected_label}
+      data-results={@results}
+    >
+      <Molecules.field
+        id={@id}
+        value={@selected_label}
+        label={@label}
+        hint={@hint}
+        errors={@field_errors}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls={@id <> "-listbox"}
+        autocomplete="off"
+        phx-mounted={JS.ignore_attributes(["aria-expanded", "aria-activedescendant"])}
+        {@rest}
+      >
+        <:trailing>
+          <Molecules.icon_button
+            id={@id <> "-clear"}
+            icon="x"
+            label={@clear_label}
+            tabindex="-1"
+            hidden={!@chosen? && @selected_label in [nil, ""]}
+            phx-mounted={JS.ignore_attributes(["hidden"])}
+          />
+          <input type="hidden" id={@id <> "-value"} name={@name} value={@value || ""} />
+          <div
+            id={@id <> "-popup"}
+            class={["armature-combobox-popup"]}
+            popover="manual"
+            phx-mounted={JS.ignore_attributes(["style"])}
+          >
+            <ul id={@id <> "-listbox"} role="listbox" aria-label={@label}>
+              <li
+                :for={option <- @options}
+                id={"#{@id}-option-#{option.index}"}
+                role="option"
+                aria-selected="false"
+                aria-describedby={option.detail && "#{@id}-option-#{option.index}-detail"}
+                data-value={option.value}
+                data-label={option.label}
+              >
+                <span>{option.label}</span>
+                <span
+                  :if={option.detail}
+                  id={"#{@id}-option-#{option.index}-detail"}
+                  class={["armature-combobox-detail"]}
+                >
+                  {option.detail}
+                </span>
+              </li>
+            </ul>
+            <p :if={@options == []} class={["armature-combobox-empty"]}>{@no_matches_text}</p>
+          </div>
+        </:trailing>
+      </Molecules.field>
+      <div id={@id <> "-status"} role="status" class={["armature-sr-only"]} phx-update="ignore"></div>
+    </div>
+    """
+  end
+
+  defp combobox_results(0, assigns), do: assigns.no_matches_text
+  defp combobox_results(1, %{results_text: nil}), do: "1 result"
+  defp combobox_results(count, %{results_text: nil}), do: "#{count} results"
+  defp combobox_results(count, assigns), do: assigns.results_text.(count)
+
+  defp combobox_option({label, value}, index), do: combobox_option({label, value, nil}, index)
+
+  defp combobox_option({label, value, detail}, index),
+    do: %{label: label, value: value, detail: detail, index: index}
+
+  defp combobox_errors(%{field: %Phoenix.HTML.FormField{} = field} = assigns),
+    do: Molecules.field_errors(field, assigns.translate_error)
+
+  defp combobox_errors(assigns), do: assigns.errors
+
+  @doc """
   A date field: the native date input with a calendar button that opens a
   `calendar/1` in a dialog.
 

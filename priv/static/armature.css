@@ -997,6 +997,50 @@
     box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
   }
 
+  /* Combobox: the popup holds the options the application gives for the
+     typed words. The hook places it below the input, at least as wide, and
+     marks the option in visual focus aria-selected; focus stays in the
+     input. Up to eight options show before the list scrolls; a row is one
+     line tall, or two when the options have details. */
+  .armature-combobox-popup {
+    position: fixed;
+    inset: auto;
+    margin: var(--armature-space-1) var(--armature-space-zero);
+    padding: var(--armature-space-zero);
+    background: var(--armature-paper);
+    color: var(--armature-ink);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+    box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
+    font-family: var(--armature-font-sans);
+    font-size: var(--armature-text-base);
+    line-height: var(--armature-line-height);
+  }
+  .armature-combobox-popup > [role="listbox"] {
+    max-height: calc(8 * max(var(--armature-target-size), calc(var(--armature-text-base) * var(--armature-line-height) + 2 * var(--armature-space-1))));
+    overflow-y: auto;
+    margin: var(--armature-space-zero);
+    padding: var(--armature-space-zero);
+    list-style: none;
+  }
+  .armature-combobox-popup:has(.armature-combobox-detail) > [role="listbox"] {
+    max-height: calc(8 * max(var(--armature-target-size), calc((var(--armature-text-base) + var(--armature-text-small)) * var(--armature-line-height) + 2 * var(--armature-space-1))));
+  }
+  .armature-combobox-popup > [role="listbox"] > [role="option"],
+  .armature-combobox-empty {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--armature-target-size);
+    margin: var(--armature-space-zero);
+    padding: var(--armature-space-1) var(--armature-space-3);
+  }
+  .armature-combobox-popup > [role="listbox"] > [role="option"] { cursor: pointer; }
+  .armature-combobox-popup > [role="listbox"] > [role="option"][aria-selected="true"] { background: var(--armature-selected); }
+  .armature-combobox .armature-button[hidden] { display: none; }
+  .armature-combobox-detail { color: var(--armature-muted); font-size: var(--armature-text-small); }
+  .armature-combobox-empty { color: var(--armature-muted); }
+
   /* Spinner: a ring the icon size in the text colour, with a quarter cut
      away, turning once a cycle. The base layer stops it with reduced
      motion. A busy button draws the same ring centred over its words. */
