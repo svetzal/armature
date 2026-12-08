@@ -1,0 +1,68 @@
+defmodule Armature.CalendarTest do
+  use ExUnit.Case, async: true
+
+  alias Armature.Calendar
+
+  describe "weeks/2" do
+    test "fills the first and last weeks with the adjacent months' days, from Sunday" do
+      weeks = Calendar.weeks(~D[2027-03-18], 7)
+
+      assert length(weeks) == 5
+      assert Enum.all?(weeks, &(length(&1) == 7))
+      assert hd(hd(weeks)) == ~D[2027-02-28]
+      assert List.last(List.last(weeks)) == ~D[2027-04-03]
+    end
+
+    test "starts each week on the ISO day it is given" do
+      weeks = Calendar.weeks(~D[2027-03-01], 1)
+
+      assert hd(hd(weeks)) == ~D[2027-03-01]
+      assert List.last(List.last(weeks)) == ~D[2027-04-04]
+    end
+
+    test "gives a month that spans six weeks six rows" do
+      assert length(Calendar.weeks(~D[2027-05-01], 7)) == 6
+    end
+  end
+
+  test "weekday_order/1 rotates the ISO days to the week start" do
+    assert Calendar.weekday_order(7) == [7, 1, 2, 3, 4, 5, 6]
+    assert Calendar.weekday_order(1) == [1, 2, 3, 4, 5, 6, 7]
+  end
+
+  test "in_range?/3 includes both bounds and ignores a missing one" do
+    assert Calendar.in_range?(~D[2027-03-05], ~D[2027-03-05], ~D[2027-03-20])
+    assert Calendar.in_range?(~D[2027-03-20], ~D[2027-03-05], ~D[2027-03-20])
+    refute Calendar.in_range?(~D[2027-03-04], ~D[2027-03-05], nil)
+    refute Calendar.in_range?(~D[2027-03-21], nil, ~D[2027-03-20])
+    assert Calendar.in_range?(~D[1999-01-01], nil, nil)
+  end
+
+  describe "tab_stop/5" do
+    test "is the selected day when the month shows it" do
+      assert Calendar.tab_stop(~D[2027-03-01], ~D[2027-03-09], ~D[2027-03-18], nil, nil) ==
+               ~D[2027-03-09]
+    end
+
+    test "is today when the month shows it and not the selected day" do
+      assert Calendar.tab_stop(~D[2027-03-01], ~D[2027-04-09], ~D[2027-03-18], nil, nil) ==
+               ~D[2027-03-18]
+    end
+
+    test "is the first enabled day when the month shows neither" do
+      assert Calendar.tab_stop(~D[2027-04-01], nil, ~D[2027-03-18], ~D[2027-04-10], nil) ==
+               ~D[2027-04-10]
+    end
+
+    test "is the first of the month when every day is disabled" do
+      assert Calendar.tab_stop(~D[2027-02-01], nil, ~D[2027-03-18], ~D[2027-03-05], nil) ==
+               ~D[2027-02-01]
+    end
+  end
+
+  test "shift_month/2 gives the first of a month across year ends" do
+    assert Calendar.shift_month(~D[2027-12-18], 1) == ~D[2028-01-01]
+    assert Calendar.shift_month(~D[2027-01-31], -1) == ~D[2026-12-01]
+    assert Calendar.shift_month(~D[2027-03-18], 12) == ~D[2028-03-01]
+  end
+end

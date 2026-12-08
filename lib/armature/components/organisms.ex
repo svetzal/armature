@@ -350,6 +350,275 @@ defmodule Armature.Components.Organisms do
     """
   end
 
+  @month_names ~w(January February March April May June July August September October November December)
+  @weekday_names ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
+  @weekday_abbreviations ~w(Mo Tu We Th Fr Sa Su)
+
+  @doc """
+  A month grid for choosing a day, following the grid of the APG Date Picker
+  Dialog.
+
+  The application owns the month shown and the selected day. `month` is any
+  date in the month to show; `selected` is the chosen date or nil; `today`
+  marks the current date, which the application passes in so the grid never
+  reads the clock. Days before `min` or after `max` are disabled: they are
+  focusable and cannot be chosen. `week_start` is the ISO day the week starts
+  on, 7 (Sunday) by default.
+
+  Choosing an enabled day sends `event` with `%{"id" => id, "date" => iso}`;
+  without `event` the days carry no action, as in `date_picker/1`. The
+  previous-month and next-month buttons send `navigate_event` with
+  `%{"id" => id, "month" => iso}`, the first of the month to show; handle it
+  by setting `month`.
+
+  Register the `ArmatureCalendar` hook from `armature-calendar.js` for the
+  grid's keys: the arrows move by day and week, Home and End to the ends of
+  the week, Page Up and Page Down by month and with Shift by year. When focus
+  moves to a day in another month, the hook sends `navigate_event` and
+  focuses the day once that month renders. Without the hook the grid is one
+  Tab stop on the selected day, today or the first enabled day, and the
+  month buttons work.
+
+  `month_names` (January to December), `weekday_names` and
+  `weekday_abbreviations` (Monday to Sunday, whatever the week start),
+  `previous_label` and `next_label` set the words.
+  """
+  attr(:id, :string, required: true)
+  attr(:month, Date, required: true)
+  attr(:today, Date, required: true)
+  attr(:selected, Date, default: nil)
+  attr(:min, Date, default: nil)
+  attr(:max, Date, default: nil)
+  attr(:week_start, :integer, default: 7, values: 1..7)
+  attr(:event, :string, default: nil)
+  attr(:navigate_event, :string, required: true)
+  attr(:month_names, :list, default: @month_names)
+  attr(:weekday_names, :list, default: @weekday_names)
+  attr(:weekday_abbreviations, :list, default: @weekday_abbreviations)
+  attr(:previous_label, :string, default: "Previous month")
+  attr(:next_label, :string, default: "Next month")
+  attr(:rest, :global)
+
+  def calendar(assigns) do
+    month = Date.beginning_of_month(assigns.month)
+
+    assigns =
+      assign(assigns,
+        month: month,
+        weeks: Armature.Calendar.weeks(month, assigns.week_start),
+        columns: Armature.Calendar.weekday_order(assigns.week_start),
+        tab_stop:
+          Armature.Calendar.tab_stop(
+            month,
+            assigns.selected,
+            assigns.today,
+            assigns.min,
+            assigns.max
+          ),
+        heading: "#{Enum.at(assigns.month_names, month.month - 1)} #{month.year}"
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-calendar"]}
+      phx-hook="ArmatureCalendar"
+      data-navigate-event={@navigate_event}
+      data-week-start={@week_start}
+      data-month={Date.to_iso8601(@month)}
+      {@rest}
+    >
+      <div class={["armature-calendar-header"]}>
+        <Molecules.icon_button
+          id={@id <> "-previous"}
+          icon="chevron-left"
+          label={@previous_label}
+          phx-click={@navigate_event}
+          phx-value-id={@id}
+          phx-value-month={Date.to_iso8601(Armature.Calendar.shift_month(@month, -1))}
+        />
+        <h2 id={@id <> "-heading"} class={["armature-calendar-heading"]} aria-live="polite">
+          {@heading}
+        </h2>
+        <Molecules.icon_button
+          id={@id <> "-next"}
+          icon="chevron-right"
+          label={@next_label}
+          phx-click={@navigate_event}
+          phx-value-id={@id}
+          phx-value-month={Date.to_iso8601(Armature.Calendar.shift_month(@month, 1))}
+        />
+      </div>
+      <table
+        id={@id <> "-grid"}
+        role="grid"
+        aria-labelledby={@id <> "-heading"}
+        class={["armature-calendar-grid"]}
+      >
+        <thead>
+          <tr>
+            <th
+              :for={day <- @columns}
+              scope="col"
+              abbr={Enum.at(@weekday_names, day - 1)}
+              class={["armature-calendar-weekday"]}
+            >
+              {Enum.at(@weekday_abbreviations, day - 1)}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={week <- @weeks}>
+            <%= for date <- week do %>
+              <% enabled = Armature.Calendar.in_range?(date, @min, @max) %>
+              <Atoms.calendar_day
+                date={date}
+                outside={date.month != @month.month}
+                selected={date == @selected}
+                today={date == @today}
+                disabled={!enabled}
+                tab_stop={date == @tab_stop}
+                phx-click={enabled && @event}
+                phx-value-id={enabled && @event && @id}
+                phx-value-date={enabled && @event && Date.to_iso8601(date)}
+              />
+            <% end %>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    """
+  end
+
+  @doc """
+  A date field: the native date input with a calendar button that opens a
+  `calendar/1` in a dialog.
+
+  Use `field={@form[:due]}` or `id`, `name` and `value`, with `label`, `hint`
+  and `errors` as for `Armature.Components.Molecules.field/1`. `min` and
+  `max` are ISO dates; they bound the input and disable the calendar's days
+  outside them. `today` is the current date, passed in by the application.
+  `month` is the month the calendar shows; it defaults to the month of the
+  input's date, else today's. The calendar's month buttons, and keys that
+  leave the month, send `navigate_event` with `%{"id" => calendar_id,
+  "month" => iso}`; handle it by setting `month`. The calendar's id is
+  `<id>-calendar`.
+
+  The input keeps the browser's keys and validation. The browser's own picker
+  indicator is hidden. Register the `ArmatureDatePicker` and
+  `ArmatureCalendar` hooks: the calendar button opens the dialog with focus
+  on the input's date, else today; choosing a day fills the input, sends its
+  input and change events so a form's `phx-change` sees it, closes the
+  dialog and returns focus to the button. Escape closes the dialog without a
+  change, a click outside closes it, and Tab and Shift+Tab wrap inside it.
+  `picker_label` names the button and the dialog ("Choose date").
+  `week_start` and the calendar's words pass through.
+  """
+  attr(:field, Phoenix.HTML.FormField, default: nil)
+  attr(:id, :string, default: nil)
+  attr(:name, :string, default: nil)
+  attr(:value, :any, default: nil)
+  attr(:label, :string, required: true)
+  attr(:hint, :string, default: nil)
+  attr(:errors, :list, default: [])
+  attr(:translate_error, :any, default: nil)
+  attr(:min, :string, default: nil)
+  attr(:max, :string, default: nil)
+  attr(:today, Date, required: true)
+  attr(:month, Date, default: nil)
+  attr(:navigate_event, :string, required: true)
+  attr(:week_start, :integer, default: 7, values: 1..7)
+  attr(:picker_label, :string, default: "Choose date")
+  attr(:month_names, :list, default: @month_names)
+  attr(:weekday_names, :list, default: @weekday_names)
+  attr(:weekday_abbreviations, :list, default: @weekday_abbreviations)
+  attr(:previous_label, :string, default: "Previous month")
+  attr(:next_label, :string, default: "Next month")
+  attr(:rest, :global, include: ~w(disabled form readonly required))
+
+  def date_picker(assigns) do
+    id = assigns.id || (assigns.field && assigns.field.id)
+    value = assigns.value || (assigns.field && assigns.field.value)
+    selected = parse_date(value)
+
+    assigns =
+      assign(assigns,
+        picker_id: id,
+        selected: selected,
+        shown_month: assigns.month || selected || assigns.today,
+        min_date: parse_date(assigns.min),
+        max_date: parse_date(assigns.max)
+      )
+
+    ~H"""
+    <div id={@picker_id <> "-picker"} class={["armature-date-picker"]} phx-hook="ArmatureDatePicker">
+      <Molecules.field
+        field={@field}
+        id={@id}
+        name={@name}
+        value={@value}
+        type="date"
+        label={@label}
+        hint={@hint}
+        errors={@errors}
+        translate_error={@translate_error}
+        min={@min}
+        max={@max}
+        {@rest}
+      >
+        <:trailing>
+          <Molecules.icon_button
+            id={@picker_id <> "-open"}
+            icon="calendar"
+            label={@picker_label}
+            popovertarget={@picker_id <> "-dialog"}
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls={@picker_id <> "-dialog"}
+            phx-mounted={JS.ignore_attributes(["aria-expanded"])}
+          />
+          <div
+            id={@picker_id <> "-dialog"}
+            class={["armature-date-picker-dialog"]}
+            phx-mounted={JS.ignore_attributes(["style"])}
+            popover="auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label={@picker_label}
+          >
+            <.calendar
+              id={@picker_id <> "-calendar"}
+              month={@shown_month}
+              today={@today}
+              selected={@selected}
+              min={@min_date}
+              max={@max_date}
+              week_start={@week_start}
+              navigate_event={@navigate_event}
+              month_names={@month_names}
+              weekday_names={@weekday_names}
+              weekday_abbreviations={@weekday_abbreviations}
+              previous_label={@previous_label}
+              next_label={@next_label}
+            />
+          </div>
+        </:trailing>
+      </Molecules.field>
+    </div>
+    """
+  end
+
+  defp parse_date(%Date{} = date), do: date
+
+  defp parse_date(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      {:error, _reason} -> nil
+    end
+  end
+
+  defp parse_date(_value), do: nil
+
   defp tab_id(id, tab), do: "#{id}-tab-#{tab.key}"
   defp tab_panel_id(id, tab), do: "#{id}-panel-#{tab.key}"
 

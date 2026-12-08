@@ -261,6 +261,22 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "field trailing slot" do
+    test "puts the input and the trailing controls in one row" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.field id="due" name="due" type="date" label="Due">
+            <:trailing><button id="extra">Extra</button></:trailing>
+          </Molecules.field>
+          """
+        end)
+
+      assert present?(doc, ".armature-control-row > input#due[type=date] + button#extra")
+      assert present?(doc, "label[for=due]")
+    end
+  end
+
   describe "collapsible" do
     setup do
       doc =

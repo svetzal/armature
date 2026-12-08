@@ -310,6 +310,50 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
+  describe "calendar_day" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <table role="grid">
+            <tr>
+              <Atoms.calendar_day date={~D[2027-03-18]} today tab_stop phx-click="choose" />
+              <Atoms.calendar_day date={~D[2027-03-19]} selected />
+              <Atoms.calendar_day date={~D[2027-03-04]} disabled />
+              <Atoms.calendar_day date={~D[2027-04-01]} outside />
+            </tr>
+          </table>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a gridcell holding a button named by the day number", %{doc: doc} do
+      assert text(doc, "td > button[type=button][data-date='2027-03-18']") == "18"
+      assert present?(doc, "td[aria-selected=false] > [data-date='2027-03-18']")
+    end
+
+    test "marks today as the current date and the Tab stop", %{doc: doc} do
+      assert present?(doc, "[data-date='2027-03-18'][aria-current=date][tabindex='0']")
+      assert present?(doc, "[data-date='2027-03-18'][phx-click=choose]")
+    end
+
+    test "marks the selected day's gridcell selected", %{doc: doc} do
+      assert present?(doc, "td[aria-selected=true] > [data-date='2027-03-19'][tabindex='-1']")
+    end
+
+    test "keeps a disabled day focusable", %{doc: doc} do
+      assert present?(doc, "button[data-date='2027-03-04'][aria-disabled=true][tabindex='-1']")
+      refute present?(doc, "button[data-date='2027-03-04'][disabled]")
+    end
+
+    test "shows an adjacent month's day as hidden text, not a button", %{doc: doc} do
+      refute present?(doc, "[data-date='2027-04-01']")
+      assert text(doc, "td > span.armature-calendar-outside[aria-hidden=true]") == "1"
+    end
+  end
+
   describe "disclosure" do
     setup do
       doc =

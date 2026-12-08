@@ -7,10 +7,12 @@ import ArmatureMenu from '/assets/armature-menu.js';
 import ArmatureDialog from '/assets/armature-dialog.js';
 import ArmatureToasts from '/assets/armature-toasts.js';
 import ArmatureTabs from '/assets/armature-tabs.js';
+import ArmatureCalendar from '/assets/armature-calendar.js';
+import ArmatureDatePicker from '/assets/armature-date-picker.js';
 
 if (document.querySelector('[data-phx-main]')) {
   const liveSocket = new LiveSocket('/live', Socket, {
-    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs },
+    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker },
     params: { _csrf_token: document.querySelector('meta[name="csrf-token"]').content },
   });
   liveSocket.connect();

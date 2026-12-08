@@ -159,6 +159,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :calendar_day,
+        level: :atom,
+        module: Atoms,
+        function: :calendar_day,
+        purpose: "One day in a calendar grid, or a day of an adjacent month.",
+        uses: []
+      },
+      %Node{
         id: :progress,
         level: :atom,
         module: Atoms,
@@ -357,6 +365,22 @@ defmodule Armature.UI.Registry do
         function: :toast_group,
         purpose: "Phoenix flash messages as announced, dismissible toasts.",
         uses: [:notice, :icon_button]
+      },
+      %Node{
+        id: :calendar,
+        level: :organism,
+        module: Organisms,
+        function: :calendar,
+        purpose: "A month grid for choosing a day, the month and day owned by the caller.",
+        uses: [:calendar_day, :icon_button]
+      },
+      %Node{
+        id: :date_picker,
+        level: :organism,
+        module: Organisms,
+        function: :date_picker,
+        purpose: "A native date field with a calendar button that opens a calendar dialog.",
+        uses: [:field, :icon_button, :calendar]
       },
       %Node{
         id: :tabs,

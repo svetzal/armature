@@ -589,6 +589,161 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "calendar" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.calendar
+            id="cal"
+            month={~D[2027-03-18]}
+            today={~D[2027-03-18]}
+            selected={~D[2027-03-09]}
+            min={~D[2027-03-05]}
+            max={~D[2027-06-20]}
+            event="choose"
+            navigate_event="month"
+          />
+          <Organisms.calendar
+            id="plain"
+            month={~D[2027-04-01]}
+            today={~D[2027-03-18]}
+            week_start={1}
+            navigate_event="month"
+            previous_label="Mois précédent"
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a grid named by the month heading, a polite live region", %{doc: doc} do
+      assert present?(doc, "#cal[phx-hook=ArmatureCalendar][data-navigate-event=month]")
+      assert present?(doc, "table#cal-grid[role=grid][aria-labelledby=cal-heading]")
+      assert text(doc, "h2#cal-heading[aria-live=polite]") == "March 2027"
+    end
+
+    test "has one column header per weekday from Sunday, with the full name", %{doc: doc} do
+      assert present?(doc, "#cal-grid thead th:first-child[scope=col][abbr=Sunday]")
+      assert text(doc, "#cal-grid thead th:first-child") == "Su"
+      assert text(doc, "#plain-grid thead th:first-child") == "Mo"
+    end
+
+    test "makes the selected day the Tab stop and today the current date", %{doc: doc} do
+      assert present?(
+               doc,
+               "#cal-grid [aria-selected=true] > [data-date='2027-03-09'][tabindex='0']"
+             )
+
+      assert present?(doc, "#cal-grid [data-date='2027-03-18'][aria-current=date][tabindex='-1']")
+    end
+
+    test "disables the days outside min and max and gives them no action", %{doc: doc} do
+      assert present?(doc, "#cal-grid [data-date='2027-03-04'][aria-disabled=true]")
+      refute present?(doc, "#cal-grid [data-date='2027-03-04'][phx-click]")
+
+      assert present?(
+               doc,
+               "#cal-grid [data-date='2027-03-05'][phx-click=choose][phx-value-id=cal][phx-value-date='2027-03-05']"
+             )
+    end
+
+    test "shows the adjacent months' days without buttons", %{doc: doc} do
+      refute present?(doc, "#cal-grid [data-date='2027-02-28']")
+      assert text(doc, "#cal-grid tbody tr:first-child td:first-child") == "28"
+    end
+
+    test "the month buttons send the previous and next months", %{doc: doc} do
+      assert present?(
+               doc,
+               "button#cal-previous[phx-click=month][phx-value-id=cal][phx-value-month='2027-02-01']"
+             )
+
+      assert present?(doc, "button#cal-next[phx-value-month='2027-04-01']")
+      assert present?(doc, "button#plain-previous[title='Mois précédent']")
+    end
+
+    test "without an event, the days carry no action", %{doc: doc} do
+      refute present?(doc, "#plain-grid [data-date][phx-click]")
+    end
+
+    test "without a selected day or today in the month, the first day is the Tab stop",
+         %{doc: doc} do
+      assert present?(doc, "#plain-grid [data-date='2027-04-01'][tabindex='0']")
+    end
+  end
+
+  describe "date_picker" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.date_picker
+            id="due"
+            name="due"
+            value="2027-03-10"
+            label="Due date"
+            hint="In spring."
+            min="2027-03-05"
+            max="2027-06-20"
+            today={~D[2027-03-18]}
+            navigate_event="due-month"
+          />
+          <Organisms.date_picker
+            id="start"
+            name="start"
+            value=""
+            label="Start"
+            today={~D[2027-03-18]}
+            month={~D[2027-08-01]}
+            navigate_event="start-month"
+            picker_label="Pick a start"
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "keeps the native date input with its label, hint and bounds", %{doc: doc} do
+      assert present?(doc, "#due-picker[phx-hook=ArmatureDatePicker]")
+
+      assert present?(
+               doc,
+               "input#due[type=date][name=due][value='2027-03-10'][min='2027-03-05'][max='2027-06-20'][aria-describedby=due-hint]"
+             )
+
+      assert text(doc, "label[for=due]") == "Due date"
+    end
+
+    test "has a calendar button that controls a modal dialog popover", %{doc: doc} do
+      assert present?(
+               doc,
+               "button#due-open[popovertarget=due-dialog][aria-haspopup=dialog][aria-expanded=false][aria-controls=due-dialog]"
+             )
+
+      assert present?(
+               doc,
+               "#due-dialog[popover=auto][role=dialog][aria-modal=true][aria-label='Choose date']"
+             )
+
+      assert present?(doc, "button#start-open[title='Pick a start']")
+    end
+
+    test "shows the input's month with its date selected and bounds disabled", %{doc: doc} do
+      assert text(doc, "#due-calendar-heading") == "March 2027"
+      assert present?(doc, "#due-calendar [aria-selected=true] > [data-date='2027-03-10']")
+      assert present?(doc, "#due-calendar [data-date='2027-03-04'][aria-disabled=true]")
+      refute present?(doc, "#due-calendar [data-date][phx-click]")
+      assert present?(doc, "#due-calendar[data-navigate-event=due-month]")
+    end
+
+    test "shows the application's month when it names one", %{doc: doc} do
+      assert text(doc, "#start-calendar-heading") == "August 2027"
+    end
+  end
+
   describe "tabs" do
     setup do
       doc =

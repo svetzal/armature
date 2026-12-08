@@ -14,7 +14,8 @@ Playwright suite presses each key below in a real browser. A composite
 widget is one Tab stop with arrow-key movement inside; its hook gives it that
 (see [the toolbar hook](#the-toolbar-hook), [the list hook](#the-list-hook),
 [the grid hook](#the-grid-hook), [the menu hook](#the-menu-hook) and
-[the tabs hook](#the-tabs-hook)); the
+[the tabs hook](#the-tabs-hook) and [the calendar hook](#the-calendar-hook)); the
+[date picker hook](#the-date-picker-hook) opens the calendar dialog, the
 [dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
 [toasts hook](#the-toasts-hook) times toasts. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
@@ -39,6 +40,8 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `sheet` | Dialog (modal), or non-modal | Modal: as `dialog`. Non-modal: opening leaves focus where it is; Tab moves through the sheet in page order without wrapping; Escape closes it while focus is in it, and focus returns to the opener. |
 | `confirm_dialog` | Alert dialog | Opening focuses Cancel. Tab and Shift+Tab move between the buttons and wrap. Escape cancels. Enter and Space activate. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
 | `toast_group` | None (see the UX contract) | A toast never takes focus. Each dismiss button is a Tab stop; Enter and Space dismiss, and focus returns to where it was before it entered the stack. |
+| `calendar` | Grid of the Date Picker Dialog | Three Tab stops: Previous month, Next month, then the grid, which is one stop on the selected day, else today, else the first enabled day. Left and Right move by day, Up and Down by week; Home and End go to the first and last day of the week; Page Up and Page Down move by month, and with Shift by year. Moving into another month shows it. Enter and Space choose; on a disabled day, which is reachable, they do nothing. Enter and Space on a month button show that month and keep focus. |
+| `date_picker` | Date Picker Dialog | The date input keeps its native keys; the calendar button is the next Tab stop. Enter or Space on the button opens the dialog with focus on the input's date, else today. Inside, the calendar's keys, and Tab and Shift+Tab wrap. Enter or Space on a day fills the input, closes the dialog and returns focus to the button. Escape closes without a change and returns focus to the button; a click outside closes it. |
 | `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
@@ -62,6 +65,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `menu_item` | — | One action in a menu. |
 | `tab` | — | One tab in a tab list. |
 | `spinner` | — | A turning ring that says a region is loading. |
+| `calendar_day` | — | One day in a calendar grid, or a day of an adjacent month. |
 | `disclosure` | — | A button that shows or hides the content it controls. |
 | `progress` | — | A labelled bar that shows determinate or indeterminate progress. |
 | `status` | — | A status expressed in words. |
@@ -108,6 +112,8 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `dialog` | `icon_button` | A modal dialog for a short task. |
 | `sheet` | `icon_button` | A dialog at the inline-end edge for the details of one thing. |
 | `toast_group` | `notice`, `icon_button` | Phoenix flash messages as announced, dismissible toasts. |
+| `calendar` | `calendar_day`, `icon_button` | A month grid for choosing a day, the month and day owned by the caller. |
+| `date_picker` | `field`, `icon_button`, `calendar` | A native date field with a calendar button that opens a calendar dialog. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -579,6 +585,87 @@ const liveSocket = new LiveSocket("/live", Socket, {
 
 It imports `armature-roving.js`, which ships beside it, and has no other
 dependencies, no inline script and no `eval`.
+
+## Calendars and dates
+
+`calendar` is an **organism**: a month grid for choosing a day, under the
+grid of the ARIA Date Picker Dialog pattern. The application owns `month`,
+any date in the month to show, and `selected`, and passes `today`, so the
+grid never reads the clock. Days before `min` or after `max` are disabled:
+they stay reachable and cannot be chosen. Choosing a day sends `event` with
+`%{"id" => id, "date" => iso}`; the month buttons and keys that leave the
+month send `navigate_event` with `%{"id" => id, "month" => iso}`, the first
+of the month to show. The week starts on Sunday; set `week_start` to the ISO
+day you want, such as 1 for Monday. `month_names`, `weekday_names`,
+`weekday_abbreviations`, `previous_label` and `next_label` set the words;
+the weekday lists run Monday to Sunday whatever the week start.
+
+```heex
+<.calendar id="visit" month={@visit_month} today={@today} selected={@visit}
+  min={@today} event="choose-visit" navigate_event="visit-month" />
+```
+
+```elixir
+def handle_event("choose-visit", %{"date" => date}, socket),
+  do: {:noreply, assign(socket, :visit, Date.from_iso8601!(date))}
+
+def handle_event("visit-month", %{"month" => month}, socket),
+  do: {:noreply, assign(socket, :visit_month, Date.from_iso8601!(month))}
+```
+
+A day is a square cell, `max(--armature-control-height-compact,
+--armature-target-size)` on a side. Today has an inset ring in
+`--armature-selected-cue`; the selected day has the `--armature-accent`
+fill; a disabled day has a line through its muted number; the adjacent
+months' days that fill the first and last weeks are muted numbers, not
+buttons. The focus ring is drawn inside the cell.
+
+`date_picker` is an **organism** that keeps the native date input of
+`field`, with its keys and validation, and replaces the browser's picker
+indicator with a calendar `icon_button`. The button opens a `calendar` in a
+modal dialog below the input. Choosing a day fills the input and sends its
+input and change events, so the form's `phx-change` sees it as typed. `min`
+and `max` bound the input and disable the calendar's days outside them. The
+application passes `today` and handles `navigate_event` by setting `month`;
+`month` defaults to the month of the input's date, else today's.
+
+```heex
+<.form for={@form} id="task" phx-change="validate">
+  <.date_picker field={@form[:due]} label="Due date" min="2027-01-01" today={@today}
+    month={@due_month} navigate_event="due-month" />
+</.form>
+```
+
+### The calendar hook
+
+The server renders the month with one day as the grid's Tab stop, and each
+day is a native button, so a click, Enter or Space chooses without the hook.
+The `ArmatureCalendar` hook adds the movement keys. When the target day is in
+another month, it sends `navigate_event` with that month and focuses the day
+once the month renders. A LiveView patch keeps the focused day as the Tab
+stop.
+
+### The date picker hook
+
+The dialog is a native popover that the calendar button opens, so a click
+opens it and a click outside or Escape closes it without the hook. The
+`ArmatureDatePicker` hook places the dialog below the input, focuses the
+input's date or today on opening, fills the input when a day is chosen,
+wraps Tab inside the dialog and keeps the button's `aria-expanded` with the
+dialog. Register both hooks beside the others:
+
+```javascript
+import ArmatureCalendar from "../../deps/armature/priv/static/armature-calendar.js"
+import ArmatureDatePicker from "../../deps/armature/priv/static/armature-date-picker.js"
+
+const liveSocket = new LiveSocket("/live", Socket, {
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker },
+  params: { _csrf_token: csrfToken },
+})
+```
+
+The calendar hook imports `armature-roving.js`, which ships beside it.
+Neither has other dependencies, inline script or `eval`.
 
 ## Dialogs
 
