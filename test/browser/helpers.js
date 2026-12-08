@@ -39,6 +39,20 @@ async function tokenValue(scope, property, token) {
   }, [property, token]);
 }
 
+// The overlay shadow a popup casts, from the contract's tokens, resolved in
+// scope: no offset across, --armature-space-1 down, a --armature-space-3
+// blur, in --armature-shadow.
+async function overlayShadow(scope) {
+  return scope.evaluate(element => {
+    const probe = document.createElement('span');
+    probe.style.boxShadow = 'var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow)';
+    element.appendChild(probe);
+    const resolved = getComputedStyle(probe).boxShadow;
+    probe.remove();
+    return resolved;
+  });
+}
+
 async function appearance(locator) {
   return locator.evaluate(element => {
     const style = getComputedStyle(element);
@@ -54,4 +68,4 @@ async function resize(page, selector, width) {
     .toBeCloseTo(width, 0);
 }
 
-module.exports = { test, expect, appearance, resize, connected, visitLive, tokenValue };
+module.exports = { test, expect, appearance, overlayShadow, resize, connected, visitLive, tokenValue };

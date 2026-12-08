@@ -1,4 +1,4 @@
-const { test, expect, visitLive, tokenValue } = require('./helpers');
+const { test, expect, overlayShadow, visitLive, tokenValue } = require('./helpers');
 
 // The date picker example: a "Due date" field in a form whose change event
 // the application echoes in a status, today 18 March 2027, and days from
@@ -74,6 +74,20 @@ test.describe('opening', () => {
     expect(panel.y).toBeGreaterThanOrEqual(input.y + input.height);
     expect(panel.x).toBeCloseTo(input.x, 0);
   });
+
+  for (const scheme of ['light', 'dark']) {
+    test(`the dialog sits the small space below the input and casts the overlay shadow, in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await button(page).click();
+      await expect(dialog(page)).toBeVisible();
+      const scope = page.locator('#example-due-picker');
+      const space = parseFloat(await tokenValue(scope, 'width', '--armature-space-1'));
+      const input = await field(page).boundingBox();
+      const panel = await dialog(page).boundingBox();
+      expect(panel.y - (input.y + input.height)).toBeCloseTo(space, 0);
+      await expect(dialog(page)).toHaveCSS('box-shadow', await overlayShadow(scope));
+    });
+  }
 
   test("focus goes to the input's date, in its month", async ({ page }) => {
     await field(page).fill('2027-05-09');
