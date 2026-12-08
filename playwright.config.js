@@ -12,6 +12,9 @@ module.exports = defineConfig({
     viewport: { width: 1280, height: 900 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Chromium takes a date's part order and a time's clock from its own
+    // process locale, not from the context's `locale` option.
+    launchOptions: { env: { ...process.env, LANGUAGE: 'en_US' } },
   },
   webServer: {
     command: 'MIX_ENV=test mix run --no-halt test/browser/server.exs',

@@ -1,8 +1,8 @@
 const { test, expect, connected, visitLive } = require('./helpers');
 
-// The UX contract's Number, date and time fields, on the input example. The
-// locale is fixed so a date's parts run year, month, day.
-test.use({ locale: 'en-CA' });
+// The UX contract's Number, date and time fields, on the input example.
+// playwright.config.js fixes the browser's locale to en-US, so a date's parts
+// run month, day, year.
 
 const input = (page, id) => page.locator(`#example-input-${id}`);
 
@@ -15,6 +15,13 @@ async function invalidForAssistiveTechnology(page, name) {
   const { nodes } = await cdp.send('Accessibility.getFullAXTree');
   const node = nodes.find(n => n.name && n.name.value === name && n.role && n.role.value !== 'LabelText' && (n.properties || []).some(p => p.name === 'invalid'));
   return node.properties.find(p => p.name === 'invalid').value.value;
+}
+
+// Focus lands on the month; the year is two Tab stops on.
+async function focusYear(page, locator) {
+  await locator.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
 }
 
 async function press(page, locator, keys) {
@@ -73,36 +80,35 @@ test.describe('date', () => {
   test('Up and Down change the focused part, and Tab moves to the next part', async ({ page }) => {
     const arrival = input(page, 'arrival');
     await arrival.focus();
-    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual(['2029-03-15', '2028-03-15']);
+    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual(['2028-04-15', '2028-03-15']);
     await page.keyboard.press('Tab');
-    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2028-04-15']);
+    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2028-03-16']);
     await page.keyboard.press('Tab');
-    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2028-04-16']);
+    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2029-03-16']);
     await page.keyboard.press('Shift+Tab');
-    expect(await press(page, arrival, ['ArrowDown'])).toEqual(['2028-03-16']);
+    expect(await press(page, arrival, ['ArrowDown'])).toEqual(['2029-03-15']);
   });
 
   test('the year wraps within the years from min to max', async ({ page }) => {
     const arrival = input(page, 'arrival');
-    await arrival.focus();
+    await focusYear(page, arrival);
     expect(await press(page, arrival, ['ArrowUp', 'ArrowUp', 'ArrowDown'])).toEqual(['2029-03-15', '2027-03-15', '2029-03-15']);
   });
 
   test('outside its bounds, Up goes to the year of min and Down to the year of max; the other parts stay outside', async ({ page }) => {
     const departure = input(page, 'departure');
-    await departure.focus();
+    await focusYear(page, departure);
     expect(await press(page, departure, ['ArrowUp'])).toEqual(['2027-12-31']);
     for (const [year, key, stepped] of [['2026', 'ArrowDown', '2029'], ['2031', 'ArrowUp', '2027'], ['2031', 'ArrowDown', '2029']]) {
       await page.reload();
       await connected(page);
       await departure.evaluate((el, value) => { el.value = value; }, `${year}-12-31`);
-      await departure.focus();
+      await focusYear(page, departure);
       expect(await press(page, departure, [key])).toEqual([`${stepped}-12-31`]);
     }
     await page.reload();
     await connected(page);
     await departure.focus();
-    await page.keyboard.press('Tab');
     expect(await press(page, departure, ['ArrowUp'])).toEqual(['2026-01-31']);
     expect(await departure.evaluate(el => el.validity.rangeUnderflow)).toBe(true);
   });

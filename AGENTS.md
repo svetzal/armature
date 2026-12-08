@@ -127,7 +127,11 @@ mix credo --strict
 mix test --cover
 mix deps.audit
 mix dialyzer
+npm run test:browser
 ```
+
+The browser suite needs `npm ci` and `npx playwright install chromium` once,
+as in `guides/catalogue.md`.
 
 ## Git
 
