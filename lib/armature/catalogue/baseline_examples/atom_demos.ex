@@ -264,6 +264,8 @@ defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
     ~H"""
     <Atoms.label for="example-textarea">Notes</Atoms.label>
     <Atoms.textarea id="example-textarea" value="Synthetic notes" />
+    <Atoms.label for="example-textarea-empty">Further notes</Atoms.label>
+    <Atoms.textarea id="example-textarea-empty" placeholder="Add a note" />
     """
   end
 
