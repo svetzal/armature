@@ -20,6 +20,8 @@ Until 1.0.0, a minor version can change the public surface.
 - A `date_picker` organism, with the `ArmatureDatePicker` hook: the native
   date input with a calendar button that opens `calendar` in a modal dialog.
   Choosing a day fills the input and sends its input and change events.
+- Placeholder text in an input or a textarea is muted
+  (`--armature-muted`), in light and dark, instead of the browser's grey.
 - An `ArmatureDateTime` hook, which `input` gives every date and time
   input: it mutes the input while every part is empty, like a placeholder,
   and returns it to ink once any part has a value. Register it in your

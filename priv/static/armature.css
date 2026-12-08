@@ -821,6 +821,7 @@
   /* The ArmatureDateTime hook marks a date or time input whose every part is
      empty; the browser gives no way to mute one part. */
   .armature-input[data-empty] { color: var(--armature-muted); }
+  .armature-input::placeholder, .armature-textarea::placeholder { color: var(--armature-muted); opacity: var(--armature-opacity-full); }
   .armature-textarea { resize: vertical; }
   .armature-field, .armature-status, .armature-notice, .armature-link {
     font-family: var(--armature-font-sans);
