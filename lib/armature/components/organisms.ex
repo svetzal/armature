@@ -362,7 +362,11 @@ defmodule Armature.Components.Organisms do
   date in the month to show; `selected` is the chosen date or nil; `today`
   marks the current date, which the application passes in so the grid never
   reads the clock. Days before `min` or after `max` are disabled: they are
-  focusable and cannot be chosen. `week_start` is the ISO day the week starts
+  focusable and cannot be chosen. The grid never shows a month with no day
+  between `min` and `max`: a `month` outside them shows the month of the
+  nearer bound, and the previous-month button is disabled in the month of
+  `min`, the next-month button in the month of `max`. A disabled month
+  button stays focusable and does nothing. `week_start` is the ISO day the week starts
   on, 7 (Sunday) by default.
 
   Choosing an enabled day sends `event` with `%{"id" => id, "date" => iso}`;
@@ -375,7 +379,9 @@ defmodule Armature.Components.Organisms do
   grid's keys: the arrows move by day and week, Home and End to the ends of
   the week, Page Up and Page Down by month and with Shift by year. When focus
   moves to a day in another month, the hook sends `navigate_event` and
-  focuses the day once that month renders. Without the hook the grid is one
+  focuses the day once that month renders. Page Up and Page Down stop at the
+  month of `min` or `max`, on that bound's day; the arrows, Home and End do
+  nothing where they would leave for a month outside the bounds. Without the hook the grid is one
   Tab stop on the selected day, today or the first enabled day, and the
   month buttons work.
 
@@ -400,11 +406,13 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global)
 
   def calendar(assigns) do
-    month = Date.beginning_of_month(assigns.month)
+    month = Armature.Calendar.bound_month(assigns.month, assigns.min, assigns.max)
 
     assigns =
       assign(assigns,
         month: month,
+        first_month: Armature.Calendar.boundary_month?(month, assigns.min, :min),
+        last_month: Armature.Calendar.boundary_month?(month, assigns.max, :max),
         weeks: Armature.Calendar.weeks(month, assigns.week_start),
         columns: Armature.Calendar.weekday_order(assigns.week_start),
         tab_stop:
@@ -426,6 +434,8 @@ defmodule Armature.Components.Organisms do
       data-navigate-event={@navigate_event}
       data-week-start={@week_start}
       data-month={Date.to_iso8601(@month)}
+      data-min={@min && Date.to_iso8601(@min)}
+      data-max={@max && Date.to_iso8601(@max)}
       {@rest}
     >
       <div class={["armature-calendar-header"]}>
@@ -433,9 +443,12 @@ defmodule Armature.Components.Organisms do
           id={@id <> "-previous"}
           icon="chevron-left"
           label={@previous_label}
-          phx-click={@navigate_event}
-          phx-value-id={@id}
-          phx-value-month={Date.to_iso8601(Armature.Calendar.shift_month(@month, -1))}
+          phx-click={!@first_month && @navigate_event}
+          phx-value-id={!@first_month && @id}
+          phx-value-month={
+            !@first_month && Date.to_iso8601(Armature.Calendar.shift_month(@month, -1))
+          }
+          aria-disabled={@first_month && "true"}
         />
         <h2 id={@id <> "-heading"} class={["armature-calendar-heading"]} aria-live="polite">
           {@heading}
@@ -444,9 +457,10 @@ defmodule Armature.Components.Organisms do
           id={@id <> "-next"}
           icon="chevron-right"
           label={@next_label}
-          phx-click={@navigate_event}
-          phx-value-id={@id}
-          phx-value-month={Date.to_iso8601(Armature.Calendar.shift_month(@month, 1))}
+          phx-click={!@last_month && @navigate_event}
+          phx-value-id={!@last_month && @id}
+          phx-value-month={!@last_month && Date.to_iso8601(Armature.Calendar.shift_month(@month, 1))}
+          aria-disabled={@last_month && "true"}
         />
       </div>
       <table

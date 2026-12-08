@@ -60,6 +60,36 @@ defmodule Armature.CalendarTest do
     end
   end
 
+  describe "bound_month/3" do
+    test "holds a month within the months of min and max" do
+      assert Calendar.bound_month(~D[2027-01-18], ~D[2027-03-05], ~D[2027-06-20]) ==
+               ~D[2027-03-01]
+
+      assert Calendar.bound_month(~D[2027-09-18], ~D[2027-03-05], ~D[2027-06-20]) ==
+               ~D[2027-06-01]
+
+      assert Calendar.bound_month(~D[2027-04-18], ~D[2027-03-05], ~D[2027-06-20]) ==
+               ~D[2027-04-01]
+    end
+
+    test "is not limited by a nil bound" do
+      assert Calendar.bound_month(~D[2031-04-18], nil, nil) == ~D[2031-04-01]
+    end
+  end
+
+  describe "boundary_month?/3" do
+    test "is true for the month that holds the bound" do
+      assert Calendar.boundary_month?(~D[2027-03-01], ~D[2027-03-05], :min)
+      assert Calendar.boundary_month?(~D[2027-06-01], ~D[2027-06-20], :max)
+    end
+
+    test "is false for a month inside the bounds or a nil bound" do
+      refute Calendar.boundary_month?(~D[2027-04-01], ~D[2027-03-05], :min)
+      refute Calendar.boundary_month?(~D[2027-04-01], ~D[2027-06-20], :max)
+      refute Calendar.boundary_month?(~D[2027-04-01], nil, :min)
+    end
+  end
+
   test "shift_month/2 gives the first of a month across year ends" do
     assert Calendar.shift_month(~D[2027-12-18], 1) == ~D[2028-01-01]
     assert Calendar.shift_month(~D[2027-01-31], -1) == ~D[2026-12-01]

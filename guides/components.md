@@ -40,7 +40,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `sheet` | Dialog (modal), or non-modal | Modal: as `dialog`. Non-modal: opening leaves focus where it is; Tab moves through the sheet in page order without wrapping; Escape closes it while focus is in it, and focus returns to the opener. |
 | `confirm_dialog` | Alert dialog | Opening focuses Cancel. Tab and Shift+Tab move between the buttons and wrap. Escape cancels. Enter and Space activate. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
 | `toast_group` | None (see the UX contract) | A toast never takes focus. Each dismiss button is a Tab stop; Enter and Space dismiss, and focus returns to where it was before it entered the stack. |
-| `calendar` | Grid of the Date Picker Dialog | Three Tab stops: Previous month, Next month, then the grid, which is one stop on the selected day, else today, else the first enabled day. Left and Right move by day, Up and Down by week; Home and End go to the first and last day of the week; Page Up and Page Down move by month, and with Shift by year. Moving into another month shows it. Enter and Space choose; on a disabled day, which is reachable, they do nothing. Enter and Space on a month button show that month and keep focus. |
+| `calendar` | Grid of the Date Picker Dialog | Three Tab stops: Previous month, Next month, then the grid, which is one stop on the selected day, else today, else the first enabled day. Left and Right move by day, Up and Down by week; Home and End go to the first and last day of the week; Page Up and Page Down move by month, and with Shift by year. Moving into another month shows it. Page Up and Page Down stop at the month of `min` or `max`, on that day; an arrow, Home or End that would leave for a month outside the bounds does nothing. Enter and Space choose; on a disabled day, which is reachable, they do nothing. Enter and Space on a month button show that month and keep focus; on a disabled month button, which is reachable, they do nothing. |
 | `date_picker` | Date Picker Dialog | The date input keeps its native keys; the calendar button is the next Tab stop. Enter or Space on the button opens the dialog with focus on the input's date, else today. Inside, the calendar's keys, and Tab and Shift+Tab wrap. Enter or Space on a day fills the input, closes the dialog and returns focus to the button. Escape closes without a change and returns focus to the button; a click outside closes it. |
 | `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
@@ -596,7 +596,12 @@ they stay reachable and cannot be chosen. Choosing a day sends `event` with
 `%{"id" => id, "date" => iso}`; the month buttons and keys that leave the
 month send `navigate_event` with `%{"id" => id, "month" => iso}`, the first
 of the month to show. The week starts on Sunday; set `week_start` to the ISO
-day you want, such as 1 for Monday. `month_names`, `weekday_names`,
+day you want, such as 1 for Monday. The calendar never shows a month with
+no day between `min` and `max`: a `month` outside them shows the nearer
+bound's month, the
+previous-month button is disabled in the month of `min` and the next-month
+button in the month of `max`, like pagination's boundary buttons, and Page
+Up and Page Down stop there. `month_names`, `weekday_names`,
 `weekday_abbreviations`, `previous_label` and `next_label` set the words;
 the weekday lists run Monday to Sunday whatever the week start.
 
