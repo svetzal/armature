@@ -451,6 +451,98 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
+  describe "meter" do
+    defp meter_doc(attrs) do
+      assigns =
+        Map.merge(
+          %{value: 72, min: 0, max: 100, low: nil, high: nil, optimum: nil, value_label: nil},
+          attrs
+        )
+
+      document(fn _ ->
+        ~H"""
+        <Atoms.meter
+          id="disk"
+          label="Disk"
+          value={@value}
+          min={@min}
+          max={@max}
+          low={@low}
+          high={@high}
+          optimum={@optimum}
+          value_label={@value_label}
+        />
+        """
+      end)
+    end
+
+    defp tone(attrs) do
+      doc = meter_doc(attrs)
+
+      Enum.find(~w(neutral good fair poor), &present?(doc, "#disk.armature-meter-#{&1}"))
+    end
+
+    test "is a native meter named by its visible label, with its value and range" do
+      doc = meter_doc(%{value: 18, max: 64, low: 10, high: 30, optimum: 64})
+
+      assert present?(
+               doc,
+               "meter#disk-bar[aria-labelledby=disk-label][value='18'][min='0'][max='64'][low='10'][high='30'][optimum='64']"
+             )
+
+      assert text(doc, "#disk-label") == "Disk"
+    end
+
+    test "says the rounded percentage of the range by default, once for sight and once as value text" do
+      doc = meter_doc(%{value: 30, min: 20, max: 40})
+      assert present?(doc, "#disk-bar[aria-valuetext='50%']")
+      assert present?(doc, "#disk .armature-meter-value[aria-hidden=true]")
+      assert text(doc, "#disk .armature-meter-value") == "50%"
+      assert text(meter_doc(%{value: 140}), "#disk .armature-meter-value") == "100%"
+      assert text(meter_doc(%{value: 5, min: 5, max: 5}), "#disk .armature-meter-value") == "0%"
+    end
+
+    test "uses the application's own value words" do
+      doc = meter_doc(%{value_label: "18 GB free, low"})
+      assert present?(doc, "#disk-bar[aria-valuetext='18 GB free, low']")
+      assert text(doc, "#disk .armature-meter-value") == "18 GB free, low"
+    end
+
+    test "with no thresholds and no optimum it is neutral" do
+      assert tone(%{}) == "neutral"
+    end
+
+    test "an optimum above high is good above high, fair between, poor below low" do
+      thresholds = %{max: 64, low: 10, high: 30, optimum: 64}
+      assert tone(Map.put(thresholds, :value, 40)) == "good"
+      assert tone(Map.put(thresholds, :value, 30)) == "fair"
+      assert tone(Map.put(thresholds, :value, 10)) == "fair"
+      assert tone(Map.put(thresholds, :value, 9)) == "poor"
+    end
+
+    test "an optimum below low is good below low, fair between, poor above high" do
+      thresholds = %{max: 1000, low: 200, high: 500, optimum: 0}
+      assert tone(Map.put(thresholds, :value, 180)) == "good"
+      assert tone(Map.put(thresholds, :value, 200)) == "fair"
+      assert tone(Map.put(thresholds, :value, 500)) == "fair"
+      assert tone(Map.put(thresholds, :value, 501)) == "poor"
+    end
+
+    test "an optimum between the thresholds is good between them and fair outside" do
+      thresholds = %{low: 20, high: 80, optimum: 50}
+      assert tone(Map.put(thresholds, :value, 50)) == "good"
+      assert tone(Map.put(thresholds, :value, 10)) == "fair"
+      assert tone(Map.put(thresholds, :value, 90)) == "fair"
+    end
+
+    test "missing thresholds default to the ends and the optimum to the middle" do
+      assert tone(%{value: 90, low: 25}) == "good"
+      assert tone(%{value: 10, low: 25}) == "fair"
+
+      assert tone(%{value: 10, optimum: 100, high: 50}) == "fair"
+    end
+  end
+
   describe "progress" do
     setup do
       doc =

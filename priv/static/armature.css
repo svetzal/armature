@@ -1256,6 +1256,44 @@
   @keyframes armature-progress-sweep { to { background-position: 100% 0%; } }
   @keyframes armature-progress-sweep-rtl { to { background-position: 0% 0%; } }
 
+  /* A meter: a value in a known range. Round ends and no border keep it
+     apart from progress; the fill takes the meter's tone, so every engine
+     shows the same colours whatever its own region colours are. */
+  .armature-meter { display: grid; gap: var(--armature-space-2); color: var(--armature-ink); font-family: var(--armature-font-sans); font-size: var(--armature-text-control); line-height: var(--armature-line-height); }
+  .armature-meter-label { display: flex; justify-content: space-between; gap: var(--armature-space-2); }
+  .armature-meter-label > :first-child { font-weight: var(--armature-weight-emphasis); }
+  .armature-meter-value { color: var(--armature-muted); font-variant-numeric: tabular-nums; }
+  .armature-meter meter {
+    appearance: none;
+    box-sizing: border-box;
+    display: block;
+    inline-size: 100%;
+    block-size: var(--armature-space-2);
+    border: none;
+    border-radius: var(--armature-space-1);
+    background: var(--armature-line);
+    overflow: hidden;
+  }
+  /* A flex inner element stretches the bar to the meter's full height. */
+  .armature-meter meter::-webkit-meter-inner-element { display: flex; }
+  .armature-meter meter::-webkit-meter-bar { block-size: 100%; border: none; border-radius: var(--armature-space-1); background: var(--armature-line); }
+  .armature-meter-neutral meter::-webkit-meter-optimum-value,
+  .armature-meter-neutral meter::-webkit-meter-suboptimum-value,
+  .armature-meter-neutral meter::-webkit-meter-even-less-good-value { background: var(--armature-ink); }
+  .armature-meter-neutral meter::-moz-meter-bar { background: var(--armature-ink); }
+  .armature-meter-good meter::-webkit-meter-optimum-value,
+  .armature-meter-good meter::-webkit-meter-suboptimum-value,
+  .armature-meter-good meter::-webkit-meter-even-less-good-value { background: var(--armature-success-emphasis); }
+  .armature-meter-good meter::-moz-meter-bar { background: var(--armature-success-emphasis); }
+  .armature-meter-fair meter::-webkit-meter-optimum-value,
+  .armature-meter-fair meter::-webkit-meter-suboptimum-value,
+  .armature-meter-fair meter::-webkit-meter-even-less-good-value { background: var(--armature-warning-emphasis); }
+  .armature-meter-fair meter::-moz-meter-bar { background: var(--armature-warning-emphasis); }
+  .armature-meter-poor meter::-webkit-meter-optimum-value,
+  .armature-meter-poor meter::-webkit-meter-suboptimum-value,
+  .armature-meter-poor meter::-webkit-meter-even-less-good-value { background: var(--armature-error-emphasis); }
+  .armature-meter-poor meter::-moz-meter-bar { background: var(--armature-error-emphasis); }
+
   /* A radio group is an unframed fieldset. Its legend has the label's
      style above one radio per row, and each radio matches the checkbox. */
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }

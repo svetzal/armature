@@ -58,8 +58,8 @@ charter's domain-informed forms need for choosing a related record.
 Next, by Stacey's decision on 2026-12-08, relayed by the coordinator: tree
 view, treegrid, window splitter, slider, meter and feed, in that order, all
 before the conversation components. The `tree_view` and `tree_grid` organisms and
-the window splitter, on `split`, and the slider, as `field` with
-`type="range"`, are built. They come from the APG coverage below,
+the window splitter, on `split`, the slider, as `field` with
+`type="range"`, and the `meter` atom are built. They come from the APG coverage below,
 not from shadcn, which has no tree.
 
 ## APG coverage
@@ -89,7 +89,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Listbox | `list_row`, `list_inspector` | Has | Single select, selection follows focus. Multi-select waits for a need. |
 | Menu and Menubar | `action_menu` | Equivalent | The menu, opened from a menu button. A menubar is left out: web operators use navigation and menu buttons. |
 | Menu Button | `action_menu` | Has | |
-| Meter | — | Missing | Next, fifth. |
+| Meter | `meter` | Has | The native meter, neutral or toned by its thresholds and optimum. |
 | Radio Group | `radio_group`, `theme_switch` | Has | |
 | Slider | `field` with `type="range"` | Has | Single thumb, horizontal, on a native range input. |
 | Slider (Multi-Thumb) | — | Left out | A native input has one thumb; two sliders serve until a product needs one control. |

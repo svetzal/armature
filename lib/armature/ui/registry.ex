@@ -175,6 +175,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :meter,
+        level: :atom,
+        module: Atoms,
+        function: :meter,
+        purpose: "A labelled bar that shows a value in a known range, with an optional tone.",
+        uses: []
+      },
+      %Node{
         id: :spinner,
         level: :atom,
         module: Atoms,
