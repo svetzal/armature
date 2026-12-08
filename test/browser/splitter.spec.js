@@ -154,6 +154,26 @@ test.describe('pointer', () => {
 });
 
 test.describe('narrow', () => {
+  test('the panes stack below two minimum widths and a gap, and sit side by side from there', async ({ page }) => {
+    const threshold = await split(page).evaluate(el => {
+      const probe = document.createElement('span');
+      probe.style.width = 'calc(var(--armature-layout-min-width) * 2 + var(--armature-space-4))';
+      probe.style.display = 'block';
+      el.parentElement.appendChild(probe);
+      const width = probe.getBoundingClientRect().width;
+      probe.remove();
+      return width;
+    });
+    const sizeTo = width => split(page).evaluate((el, width) => { el.style.width = `${width}px`; }, width);
+    await sizeTo(threshold - 1);
+    await expect(separator(page)).toBeHidden();
+    await sizeTo(threshold);
+    await expect(separator(page)).toBeVisible();
+    const first = await page.locator('#example-split-primary').boundingBox();
+    const handle = await separator(page).boundingBox();
+    expect(handle.y).toBeCloseTo(first.y, 0);
+  });
+
   test('a split too narrow for both panes stacks them and hides the separator', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 900 });
     await expect(separator(page)).toBeHidden();
