@@ -220,6 +220,8 @@ that port free. The test-only Bandit endpoint hosts the existing catalogue at
 and packaged assets. Controller fixtures enforce an external-assets-only CSP.
 The catalogue retains its inline preview styles, as in the normal preview.
 Browser builds use `_build/browser` to avoid competing with ExUnit compilation.
+`playwright.config.js` fixes the browser's locale to en-US, so date and time
+results do not depend on the host.
 No separately managed server or JavaScript bundle is required.
 
 The three suites replace behavioral source assertions as follows:

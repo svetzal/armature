@@ -153,6 +153,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- The browser suite is a required local quality gate, and fixes the browser's
+  locale so the date and time key tests give the same result on every host.
+
 - The `ArmatureToolbar`, `ArmatureTabs`, `ArmatureMenu`, `ArmatureList` and
   `ArmatureGrid` hooks share one arrow-key and tab-stop model, which they
   import from a new sibling module, `priv/static/armature-roving.js`. Their
