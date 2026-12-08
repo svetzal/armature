@@ -76,6 +76,34 @@ test.describe('list_inspector', () => {
   });
 });
 
+// The toolbar's clear button disappears whenever the query empties. Focus
+// moves to the search only when a person used a clear action.
+test.describe('table_toolbar', () => {
+  test('Clear search from the keyboard returns focus to an empty search field', async ({ page }) => {
+    await visitLive(page, '/ui?node=list_inspector');
+    const search = page.locator('#example-list-toolbar-search');
+    await search.fill('R-1');
+    await page.locator('#example-list-toolbar-clear').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#example-list-toolbar-clear')).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('');
+  });
+
+  test('a query emptied while focus is elsewhere leaves focus where it is', async ({ page }) => {
+    await visitLive(page, '/ui?node=list_inspector');
+    const search = page.locator('#example-list-toolbar-search');
+    await search.fill('R-1');
+    await page.locator('#example-list-item-R-130').focus();
+    await search.evaluate(input => {
+      input.value = '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.locator('#example-list-toolbar-clear')).toHaveCount(0);
+    expect(await activeId(page)).toBe('example-list-item-R-130');
+  });
+});
+
 test.describe('toast_group', () => {
   test('new toasts keep focus on the dismiss button that has it', async ({ page }) => {
     await visitLive(page, '/ui?node=toast_group');

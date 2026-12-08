@@ -249,6 +249,11 @@ defmodule Armature.Components.TemplatesTest do
              )
     end
 
+    test "its clear action is a clear action for the toolbar's search", %{doc: doc} do
+      assert present?(doc, "#empty-no-results-clear[data-clears=empty-toolbar-search]")
+      assert present?(doc, "#empty-toolbar-search")
+    end
+
     test "replaces the table's own empty words", %{doc: doc} do
       refute present?(doc, "#empty-table-empty")
     end

@@ -117,8 +117,8 @@ defmodule Armature.Components.Templates do
   `no_results_label`, a function from the query to the text (default "No
   records match “query”."), and its one action reads `clear_label` and sends
   an empty `query` to `search_event`, as the toolbar's clear button does.
-  Clearing removes the toolbar's clear button in the same render, which
-  returns focus to the search input. An empty collection with no search keeps
+  It is a clear action for the toolbar's search, so the `ArmatureSearch`
+  hook returns focus to the emptied search input. An empty collection with no search keeps
   the table's own empty words.
   """
   attr(:id, :string, required: true)
@@ -181,6 +181,7 @@ defmodule Armature.Components.Templates do
         <:empty :if={@query != ""}>
           <.no_results
             id={@id <> "-no-results"}
+            search_id={@id <> "-toolbar-search"}
             query={@query}
             search_event={@search_event}
             title={@no_results_title}
@@ -302,6 +303,7 @@ defmodule Armature.Components.Templates do
         <.no_results
           :if={@items == [] && @query != ""}
           id={@id <> "-no-results"}
+          search_id={@id <> "-toolbar-search"}
           query={@query}
           search_event={@search_event}
           title={@no_results_title}
@@ -358,6 +360,7 @@ defmodule Armature.Components.Templates do
   end
 
   attr(:id, :string, required: true)
+  attr(:search_id, :string, required: true)
   attr(:query, :string, required: true)
   attr(:search_event, :string, required: true)
   attr(:title, :string, required: true)
@@ -379,6 +382,7 @@ defmodule Armature.Components.Templates do
           variant="secondary"
           phx-click={@search_event}
           phx-value-query=""
+          data-clears={@search_id}
         >{@clear_label}</Atoms.button>
       </:actions>
     </Molecules.empty_state>

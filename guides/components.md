@@ -852,7 +852,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch },
   params: { _csrf_token: csrfToken },
 })
 ```
@@ -1206,6 +1206,11 @@ Its words are attributes: `search_label` (default "Search records"),
 `clear_label` for the clear button (default "Clear search") and `count_label`,
 a function from `total` to the count text (default "1,234 results"), so a
 translation controls the word order. `table_inspector` passes all three to its toolbar.
+Register the `ArmatureSearch` hook: after a person presses the clear button,
+or a `table_inspector` or `list_inspector` empty state's clear action, it moves
+focus to the emptied search input. A query emptied any other way, such as by
+the server, leaves focus where it is. Another button can be a clear action:
+give it `data-clears` set to the search input's id.
 `pagination` receives `page`, `pages`, `first`, `last`, `total` and `page_event`;
 its named buttons send `%{"page" => page}`. At a boundary a button is
 `aria-disabled="true"` with the disabled look and sends nothing, but stays

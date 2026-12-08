@@ -323,6 +323,13 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- Focus moves to the search input only when a person clears the search. The
+  `table_toolbar` clear button moved focus there whenever a render removed it,
+  so a query emptied by the server took focus from a list row or table cell.
+  The new `ArmatureSearch` hook moves focus after the toolbar's clear button
+  or an empty state's clear action is pressed, once the field is empty.
+  Register it in your LiveSocket.
+
 - A LiveView patch that moves the focused element no longer drops focus to
   the page body. When a sort reorders the rows of a `data_table` or
   `table_inspector`, the `ArmatureGrid` hook gives focus back to the same

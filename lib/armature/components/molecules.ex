@@ -582,9 +582,12 @@ defmodule Armature.Components.Molecules do
   search"), and `count_label` is a function from `total` to the count text
   (default "1,234 results"), so a translation controls the word order.
 
-  The clear button appears while `query` is not empty. When a render removes
-  it, focus moves to the search input, so clearing never leaves focus on
-  the page body.
+  The clear button appears while `query` is not empty. Register the
+  `ArmatureSearch` hook from `armature-search.js`: after a person presses
+  the clear button, or another button whose `data-clears` names the search
+  input's id, it moves focus to the emptied search input, so clearing never
+  leaves focus on the page body. A query emptied any other way leaves focus
+  where it is.
   """
   attr(:id, :string, required: true)
   for {name, type, opts} <- @toolbar_attributes, do: attr(name, type, opts)
@@ -597,7 +600,7 @@ defmodule Armature.Components.Molecules do
       assign(assigns, :count_label, assigns.count_label || (&default_count_label/1))
 
     ~H"""
-    <div id={@id} class={["armature-table-toolbar"]}>
+    <div id={@id} class={["armature-table-toolbar"]} phx-hook="ArmatureSearch">
       <form id={@id <> "-search-form"} phx-change={@search_event} phx-submit={@search_event}>
         <Atoms.label for={@id <> "-search"} visually_hidden>{@search_label}</Atoms.label>
         <div class={["armature-search"]}>
@@ -609,7 +612,7 @@ defmodule Armature.Components.Molecules do
             variant="secondary"
             phx-click={@search_event}
             phx-value-query=""
-            phx-remove={JS.focus(to: "#" <> @id <> "-search")}
+            data-clears={@id <> "-search"}
             aria-label={@clear_label}
           >
             <Atoms.icon name="x" />
