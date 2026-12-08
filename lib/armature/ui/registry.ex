@@ -408,6 +408,14 @@ defmodule Armature.UI.Registry do
         uses: [:icon]
       },
       %Node{
+        id: :tree_grid,
+        level: :organism,
+        module: Organisms,
+        function: :tree_grid,
+        purpose: "A table whose rows form a tree, to expand, sort and select one row from.",
+        uses: [:button, :icon]
+      },
+      %Node{
         id: :tabs,
         level: :organism,
         module: Organisms,

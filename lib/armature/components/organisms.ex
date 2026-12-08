@@ -770,6 +770,188 @@ defmodule Armature.Components.Organisms do
     """
   end
 
+  @doc """
+  A table whose rows form a tree, for records that hold other records, such
+  as folders and files with their sizes: the APG Treegrid, single-select on
+  rows.
+
+  `nodes` are maps with a `key`, a unique string, and whatever the columns
+  render. A parent has `children`, a list of nodes, or `:not_loaded` while
+  the application has not yet loaded them; an end node has no `children`.
+  Each `col` renders a node through `:let`; the first column carries the
+  tree's indent and chevron and names the row. A `sort_key` column sorts
+  through `sort_event`, as in `data_table/1`; sort the rows within each
+  parent.
+
+  The application owns `expanded`, a list of keys, and `selected`, one key
+  or nil. Register the `ArmatureTreegrid` hook. It sends `expand_event` with
+  `%{"keys" => keys, "expanded" => "true" | "false"}` and `select_event` with
+  `%{"keys" => [key], "selected" => "true"}`; make that key the selection.
+  Expanding a parent whose children are `:not_loaded` shows it busy until
+  the application sets its `children`.
+
+  `loading_text` ("Loading"), `empty_text` ("Empty") and `empty_label`
+  ("No records to display.") are the default words; `caption` names the
+  treegrid and `caption_hidden` hides it visually.
+  """
+  attr(:id, :string, required: true)
+  attr(:caption, :string, required: true)
+  attr(:caption_hidden, :boolean, default: false)
+  attr(:nodes, :list, required: true)
+  attr(:expanded, :list, default: [])
+  attr(:selected, :string, default: nil)
+  attr(:expand_event, :string, required: true)
+  attr(:select_event, :string, required: true)
+  attr(:sort_event, :string, default: nil)
+  attr(:sort_by, :string, default: nil)
+  attr(:sort_direction, :string, default: "asc", values: ~w(asc desc))
+  attr(:sort_label, :any, default: nil)
+  attr(:loading_text, :string, default: "Loading")
+  attr(:empty_text, :string, default: "Empty")
+  attr(:empty_label, :string, default: "No records to display.")
+
+  slot :col, required: true do
+    attr(:label, :string, required: true)
+    attr(:numeric, :boolean)
+    attr(:sort_key, :string)
+  end
+
+  def tree_grid(assigns) do
+    state = %{
+      expanded: MapSet.new(assigns.expanded, &to_string/1),
+      selected: MapSet.new(List.wrap(assigns.selected), &to_string/1)
+    }
+
+    nodes = tree_nodes(assigns.nodes, 1, state)
+
+    assigns =
+      assign(assigns,
+        rows: tree_visible(nodes),
+        tab_stop: tree_tab_stop(nodes),
+        sort_label: assigns.sort_label || (&default_sort_label/1)
+      )
+
+    ~H"""
+    <div id={@id <> "-scroll"} class={["armature-table-scroll"]} role="region" aria-label={@caption}>
+      <p :if={@rows == []} id={@id <> "-empty"} class={["armature-table-empty"]}>
+        {@empty_label}
+      </p>
+      <table
+        :if={@rows != []}
+        id={@id}
+        class={["armature-table", "armature-treegrid"]}
+        role="treegrid"
+        aria-labelledby={@id <> "-caption"}
+        phx-hook="ArmatureTreegrid"
+        data-expand-event={@expand_event}
+        data-select-event={@select_event}
+      >
+        <caption id={@id <> "-caption"} class={[@caption_hidden && "armature-sr-only"]}>
+          {@caption}
+        </caption>
+        <thead>
+          <tr>
+            <th
+              :for={col <- @col}
+              scope="col"
+              class={[col[:numeric] && "armature-numeric"]}
+              tabindex={!(@sort_event && col[:sort_key]) && "-1"}
+              aria-sort={
+                if(@sort_event && col[:sort_key] && @sort_by == col[:sort_key],
+                  do: sort_description(@sort_direction)
+                )
+              }
+            >
+              <Atoms.button
+                :if={@sort_event && col[:sort_key]}
+                variant="secondary"
+                phx-click={@sort_event}
+                phx-value-key={col.sort_key}
+                aria-label={@sort_label.(col.label)}
+              >
+                {col.label}<Atoms.icon name={sort_icon(@sort_by == col.sort_key, @sort_direction)} />
+              </Atoms.button>
+              <span :if={!@sort_event || !col[:sort_key]}>{col.label}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            :for={row <- @rows}
+            :key={row.key}
+            id={"#{@id}-row-#{row.key}"}
+            class={[row.selected? && "armature-row-selected"]}
+            aria-labelledby={"#{@id}-row-#{row.key}-words"}
+            aria-describedby={tree_description(row, "#{@id}-row-#{row.key}")}
+            aria-level={row.level}
+            aria-posinset={row.position}
+            aria-setsize={row.size}
+            aria-selected={to_string(row.selected?)}
+            aria-expanded={row.parent? && to_string(row.expanded?)}
+            aria-busy={row.busy? && "true"}
+            tabindex={if row.key == @tab_stop, do: "0", else: "-1"}
+            data-key={row.key}
+            phx-mounted={JS.ignore_attributes(["tabindex"])}
+          >
+            <%= for {col, index} <- Enum.with_index(@col) do %>
+              <th
+                :if={index == 0}
+                scope="row"
+                class={[col[:numeric] && "armature-numeric"]}
+                tabindex="-1"
+                phx-mounted={JS.ignore_attributes(["tabindex"])}
+              >
+                <div class={["armature-treegrid-name"]}>
+                  <.tree_indent levels={row.level - 1} />
+                  <span class={["armature-tree-toggle"]} aria-hidden="true">
+                    <span :if={row.busy?} class={["armature-spinner-ring"]}></span>
+                    <Atoms.icon
+                      :if={row.parent? && !row.busy?}
+                      name={if row.expanded?, do: "chevron-down", else: "chevron-right"}
+                    />
+                  </span>
+                  <span id={"#{@id}-row-#{row.key}-words"} class={["armature-tree-words"]}>
+                    {render_slot(col, row.node)}
+                  </span>
+                </div>
+                <span :if={row.busy?} id={"#{@id}-row-#{row.key}-loading"} hidden>
+                  {@loading_text}
+                </span>
+                <p
+                  :if={row.empty?}
+                  id={"#{@id}-row-#{row.key}-empty"}
+                  class={["armature-treegrid-name", "armature-treegrid-empty"]}
+                >
+                  <.tree_indent levels={row.level} />
+                  <span class={["armature-tree-toggle"]} aria-hidden="true"></span>
+                  <span>{@empty_text}</span>
+                </p>
+              </th>
+              <td
+                :if={index > 0}
+                class={[col[:numeric] && "armature-numeric"]}
+                tabindex="-1"
+                phx-mounted={JS.ignore_attributes(["tabindex"])}
+              >
+                {render_slot(col, row.node)}
+              </td>
+            <% end %>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    """
+  end
+
+  attr(:levels, :integer, required: true)
+
+  # One space-4 spacer for each level, so the indent needs no inline style.
+  defp tree_indent(assigns) do
+    ~H"""
+    <span :for={_level <- 1..@levels//1} class={["armature-tree-indent"]} aria-hidden="true"></span>
+    """
+  end
+
   defp tree_nodes(nodes, level, state) do
     size = length(nodes)
 
@@ -785,8 +967,9 @@ defmodule Armature.Components.Organisms do
     expanded? = parent? and MapSet.member?(state.expanded, key)
 
     %{
+      node: node,
       key: key,
-      label: node.label,
+      label: node[:label],
       level: level,
       position: position,
       size: size,
