@@ -2,6 +2,7 @@
 
 This guide compares Armature with the component list of
 [shadcn/ui](https://ui.shadcn.com/docs/components), read on 2026-12-04, and
+with the WAI-ARIA APG patterns (see [APG coverage](#apg-coverage)), and
 orders the missing components that fit the charter by their value to Bedrock,
 Roost and the Bedrock system template. It is one living document: update it
 when a component ships or a judgement changes. All ten are built;
@@ -54,6 +55,52 @@ on 2026-12-08), and so are the `datetime-local` type for `input` and
 `field`, the `breadcrumb` molecule and the `combobox` organism, which the
 charter's domain-informed forms need for choosing a related record.
 
+Next, by Stacey's decision on 2026-12-08, relayed by the coordinator: tree
+view, treegrid, window splitter, slider, meter and feed, in that order, all
+before the conversation components. They come from the APG coverage below,
+not from shadcn, which has no tree.
+
+## APG coverage
+
+shadcn's list was the first source of candidates. This table is the second:
+every pattern in the
+[WAI-ARIA APG pattern list](https://www.w3.org/WAI/ARIA/apg/patterns/), read
+on 2026-12-08, with Armature's status. **Left out** means Armature will not
+build it, for the reason given; the other statuses read as in the inventory.
+
+| APG pattern | Armature | Status | Notes |
+| --- | --- | --- | --- |
+| Accordion | `collapsible` | Equivalent | A stack of disclosures, each its own Tab stop. APG's optional arrow keys between headers are not used. |
+| Alert | `notice`, `toast_group` | Has | An error notice is an alert region; toasts follow the UX contract. |
+| Alert and Message Dialogs | `confirm_dialog` | Has | The alert dialog, with focus on Cancel. |
+| Breadcrumb | `breadcrumb` | Has | |
+| Button | `button`, `icon_button` | Has | Toggle buttons through `pressed`. |
+| Carousel | — | Left out | It hides content and can move on its own; no operator task needs it. |
+| Checkbox | `field` checkbox | Has | Dual-state. The mixed state waits for a "select all" group. |
+| Combobox | `combobox` | Has | Listbox popup, list autocomplete with manual selection. |
+| Dialog (Modal) | `dialog`, `sheet` | Has | `sheet` is also non-modal. |
+| Disclosure | `disclosure`, `collapsible` | Has | |
+| Feed | — | Missing | Next, sixth. A conversation may later be built on it. |
+| Grid | `data_table`, `table_inspector` | Has | The data grid, cell by cell. The layout grid is not used. |
+| Landmarks | `app_shell`, `side_nav`, `top_bar`, skip links | Has | Banner, navigation and main, with a skip link to the page heading. |
+| Link | `link` | Has | |
+| Listbox | `list_row`, `list_inspector` | Has | Single select, selection follows focus. Multi-select waits for a need. |
+| Menu and Menubar | `action_menu` | Equivalent | The menu, opened from a menu button. A menubar is left out: web operators use navigation and menu buttons. |
+| Menu Button | `action_menu` | Has | |
+| Meter | — | Missing | Next, fifth. |
+| Radio Group | `radio_group`, `theme_switch` | Has | |
+| Slider | — | Missing | Next, fourth. |
+| Slider (Multi-Thumb) | — | Missing | Decided with the slider's contract. |
+| Spinbutton | `input` number | Equivalent | The native number input, with the keys in the UX contract. |
+| Switch | `field` switch | Has | |
+| Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
+| Tabs | `tabs` | Has | Manual activation. |
+| Toolbar | `toolbar` | Has | |
+| Tooltip | — | Left out | The native `title` only. Revisit only with a WCAG 1.4.13 design. |
+| Tree View | — | Missing | Next, first. |
+| Treegrid | — | Missing | Next, second. |
+| Window Splitter | `split` | Missing | Next, third, on `split`, which arranges panes without a handle today. |
+
 ## Inventory
 
 | shadcn/ui | Armature | Status | Notes |
@@ -105,14 +152,14 @@ charter's domain-informed forms need for choosing a related record.
 | Progress | `progress` | Has | A native progress bar with a visible label and an indeterminate state. |
 | Questionnaire | — | Missing | Poor fit now. A multi-step wizard is close to the business compositions the charter leaves out, and `radio_group`, `field`, `progress` and `button` already compose it. Organism if ever built; each step a fieldset. Need: weak; Bedrock asks one free-text question at a time. |
 | Radio Group | `radio_group`, `theme_switch` | Has | Native radios in a fieldset; `theme_switch` is one fixed radio group. |
-| Resizable | `split` | Equivalent | `split` arranges panes without a drag handle. A resizer is a Window Splitter (APG) and waits for a need. |
+| Resizable | `split` | Equivalent | `split` arranges panes without a drag handle. A resizer is the APG Window Splitter, scheduled third in the APG work. |
 | Scroll Area | — | Equivalent | Native scrolling with focusable scroll regions, as `data_table` does. Custom scrollbars hurt more than they help. |
 | Select | `select` | Equivalent | The native select. A custom listbox select costs much and adds little. |
 | Separator | toolbar and menu separators | Equivalent | Inside composites. A standalone divider is CSS on the consumer's layout. |
 | Sheet | `sheet` | Has | Modal, or non-modal for a sheet that follows a selection. |
 | Sidebar | `app_shell`, `side_nav` | Has | |
 | Skeleton | — | Missing | Weak fit for now. See top ten #9. |
-| Slider | — | Missing | Weak fit. A native range input in `field` if a consumer needs one. APG: Slider. |
+| Slider | — | Missing | Scheduled fourth in the APG work. APG: Slider. |
 | Spinner | `spinner`, `button` busy | Has | A polite status ring, and a busy state for buttons. |
 | Switch | `field` with `type="switch"` | Has | APG Switch on a native checkbox. |
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
