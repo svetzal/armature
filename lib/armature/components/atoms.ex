@@ -172,7 +172,13 @@ defmodule Armature.Components.Atoms do
     """
   end
 
-  @doc "A native input. Supply a label association or aria-label when used alone."
+  @doc """
+  A native input. Supply a label association or aria-label when used alone.
+
+  A date or time input carries the `ArmatureDateTime` hook from
+  `armature-date-time.js`, which mutes it while every part is empty; register
+  the hook in your LiveSocket.
+  """
   attr(:id, :string, required: true)
   attr(:name, :string, default: nil)
   attr(:value, :any, default: nil)
@@ -190,6 +196,7 @@ defmodule Armature.Components.Atoms do
         if(@type == "checkbox", do: @value, else: Phoenix.HTML.Form.normalize_value(@type, @value))
       }
       class={["armature-input"]}
+      phx-hook={@type in ~w(date time) && "ArmatureDateTime"}
       {@rest}
     />
     """

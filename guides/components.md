@@ -17,7 +17,9 @@ widget is one Tab stop with arrow-key movement inside; its hook gives it that
 [the tabs hook](#the-tabs-hook) and [the calendar hook](#the-calendar-hook)); the
 [date picker hook](#the-date-picker-hook) opens the calendar dialog, the
 [dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
-[toasts hook](#the-toasts-hook) times toasts. Without its hook each composite still
+[toasts hook](#the-toasts-hook) times toasts, and the
+[date and time hook](#the-date-and-time-hook) mutes an empty date or time
+input. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -650,6 +652,15 @@ another month, it sends `navigate_event` with that month and focuses the day
 once the month renders. A LiveView patch keeps the focused day as the Tab
 stop.
 
+### The date and time hook
+
+`input` gives a date or time input the `ArmatureDateTime` hook. The browser
+draws an empty part as "yyyy" or "--" in ink and gives a page no way to
+style one part, so the hook mutes the whole input: it sets `data-empty`
+while every part is empty, and removes it once any part has a value. The
+stylesheet draws a `data-empty` input in `--armature-muted`. Without the
+hook every part is ink.
+
 ### The date picker hook
 
 The dialog is a native popover that the calendar button opens, so a click
@@ -657,20 +668,21 @@ opens it and a click outside or Escape closes it without the hook. The
 `ArmatureDatePicker` hook places the dialog below the input, focuses the
 input's date or today on opening, fills the input when a day is chosen,
 wraps Tab inside the dialog and keeps the button's `aria-expanded` with the
-dialog. Register both hooks beside the others:
+dialog. Register the three hooks beside the others:
 
 ```javascript
 import ArmatureCalendar from "../../deps/armature/priv/static/armature-calendar.js"
 import ArmatureDatePicker from "../../deps/armature/priv/static/armature-date-picker.js"
+import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime },
   params: { _csrf_token: csrfToken },
 })
 ```
 
 The calendar hook imports `armature-roving.js`, which ships beside it.
-Neither has other dependencies, inline script or `eval`.
+None has other dependencies, inline script or `eval`.
 
 ## Dialogs
 

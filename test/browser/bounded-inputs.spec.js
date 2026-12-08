@@ -1,4 +1,4 @@
-const { test, expect, connected, visitLive } = require('./helpers');
+const { test, expect, connected, visitLive, tokenValue } = require('./helpers');
 
 // The UX contract's Number, date and time fields, on the input example.
 // A date's part order follows the browser process's locale, which
@@ -175,5 +175,63 @@ test.describe('height', () => {
       heights[id] = await input(page, id).evaluate(el => el.getBoundingClientRect().height);
     }
     expect(heights).toEqual({ guests: text, seats: text, arrival: text, departure: text, start: text, early: text });
+  });
+});
+
+// The contract: an input with every part empty is muted, like a placeholder;
+// once any part has a value, all parts are ink.
+test.describe('empty parts', () => {
+  // An input holds no children, so the tokens resolve in its field.
+  async function colours(page, locator) {
+    const scope = locator.locator('..');
+    return {
+      muted: await tokenValue(scope, 'color', '--armature-muted'),
+      ink: await tokenValue(scope, 'color', '--armature-ink'),
+    };
+  }
+
+  for (const [id, kind] of [['return', 'date'], ['finish', 'time']]) {
+    test(`an empty ${kind} input is muted`, async ({ page }) => {
+      const field = input(page, id);
+      const { muted, ink } = await colours(page, field);
+      expect(muted).not.toBe(ink);
+      await expect(field).toHaveValue('');
+      await expect(field).toHaveCSS('color', muted);
+    });
+  }
+
+  test('one date part with a value makes every part ink, and emptying it mutes them again', async ({ page }) => {
+    const field = input(page, 'return');
+    const { muted, ink } = await colours(page, field);
+    await focusPart(page, field, 'year');
+    await page.keyboard.press('ArrowUp');
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveCSS('color', ink);
+    await page.keyboard.press('Backspace');
+    await expect(field).toHaveCSS('color', muted);
+  });
+
+  test('a digit typed into one time part makes every part ink', async ({ page }) => {
+    const field = input(page, 'finish');
+    const { ink } = await colours(page, field);
+    await field.focus();
+    await page.keyboard.type('9');
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveCSS('color', ink);
+  });
+
+  for (const [id, label] of [['arrival', 'a complete date'], ['start', 'a complete time'], ['departure', 'a complete date outside its bounds'], ['early', 'a complete time outside its bounds']]) {
+    test(`${label} is ink`, async ({ page }) => {
+      const field = input(page, id);
+      const { ink } = await colours(page, field);
+      await expect(field).toHaveCSS('color', ink);
+    });
+  }
+
+  test('clearing a complete date mutes it', async ({ page }) => {
+    const field = input(page, 'arrival');
+    const { muted } = await colours(page, field);
+    await field.fill('');
+    await expect(field).toHaveCSS('color', muted);
   });
 });

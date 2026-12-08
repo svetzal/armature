@@ -1,4 +1,4 @@
-const { test, expect, visitLive } = require('./helpers');
+const { test, expect, visitLive, tokenValue } = require('./helpers');
 
 // The date picker example: a "Due date" field in a form whose change event
 // the application echoes in a status, today 18 March 2027, and days from
@@ -115,6 +115,17 @@ test.describe('choosing', () => {
       await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
     });
   }
+
+  test('the empty input is muted, and a chosen date stays ink after the redraw', async ({ page }) => {
+    const scope = field(page).locator('..');
+    const muted = await tokenValue(scope, 'color', '--armature-muted');
+    const ink = await tokenValue(scope, 'color', '--armature-ink');
+    await expect(field(page)).toHaveCSS('color', muted);
+    await open(page);
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('Due: 2027-03-18.');
+    await expect(field(page)).toHaveCSS('color', ink);
+  });
 
   test('a click on a day fills the input', async ({ page }) => {
     await button(page).click();
