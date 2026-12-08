@@ -62,11 +62,11 @@ domain-informed forms will need for choosing a related record.
 | Alert | `notice` | Has | Static guidance, or a reported result in a status or alert region. |
 | Alert Dialog | `confirm_dialog` | Has | APG Alert Dialog. |
 | Aspect Ratio | — | Equivalent | CSS `aspect-ratio` on the consumer's media. No component needed. |
-| Attachment | — | Missing | Part of shadcn's conversation set; not judged yet. Read its docs before judging. |
+| Attachment | — | Missing | Fits as a general file row with upload state, not as a chat part. Molecule from `icon`, `progress`, `status` and `icon_button`. No APG pattern; progress is a `progress` with a polite status. Need: moderate; Bedrock hand-builds upload rows on its photos page, outside the conversation. |
 | Avatar | — | Missing | Weak fit. An image with initials as fallback, an atom. No consumer shows a need. |
 | Badge | `status` | Has | Both libraries call it `status`. |
 | Breadcrumb | `breadcrumb` | Has | A navigation landmark with an ordered list of `link` atoms; the current page is plain text with `aria-current`. It wraps on a narrow screen instead of collapsing. |
-| Bubble | — | Missing | Conversation set; not judged yet. |
+| Bubble | — | Missing | Poor fit on its own: a styled box. Fold it into Message as its surface; leave reactions out. No level of its own. No APG pattern. Need: only through Message. |
 | Button | `button` | Has | Primary and secondary, `tone="error"`. |
 | Button Group | `toolbar` group, `cluster` | Equivalent | A toolbar group when the buttons are one widget; a cluster when they are separate. |
 | Calendar | `calendar` | Has | A month grid with the APG Date Picker Dialog's keys; the application owns the month and the day. |
@@ -74,7 +74,7 @@ domain-informed forms will need for choosing a related record.
 | Carousel | — | Missing | No fit. Hides content and moves on its own; no operator task needs it. |
 | Chart | — | Missing | No fit now. A chart is a business composition or a separate library; Armature's job is the frame around it. |
 | Checkbox | `field` with `type="checkbox"` | Has | Native checkbox with label, hint and errors. |
-| Code Block | — | Missing | Conversation set; not judged yet. |
+| Code Block | — | Missing | Weak fit. A `pre` region with a copy button would fit; syntax highlighting would add a JavaScript dependency. Molecule from `icon_button`, with a focusable named scroll region and a status for "Copied". No APG pattern. Need: none shown; Bedrock has only the inline `code` atom and its owners are not technical. |
 | Collapsible | `collapsible`, `disclosure` | Has | The application owns the open state, so a redraw never closes it. |
 | Combobox | — | Missing | Fits later. An input with a listbox popup for choosing from many options or related records. Molecule with a hook. APG: Combobox. High cost. |
 | Command | — | Missing | Weak fit. A command palette is an application feature; it could compose Combobox later. |
@@ -94,16 +94,16 @@ domain-informed forms will need for choosing a related record.
 | Item | `list_row` | Has | |
 | Kbd | — | Missing | Fits, small. An atom that marks up a key name with `<kbd>`. Value only if a consumer documents shortcuts. |
 | Label | `label` | Has | |
-| Marker | — | Missing | Conversation set; not judged yet. |
+| Marker | — | Missing | Fits as a variant of Message (a centred, quiet line), not a separate component. A live marker uses the status role. No APG pattern. Need: moderate; Bedrock shows photo notes as centred chat lines and a "Thinking…" status. |
 | Menubar | — | Missing | No fit. A desktop-application menu bar; web operators use navigation and menu buttons. |
-| Message | — | Missing | Conversation set; not judged yet. |
-| Message Scroller | — | Missing | Conversation set; not judged yet. |
+| Message | — | Missing | Fits: a conversation turn is generic. Molecule, with Bubble and Marker folded in: who spoke, the words, a note, and a start, end or centre side. The speaker is in words, never only in the side. No APG pattern; an item in a log. Need: strong; Bedrock's own `chat_message` serves two live screens. |
+| Message Scroller | — | Missing | Fits, and is the strongest of the set. Organism (`conversation`): a named, focusable log that follows the newest message unless the reader has scrolled back, with a hook, which LiveView alone cannot do. Composes Message and `empty_state`, with a "jump to newest" `button`. No APG pattern; the ARIA `log` role. Need: strong; Bedrock's `conversation` organism and its `NewestInView` hook are a working version to move here. |
 | Native Select | `select` | Has | |
 | Navigation Menu | `side_nav`, `grouped_nav`, `top_bar` | Equivalent | Armature's navigation is a rail and a grouped picker, not a fly-out mega menu. |
 | Pagination | `pagination` | Has | |
 | Popover | — | Equivalent | The native popover API, which `action_menu` uses. A general popover waits for a need that is not a menu or a dialog. |
 | Progress | `progress` | Has | A native progress bar with a visible label and an indeterminate state. |
-| Questionnaire | — | Missing | Conversation set; not judged yet. |
+| Questionnaire | — | Missing | Poor fit now. A multi-step wizard is close to the business compositions the charter leaves out, and `radio_group`, `field`, `progress` and `button` already compose it. Organism if ever built; each step a fieldset. Need: weak; Bedrock asks one free-text question at a time. |
 | Radio Group | `radio_group`, `theme_switch` | Has | Native radios in a fieldset; `theme_switch` is one fixed radio group. |
 | Resizable | `split` | Equivalent | `split` arranges panes without a drag handle. A resizer is a Window Splitter (APG) and waits for a need. |
 | Scroll Area | — | Equivalent | Native scrolling with focusable scroll regions, as `data_table` does. Custom scrollbars hurt more than they help. |
@@ -122,5 +122,5 @@ domain-informed forms will need for choosing a related record.
 | Toggle | `icon_button` with `pressed` | Has | |
 | Toggle Group | `toolbar`, `theme_switch` | Equivalent | Pressed buttons in a toolbar for many-of; a radio group for one-of. |
 | Tooltip | — | Missing | Deliberately left out: the native `title` only, as the component guide explains. Revisit only with a WCAG 1.4.13 design. |
-| Trace | — | Missing | Conversation set; not judged yet. |
+| Trace | — | Missing | Fits as a generic list of steps with status, mostly from existing parts. Molecule from `list_row`, `status`, `icon`, `spinner` and `collapsible`; status in words, never by colour or motion alone. APG: a list, with Disclosure on rows that expand. Need: speculative; Bedrock shows the agent's state as one status line and no steps. |
 | Typography | tokens, `eyebrow`, `page_heading` | Equivalent | The type scale is in the tokens; the base stylesheet styles prose. |
