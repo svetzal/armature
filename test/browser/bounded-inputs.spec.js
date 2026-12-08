@@ -1,8 +1,9 @@
 const { test, expect, connected, visitLive } = require('./helpers');
 
 // The UX contract's Number, date and time fields, on the input example.
-// playwright.config.js fixes the browser's locale to en-US, so a date's parts
-// run month, day, year.
+// A date's part order follows the browser process's locale, which
+// playwright.config.js can fix on Linux but not on macOS, so the tests learn
+// the order from a scratch input and move to a part by name.
 
 const input = (page, id) => page.locator(`#example-input-${id}`);
 
@@ -17,11 +18,36 @@ async function invalidForAssistiveTechnology(page, name) {
   return node.properties.find(p => p.name === 'invalid').value.value;
 }
 
-// Focus lands on the month; the year is two Tab stops on.
-async function focusYear(page, locator) {
+async function datePartOrder(page) {
+  await page.evaluate(() => {
+    const scratch = document.createElement('input');
+    scratch.type = 'date';
+    scratch.id = 'scratch-date';
+    scratch.value = '2000-06-15';
+    document.body.appendChild(scratch);
+  });
+  const scratch = page.locator('#scratch-date');
+  await scratch.focus();
+  const order = [];
+  for (let index = 0; index < 3; index++) {
+    if (index > 0) await page.keyboard.press('Tab');
+    const before = (await scratch.inputValue()).split('-');
+    await page.keyboard.press('ArrowUp');
+    const after = (await scratch.inputValue()).split('-');
+    order.push(['year', 'month', 'day'][after.findIndex((part, at) => part !== before[at])]);
+  }
+  await scratch.evaluate(el => el.remove());
+  return order;
+}
+
+async function focusPart(page, locator, part) {
+  const order = await datePartOrder(page);
   await locator.focus();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  for (let index = 0; index < order.indexOf(part); index++) await page.keyboard.press('Tab');
+}
+
+async function focusYear(page, locator) {
+  await focusPart(page, locator, 'year');
 }
 
 async function press(page, locator, keys) {
@@ -79,14 +105,17 @@ test.describe('number', () => {
 test.describe('date', () => {
   test('Up and Down change the focused part, and Tab moves to the next part', async ({ page }) => {
     const arrival = input(page, 'arrival');
+    const order = await datePartOrder(page);
+    // 2028-03-15, stepped up by one in the named part.
+    const up = { year: '2029-03-15', month: '2028-04-15', day: '2028-03-16' };
     await arrival.focus();
-    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual(['2028-04-15', '2028-03-15']);
+    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual([up[order[0]], '2028-03-15']);
     await page.keyboard.press('Tab');
-    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2028-03-16']);
+    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual([up[order[1]], '2028-03-15']);
     await page.keyboard.press('Tab');
-    expect(await press(page, arrival, ['ArrowUp'])).toEqual(['2029-03-16']);
+    expect(await press(page, arrival, ['ArrowUp', 'ArrowDown'])).toEqual([up[order[2]], '2028-03-15']);
     await page.keyboard.press('Shift+Tab');
-    expect(await press(page, arrival, ['ArrowDown'])).toEqual(['2029-03-15']);
+    expect(await press(page, arrival, ['ArrowUp'])).toEqual([up[order[1]]]);
   });
 
   test('the year wraps within the years from min to max', async ({ page }) => {
@@ -108,7 +137,7 @@ test.describe('date', () => {
     }
     await page.reload();
     await connected(page);
-    await departure.focus();
+    await focusPart(page, departure, 'month');
     expect(await press(page, departure, ['ArrowUp'])).toEqual(['2026-01-31']);
     expect(await departure.evaluate(el => el.validity.rangeUnderflow)).toBe(true);
   });
