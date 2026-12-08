@@ -818,6 +818,9 @@
      height. */
   .armature-input::-webkit-datetime-edit-fields-wrapper,
   .armature-input::-webkit-calendar-picker-indicator { padding-block: var(--armature-space-zero); }
+  /* The ArmatureDateTime hook marks a date or time input whose every part is
+     empty; the browser gives no way to mute one part. */
+  .armature-input[data-empty] { color: var(--armature-muted); }
   .armature-textarea { resize: vertical; }
   .armature-field, .armature-status, .armature-notice, .armature-link {
     font-family: var(--armature-font-sans);

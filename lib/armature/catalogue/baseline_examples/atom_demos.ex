@@ -27,7 +27,7 @@ defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
   def example(:input),
     do: %{
       description:
-        "Text, disabled, number, date and time inputs. Seats, Departure and Early start begin outside their bounds, so they are invalid with no error border.",
+        "Text, disabled, number, date and time inputs. Seats, Departure and Early start begin outside their bounds, so they are invalid with no error border. Return and Finish begin empty, so they are muted until a part has a value.",
       render: &input_demo/1
     }
 
@@ -236,6 +236,14 @@ defmodule Armature.Catalogue.BaselineExamples.AtomDemos do
       <div class={["armature-field"]}>
         <Atoms.label for="example-input-early">Early start, 09:00 to 17:00</Atoms.label>
         <Atoms.input id="example-input-early" type="time" value="08:30" min="09:00" max="17:00" />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-return">Return, 2027 to 2029</Atoms.label>
+        <Atoms.input id="example-input-return" type="date" min="2027-01-01" max="2029-12-31" />
+      </div>
+      <div class={["armature-field"]}>
+        <Atoms.label for="example-input-finish">Finish, 09:00 to 17:00</Atoms.label>
+        <Atoms.input id="example-input-finish" type="time" min="09:00" max="17:00" />
       </div>
     </Layouts.grid>
     """

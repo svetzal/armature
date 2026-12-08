@@ -32,8 +32,8 @@ LiveView routes only and inherits your pipeline, root layout and LiveSocket.
 Load `armature.css` and your token overrides in that layout, just as for your
 other components. No additional JavaScript bundles are required. Register the
 `ArmatureToolbar`, `ArmatureList`, `ArmatureGrid`, `ArmatureMenu`,
-`ArmatureDialog`, `ArmatureToasts`, `ArmatureTabs`, `ArmatureCalendar` and
-`ArmatureDatePicker` hooks in your
+`ArmatureDialog`, `ArmatureToasts`, `ArmatureTabs`, `ArmatureCalendar`,
+`ArmatureDatePicker` and `ArmatureDateTime` hooks in your
 LiveSocket, as the [component guide](components.md#the-toolbar-hook) shows,
 so the `toolbar`, `list_inspector`, `data_table`, `table_inspector`,
 `action_menu`, `confirm_dialog`, `toast_group`, `tabs`, `calendar` and
