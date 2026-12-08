@@ -487,6 +487,33 @@ words. Behaviour not listed here follows the APG pattern.
   a one-word title fits; a single word still too long for the rail breaks
   rather than overflow it.
 
+### Breadcrumb
+
+- **Pattern:** the APG Breadcrumb: a navigation landmark that holds an
+  ordered list of the pages above the current one, then the current page.
+- **Keys:** each ancestor is a link and a Tab stop, in order. Enter follows
+  it. The current page is not a link and not a Tab stop. No arrow keys.
+- **Behaviour:** the application gives the trail, from the top page to the
+  current one. A trail of one item shows only the current page. On a narrow
+  screen the trail wraps onto more lines between items, and a long item's
+  words wrap within it; no item is hidden or cut short, and the trail never
+  scrolls sideways.
+- **Semantics:** a navigation landmark named "Breadcrumb", holding an
+  ordered list with one item per page. Each ancestor is a link named by its
+  words. The current page is plain text with `aria-current="page"`. The
+  separators are hidden from assistive technology, so a screen reader
+  reads only the pages and the list's count.
+- **Appearance:** one line of items at `--armature-text-base`, in Barlow
+  400. Each ancestor is a link as the link atom draws it: `--armature-accent`
+  words, underlined, at least `--armature-target-size` tall. The current page
+  is `--armature-ink` words at `--armature-weight-emphasis`, not underlined.
+  Between items, a chevron pointing toward the inline end, at
+  `--armature-text-small` square in `--armature-muted`, with
+  `--armature-space-1` on each side; it points the other way in a
+  right-to-left page. No separator before the first item or after the last.
+- **Words:** the landmark's name, "Breadcrumb", is a parameter. The item
+  words come from the application.
+
 ### Skip links
 
 - **Behaviour:** `app_shell`'s skip link moves focus to the page heading.
