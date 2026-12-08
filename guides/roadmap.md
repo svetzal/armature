@@ -62,6 +62,50 @@ the window splitter, on `split`, the slider, as `field` with
 `type="range"`, the `meter` atom and the `feed` organism are built. They come from the APG coverage below,
 not from shadcn, which has no tree.
 
+Then, by Stacey's decision relayed by the coordinator on 2026-12-08, the
+conversation components: the `message` molecule, with Bubble and Marker
+folded in, and the `conversation` organism, the message scroller. Both are
+built. The composer is not; see below.
+
+### Bedrock's conversation and Armature's
+
+Bedrock's `chat_message`, `conversation` and `NewestInView` hook are the
+working versions these come from. Bedrock is unchanged. To adopt the
+Armature versions, Bedrock would change these things:
+
+- **`chat_message` to `message`.** The `side` values are the same. `from`
+  is required for a start or end message. Both of Bedrock's live screens
+  already name the speaker on every start and end message, and put system
+  messages, which have no speaker, on the center side, which needs none. `note` is the same slot. A time needs `time` and `datetime`
+  together. Bedrock's `data-role` passes through as a global attribute.
+  The look moves from Bedrock's Tailwind classes to Armature's tokens:
+  paper and recessed surfaces with a line border instead of cream and
+  panel with a two-pixel rule.
+- **`conversation` to `conversation`.** The name, `id`, `label`,
+  `messages` (a list or a stream), `row_id` and the slot are the same.
+  `empty` becomes `empty_text`. Drop `aria-live="polite"`: the log role
+  is already a polite live region. The log's id becomes `<id>-log`, since
+  `<id>` is now the wrapper that holds the log and the jump control.
+  Register `ArmatureConversation` in place of the colocated
+  `.NewestInView` hook.
+- **Going to the newest after a send.** Bedrock's
+  `scroll_to_newest_message(socket, id)` pushes a server event after the
+  message is saved. Armature's `show_newest/2` is a JS command on the
+  control that sends, such as
+  `phx-submit={JS.push("send") |> Organisms.show_newest(id)}`, so it needs
+  no server push and no handler in the view.
+- **What Bedrock gains.** The jump control with its count, and a margin of
+  `--armature-target-size` for "at the newest" in place of Bedrock's 48
+  pixels.
+- **What stays in Bedrock.** The "Thinking…" status and the retry row sit
+  outside the log, as they do now; they are not messages.
+
+The composer stays in Bedrock for now. It is small and generic, a textarea
+where Enter sends and Shift+Enter starts a new line, but Enter-to-send
+changes the textarea's keys, needs rules for input methods, and reaches
+into the form's submit button and two server push events. It needs its own
+contract section and its own round.
+
 ## APG coverage
 
 shadcn's list was the first source of candidates. This table is the second:
@@ -82,7 +126,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Combobox | `combobox` | Has | Listbox popup, list autocomplete with manual selection. |
 | Dialog (Modal) | `dialog`, `sheet` | Has | `sheet` is also non-modal. |
 | Disclosure | `disclosure`, `collapsible` | Has | |
-| Feed | `feed` | Has | Loads more at either end; keeps the reader's place. A conversation may later be built on it. |
+| Feed | `feed` | Has | Loads more at either end; keeps the reader's place. A conversation is a log, not a feed: see the UX contract. |
 | Grid | `data_table`, `table_inspector` | Has | The data grid, cell by cell. The layout grid is not used. |
 | Landmarks | `app_shell`, `side_nav`, `top_bar`, skip links | Has | Banner, navigation and main, with a skip link to the page heading. |
 | Link | `link` | Has | |
@@ -115,7 +159,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Avatar | — | Missing | Weak fit. An image with initials as fallback, an atom. No consumer shows a need. |
 | Badge | `status` | Has | Both libraries call it `status`. |
 | Breadcrumb | `breadcrumb` | Has | A navigation landmark with an ordered list of `link` atoms; the current page is plain text with `aria-current`. It wraps on a narrow screen instead of collapsing. |
-| Bubble | — | Missing | Poor fit on its own: a styled box. Fold it into Message as its surface; leave reactions out. No level of its own. No APG pattern. Need: only through Message. |
+| Bubble | `message` | Equivalent | Folded into `message`: the surface of a start or end message. Reactions are left out. |
 | Button | `button` | Has | Primary and secondary, `tone="error"`. |
 | Button Group | `toolbar` group, `cluster` | Equivalent | A toolbar group when the buttons are one widget; a cluster when they are separate. |
 | Calendar | `calendar` | Has | A month grid with the APG Date Picker Dialog's keys; the application owns the month and the day. |
@@ -143,10 +187,10 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Item | `list_row` | Has | |
 | Kbd | — | Missing | Fits, small. An atom that marks up a key name with `<kbd>`. Value only if a consumer documents shortcuts. |
 | Label | `label` | Has | |
-| Marker | — | Missing | Fits as a variant of Message (a centred, quiet line), not a separate component. A live marker uses the status role. No APG pattern. Need: moderate; Bedrock shows photo notes as centred chat lines and a "Thinking…" status. |
+| Marker | `message` with `side="center"` | Equivalent | A quiet centred line in the log, such as a day or photos arriving. A transient status such as "Thinking…" stays outside the log as a status. |
 | Menubar | — | Missing | No fit. A desktop-application menu bar; web operators use navigation and menu buttons. |
-| Message | — | Missing | Fits: a conversation turn is generic. Molecule, with Bubble and Marker folded in: who spoke, the words, a note, and a start, end or centre side. The speaker is in words, never only in the side. No APG pattern; an item in a log. Need: strong; Bedrock's own `chat_message` serves two live screens. |
-| Message Scroller | — | Missing | Fits, and is the strongest of the set. Organism (`conversation`): a named, focusable log that follows the newest message unless the reader has scrolled back, with a hook, which LiveView alone cannot do. Composes Message and `empty_state`, with a "jump to newest" `button`. No APG pattern; the ARIA `log` role. Need: strong; Bedrock's `conversation` organism and its `NewestInView` hook are a working version to move here. |
+| Message | `message` | Has | A molecule: an article with the speaker in words, an optional time, the words, a status and a note, at the start or end side. |
+| Message Scroller | `conversation` | Has | A named, focusable `log` that follows the newest message while the reader is at it and shows a jump control with a count when they have scrolled back. Log, not feed: see the UX contract. The composer is not built; see above. |
 | Native Select | `select` | Has | |
 | Navigation Menu | `side_nav`, `grouped_nav`, `top_bar` | Equivalent | Armature's navigation is a rail and a grouped picker, not a fly-out mega menu. |
 | Pagination | `pagination` | Has | |

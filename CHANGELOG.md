@@ -10,6 +10,22 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `message` molecule: one turn in a conversation. `side` is `"start"`
+  for someone other than the reader, `"end"` for the reader, or
+  `"center"` for a marker such as a day line. A start or end message is an
+  article that requires its speaker in words and reads speaker, time,
+  words, status and note; an error status says what went wrong in words
+  as well as colour. Bubble and Marker are folded into it.
+
+- A `conversation` organism, the message scroller, with the
+  `ArmatureConversation` hook: a named, focusable `log` of messages from a
+  list or a stream. It opens at the newest message, keeps the newest in
+  view while the reader is within `--armature-target-size` of it, and
+  leaves a reader who has scrolled back where they are, with a jump
+  control that counts the messages that arrived since. `show_newest/2`
+  sends it to the newest from a JS command, such as after a send. Register
+  the hook in your LiveSocket.
+
 - A `feed` organism, the APG Feed: a list of articles that loads more at
   either end as a person reads, such as an activity stream, with the
   `ArmatureFeed` hook. Each article is a Tab stop, labelled by its `byline`

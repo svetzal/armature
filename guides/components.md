@@ -23,8 +23,9 @@ date and time input, the [combobox hook](#the-combobox-hook) opens and
 moves through the combobox's options, and the [tree hook](#the-tree-hook)
 moves through, expands and selects a tree's nodes, and the
 [treegrid hook](#the-treegrid-hook) does the same for a treegrid's rows and
-cells, and the [feed hook](#the-feed-hook) moves between a feed's articles
-and asks for more. Without its hook each composite still
+cells, the [feed hook](#the-feed-hook) moves between a feed's articles
+and asks for more, and the [conversation hook](#the-conversation-hook)
+keeps a conversation's newest message in view. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -42,6 +43,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `field` switch | Switch | One Tab stop. Space turns it on and off; a click on the label does too. Enter does nothing. |
 | `progress` | Progress bar (native) | Not a Tab stop; no keys. |
 | `meter` | Meter (native) | Not a Tab stop; no keys. |
+| `message` | None | Not a Tab stop; no keys. A control in its note is a Tab stop of its own. |
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
@@ -58,6 +60,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_view` | Tree View, single-select or multi-select | One Tab stop, on the first visible selected node, else the first. Down and Up move between visible nodes without wrapping; Home and End go to the first and last. Right expands a collapsed parent, then moves to its first child; Left collapses an expanded parent, else moves to the parent. `*` expands the focused node's collapsed siblings. A character moves to the next node that starts with it, and wraps. Selection never follows focus. Single-select: Enter and Space select. Multi-select: Space and Enter select or unselect; Shift+Down and Shift+Up move and select or unselect; Shift+Space selects from the last node selected or unselected to the focused one; Ctrl+A selects every visible node, or unselects them all. |
 | `tree_grid` | Treegrid, single-select on rows | One Tab stop, on the row or cell focused last, else the selected row, else the first. On a row: Down and Up move between visible rows without wrapping; Home and End, and Ctrl+Home and Ctrl+End, go to the first and last; Right expands a collapsed parent, else enters the first cell; Left collapses an expanded parent, else moves to the parent row. In a cell: the grid's keys, without selecting; Left in the first cell returns to the row. Enter and Space select the row; on a sort header they sort. Selection never follows focus. |
 | `feed` | Feed | Not a composite: each article is a Tab stop, followed by the controls inside it. With focus on or in an article, Page Down and Page Up move to the next and previous article; past the last or first, when more can load, they ask for it and move focus when it arrives. Ctrl+End and Ctrl+Home move focus to the first focusable element after the feed and the last before it. A text area, text input, select or editable element inside an article keeps these keys. |
+| `conversation` | The `log` role on a scroll region | The log is one Tab stop; the controls inside messages follow it, then the jump control when it shows. With focus on the log, Up and Down scroll by a line, Page Up, Page Down, Space and Shift+Space by a page, and Home and End go to the oldest and newest message. Enter or Space on the jump control goes to the newest and moves focus to the log. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `split` with a `resize_event` | Window Splitter | One Tab stop, between the regions. Left and Right move the separator one step toward the arrow, and stop at the minimum and maximum; Home and End go to the minimum and maximum. Up, Down, Page Up, Page Down and Enter do nothing. A drag moves it without moving focus. |
@@ -108,6 +111,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `radio_group` | `input`, `label` | A labelled choice of one among a few options, with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
+| `message` | — | One message in a conversation: who said it, when, the words and a status. |
 | `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
@@ -136,6 +140,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_view` | `icon` | A tree of nodes to move through, expand and select, single or multi-select. |
 | `tree_grid` | `button`, `icon` | A table whose rows form a tree, to expand, sort and select one row from. |
 | `feed` | `spinner` | A scrolling list of articles that loads more at either end as a person reads. |
+| `conversation` | `button`, `icon` | A log of messages that keeps the newest in view while the reader is at it. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -791,6 +796,66 @@ beside the others:
 import ArmatureFeed from "../../deps/armature/priv/static/armature-feed.js"
 ```
 
+### Messages and conversations
+
+`message` is a **molecule** for one turn in a conversation. `side` says
+whose it is: `"start"` for someone other than the reader, `"end"` for the
+reader, and `"center"` for a marker, a quiet line such as a day or photos
+arriving. A start or end message is an article with the speaker in words,
+`from`, which it requires: the side never says who spoke on its own. It
+reads the speaker, the time, the words, the status and the note, in that
+order. Give `time` (the application's words) and `datetime` (for
+machines) together. `status` is a short state such as "Sending" or
+"Not sent"; with `status_tone="error"` it is drawn in
+`--armature-error-emphasis`, and its words say what went wrong. Plain
+words in `body` keep their own line breaks, and a long link wraps instead
+of widening the message.
+
+`conversation` is an **organism**, the message scroller: a named,
+focusable `log`, oldest first and newest last. `messages` is a list or a
+LiveView stream; the slot renders each one, usually as a `message`, in a
+row that carries its DOM id (the stream's, or `row_id` applied to a list
+item). Until the first message arrives the log shows `empty_text`.
+
+```heex
+<.conversation id="chat" label="Messages with Ada" messages={@streams.messages}
+  :let={message}>
+  <.message side={message.side} from={message.from} time={message.time}
+    datetime={message.datetime} body={message.text} />
+</.conversation>
+```
+
+It is a log, not a feed: the log role is a polite live region, so a new
+message is announced, which a feed must not do; and the log is one Tab
+stop, so a long conversation does not stand between the reader and the
+controls after it. Keep a transient status such as "Thinking…" outside
+the log; it is not a message. The jump control's words are `jump_text`
+("Jump to newest"), `new_message_text` ("1 new message") and
+`new_messages_text` ("%{count} new messages"). The log scrolls inside the
+height its container gives it, at most 60% of the viewport height.
+
+### The conversation hook
+
+The `ArmatureConversation` hook opens the log at the newest message and
+keeps it there while the reader is at the newest, which is within
+`--armature-target-size` of the end: a new message, a longer one, or a
+change of the log's size. A reader who has scrolled back stays where they
+are and sees the jump control, which counts the messages added since they
+left. Activating it goes to the newest and moves focus to the log. To send
+the log to the newest wherever the reader was, such as after they send a
+message, add `show_newest/2` to the sending control's JS command:
+
+```heex
+<.form for={@form} id="message-form" phx-submit={JS.push("send") |> show_newest("chat")}>
+```
+
+Every move is instant, and nothing runs on a timer. Register it beside the
+others:
+
+```javascript
+import ArmatureConversation from "../../deps/armature/priv/static/armature-conversation.js"
+```
+
 ## Calendars and dates
 
 `calendar` is an **organism**: a month grid for choosing a day, under the
@@ -922,7 +987,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation },
   params: { _csrf_token: csrfToken },
 })
 ```

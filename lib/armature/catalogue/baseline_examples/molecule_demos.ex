@@ -99,6 +99,13 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   def example(:record_header), do: %{render: &record_header_demo/1}
 
+  def example(:message),
+    do: %{
+      description:
+        "Someone else's messages sit at the start and the reader's at the end; each names its speaker in words. A marker is a quiet centred line. The words keep their line breaks, a long link wraps, and a failed message says so in words as well as colour.",
+      render: &message_demo/1
+    }
+
   def example(_id), do: nil
 
   @doc false
@@ -738,4 +745,48 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
     <p role="status">Reviewed {@state.count} times.</p>
     """
   end
+
+  defp message_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <Molecules.message id="example-message-day" side="center" body="Today" />
+      <Molecules.message
+        id="example-message-ada"
+        from="Ada Lovelace"
+        time="10:42"
+        datetime="2026-12-08T10:42:00Z"
+        body={invoice_words()}
+      />
+      <Molecules.message
+        id="example-message-sent"
+        side="end"
+        from="You"
+        time="10:44"
+        datetime="2026-12-08T10:44:00Z"
+        body="Thanks, sending it today."
+        status="Sent"
+      />
+      <Molecules.message
+        id="example-message-failed"
+        side="end"
+        from="You"
+        time="10:45"
+        datetime="2026-12-08T10:45:00Z"
+        body="And the April one?"
+        status="Not sent. The connection dropped."
+        status_tone="error"
+      >
+        <:note>
+          <Atoms.button id="example-message-retry" variant="secondary">Try again</Atoms.button>
+        </:note>
+      </Molecules.message>
+      <Molecules.message id="example-message-photos" side="center" body="3 photos added to Our work" />
+    </Layouts.stack>
+    """
+  end
+
+  # Two lines and a long link, so the example shows both.
+  defp invoice_words,
+    do:
+      "The March invoice is ready.\nThe draft is at https://example.com/invoices/2026/03/drafts/northwind-panel-upgrade-final"
 end
