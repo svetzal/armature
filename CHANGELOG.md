@@ -323,6 +323,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- A LiveView patch that moves the focused element no longer drops focus to
+  the page body. When a sort reorders the rows of a `data_table` or
+  `table_inspector`, the `ArmatureGrid` hook gives focus back to the same
+  cell. When rows are inserted above the focused option of a
+  `list_inspector`, the `ArmatureList` hook gives focus back to that option.
+
 - The catalogue's list reset no longer reaches into live examples, where it
   removed the indentation of nested lists and gave links in lists a minimum
   width. It now applies to the catalogue's own lists only.

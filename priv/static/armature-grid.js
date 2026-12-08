@@ -208,8 +208,18 @@ var ArmatureGrid = {
     rove(hook);
   },
 
+  beforeUpdate: function () {
+    this.hadFocus = this.el.contains(document.activeElement);
+  },
+
+  // A patch that moves the focused cell, such as rows reordered by a sort,
+  // takes focus away; the remembered position gives it back.
   updated: function () {
     rove(this);
+    if (this.hadFocus && !this.el.contains(document.activeElement)) {
+      var cell = cellAt(this.el, this.position);
+      if (cell) focusTarget(cell).focus({ preventScroll: true });
+    }
   },
 };
 

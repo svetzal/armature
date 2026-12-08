@@ -22,7 +22,9 @@
  *
  * A LiveView patch renders every option as a Tab stop again, so the hook
  * applies the roving tabindex after every update, keeping the focused option
- * as the tab stop while focus is in the list.
+ * as the tab stop while focus is in the list. A patch that moves the focused
+ * option, such as options inserted above it, takes focus away; the hook gives
+ * it back when the option is still in the list.
  *
  * It imports armature-roving.js, which ships beside it. It has no other
  * dependencies, no inline script, no eval and sets no inline styles, so it
@@ -91,8 +93,20 @@ var ArmatureList = {
     rove(list, null);
   },
 
+  beforeUpdate: function () {
+    var focused = document.activeElement;
+    this.focusedId = this.el.contains(focused) ? focused.id : null;
+  },
+
   updated: function () {
     var focused = document.activeElement;
+    if (this.focusedId && !this.el.contains(focused)) {
+      var option = document.getElementById(this.focusedId);
+      if (option && this.el.contains(option)) {
+        option.focus({ preventScroll: true });
+        focused = option;
+      }
+    }
     rove(this.el, this.el.contains(focused) ? focused : null);
   },
 };
