@@ -941,6 +941,79 @@ defmodule Armature.Components.Molecules do
   defp default_range_label(first, last, total),
     do: "#{format_count(first)}–#{format_count(last)} of #{format_count(total)}"
 
+  @doc """
+  One message in a conversation: who said it, when, the words, and an
+  optional status and note.
+
+  `side` says whose the message is: `"start"` for someone other than the
+  reader, `"end"` for the reader, and `"center"` for a marker, a quiet line
+  about something that happened, such as a day or photos arriving. A start
+  or end message is an article and needs `from`, the speaker in words; the
+  side never says who spoke on its own. A marker has no speaker.
+
+  `time` is the time in the application's words, and `datetime` the same
+  time for machines, such as `DateTime.to_iso8601(sent_at)`; give both or
+  neither. `status` is a short state such as "Sending" or "Not sent", with
+  `status_tone="error"` when it reports a failure; its words say what went
+  wrong. The `note` slot sits under the words, for provenance or a control
+  such as a retry button.
+
+  Give plain words as `body`: they keep their own line breaks. The inner
+  block is for words with markup, written on one line, since its line
+  breaks show too.
+  """
+  attr(:side, :string, default: "start", values: ~w(start end center))
+  attr(:from, :string, default: nil)
+  attr(:time, :string, default: nil)
+  attr(:datetime, :string, default: nil)
+  attr(:body, :string, default: nil)
+  attr(:status, :string, default: nil)
+  attr(:status_tone, :string, default: "neutral", values: ~w(neutral error))
+  attr(:rest, :global)
+  slot(:inner_block)
+  slot(:note)
+
+  def message(%{side: "center"} = assigns) do
+    ~H"""
+    <%!-- phx-no-format: the words keep their own line breaks and gain none --%>
+    <p class={["armature-message", "armature-message-center"]} {@rest} phx-no-format>{@body || render_slot(@inner_block)}</p>
+    """
+  end
+
+  def message(assigns) do
+    check_message!(assigns)
+
+    ~H"""
+    <article class={["armature-message", "armature-message-#{@side}"]} {@rest}>
+      <p class={["armature-message-byline"]}>
+        <span class={["armature-message-from"]}>{@from}</span>
+        <time :if={@datetime} class={["armature-message-time"]} datetime={@datetime}>{@time}</time>
+      </p>
+      <%!-- phx-no-format: the words keep their own line breaks and gain none --%>
+      <div class={["armature-message-words"]} phx-no-format>{@body || render_slot(@inner_block)}</div>
+      <p
+        :if={@status}
+        class={[
+          "armature-message-status",
+          @status_tone == "error" && "armature-message-status-error"
+        ]}
+      >
+        {@status}
+      </p>
+      <div :for={note <- @note} class={["armature-message-note"]}>{render_slot(note)}</div>
+    </article>
+    """
+  end
+
+  defp check_message!(%{from: from}) when from in [nil, ""],
+    do: raise(ArgumentError, "a start or end message needs `from`, the speaker in words")
+
+  defp check_message!(%{time: time, datetime: datetime})
+       when is_nil(time) != is_nil(datetime),
+       do: raise(ArgumentError, "message takes `time` and `datetime` together")
+
+  defp check_message!(_assigns), do: :ok
+
   defp format_count(count) do
     count |> Integer.to_string() |> String.replace(~r/\B(?=(\d{3})+(?!\d))/, ",")
   end

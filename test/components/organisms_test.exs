@@ -1,6 +1,7 @@
 defmodule Armature.Components.OrganismsTest do
   use Armature.ComponentsCase, async: true
   alias Armature.Components.Atoms
+  alias Armature.Components.Molecules
   alias Armature.Components.Organisms
 
   describe "data_table sorting" do
@@ -1767,6 +1768,93 @@ defmodule Armature.Components.OrganismsTest do
 
       assert text(doc, "#quiet-loading-after [role=status]") == "Chargement"
       assert text(doc, "#none-empty") == "Rien"
+    end
+  end
+
+  describe "conversation" do
+    test "a focusable log named by its label, with each message in a row carrying its id" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.conversation
+            :let={message}
+            id="chat"
+            label="Messages"
+            messages={[%{key: "a", text: "Hello"}, %{key: "b", text: "Hi"}]}
+            row_id={&("chat-" <> &1.key)}
+          >
+            <Molecules.message from="Ada" body={message.text} />
+          </Organisms.conversation>
+          """
+        end)
+
+      assert attribute(doc, "#chat", "phx-hook") == "ArmatureConversation"
+      assert attribute(doc, "#chat-log[role=log][tabindex='0']", "aria-label") == "Messages"
+      refute present?(doc, "#chat-log[phx-update]")
+      assert present?(doc, "#chat-log > #chat-a.armature-conversation-row > article")
+      assert text(doc, "#chat-b article .armature-message-words") == "Hi"
+      assert text(doc, "#chat-log > #chat-empty") == "Nothing has been said yet."
+    end
+
+    test "the jump control is a hidden button outside the log, with its words as parameters" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.conversation
+            :let={message}
+            id="chat"
+            label="Messages"
+            messages={[]}
+            empty_text="Rien encore."
+            jump_text="Aller au plus récent"
+            new_message_text="1 nouveau message"
+            new_messages_text="%{count} nouveaux messages"
+          >
+            {message}
+          </Organisms.conversation>
+          """
+        end)
+
+      assert present?(doc, "#chat > #chat-jump-bar[hidden] > button#chat-jump[type=button]")
+      refute present?(doc, "#chat-log #chat-jump")
+      assert text(doc, "#chat-jump-words") == "Aller au plus récent"
+      assert attribute(doc, "#chat", "data-jump-text") == "Aller au plus récent"
+      assert attribute(doc, "#chat", "data-new-message-text") == "1 nouveau message"
+      assert attribute(doc, "#chat", "data-new-messages-text") == "%{count} nouveaux messages"
+      assert text(doc, "#chat-empty") == "Rien encore."
+    end
+
+    test "a stream fills the log through phx-update with the stream's ids" do
+      socket =
+        Phoenix.LiveView.stream(
+          %Phoenix.LiveView.Socket{private: %{lifecycle: %Phoenix.LiveView.Lifecycle{}}},
+          :messages,
+          [%{id: 1, text: "Hello"}]
+        )
+
+      doc =
+        document(fn assigns ->
+          assigns = assign(assigns, :messages, socket.assigns.streams.messages)
+
+          ~H"""
+          <Organisms.conversation :let={message} id="chat" label="Messages" messages={@messages}>
+            <Molecules.message from="Ada" body={message.text} />
+          </Organisms.conversation>
+          """
+        end)
+
+      assert attribute(doc, "#chat-log", "phx-update") == "stream"
+      assert text(doc, "#chat-log > #messages-1 .armature-message-words") == "Hello"
+    end
+
+    test "show_newest dispatches the event the hook listens for to the conversation" do
+      assert %Phoenix.LiveView.JS{
+               ops: [["dispatch", %{event: "armature:show-newest", to: "#chat"}]]
+             } =
+               Organisms.show_newest("chat")
+
+      assert %Phoenix.LiveView.JS{ops: [["push", _], ["dispatch", _]]} =
+               "send" |> Phoenix.LiveView.JS.push() |> Organisms.show_newest("chat")
     end
   end
 end

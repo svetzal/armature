@@ -1565,4 +1565,97 @@ defmodule Armature.Components.MoleculesTest do
       assert present?(slider_doc(%{value: "loud"}), "input#level[value='50']")
     end
   end
+
+  describe "message" do
+    test "a start message is an article reading speaker, time, words, status and note" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.message
+            id="m"
+            from="Ada"
+            time="10:42"
+            datetime="2026-12-08T10:42:00Z"
+            body={Enum.join(["one", "two"], "\n")}
+            status="Not sent"
+            status_tone="error"
+          >
+            <:note><a href="#retry">Retry</a></:note>
+          </Molecules.message>
+          """
+        end)
+
+      assert present?(doc, "article#m.armature-message.armature-message-start")
+
+      assert Enum.map(children(doc, "#m"), fn {_tag, attrs, _} ->
+               attrs |> List.keyfind("class", 0) |> elem(1)
+             end) == [
+               "armature-message-byline",
+               "armature-message-words",
+               "armature-message-status armature-message-status-error",
+               "armature-message-note"
+             ]
+
+      assert text(doc, "#m .armature-message-from") == "Ada"
+      assert attribute(doc, "#m time", "datetime") == "2026-12-08T10:42:00Z"
+      assert text(doc, "#m time") == "10:42"
+      assert text(doc, "#m .armature-message-words") == "one\ntwo"
+      assert text(doc, "#m .armature-message-status") == "Not sent"
+      refute present?(doc, "#m [aria-live], #m[aria-live], #m [role]")
+    end
+
+    test "an end message sits at the end, and status and note are optional" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.message id="m" side="end" from="You">Thanks.</Molecules.message>
+          """
+        end)
+
+      assert present?(doc, "article#m.armature-message-end")
+      assert text(doc, "#m .armature-message-words") == "Thanks."
+      refute present?(doc, "#m time, #m .armature-message-status, #m .armature-message-note")
+    end
+
+    test "a marker is a paragraph with no speaker" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.message id="m" side="center" body="Today" />
+          """
+        end)
+
+      assert present?(doc, "p#m.armature-message.armature-message-center")
+      assert text(doc, "#m") == "Today"
+      refute present?(doc, "article")
+    end
+
+    test "a start or end message without a speaker is an error" do
+      for side <- ~w(start end), from <- [nil, ""] do
+        assert_raise ArgumentError, ~r/needs `from`/, fn ->
+          document(fn assigns ->
+            assigns = assign(assigns, side: side, from: from)
+
+            ~H"""
+            <Molecules.message side={@side} from={@from} body="Hello" />
+            """
+          end)
+        end
+      end
+    end
+
+    test "time and datetime come together" do
+      for {time, datetime} <- [{"10:42", nil}, {nil, "2026-12-08T10:42:00Z"}] do
+        assert_raise ArgumentError, ~r/together/, fn ->
+          document(fn assigns ->
+            assigns = assign(assigns, time: time, datetime: datetime)
+
+            ~H"""
+            <Molecules.message from="Ada" time={@time} datetime={@datetime} body="Hello" />
+            """
+          end)
+        end
+      end
+    end
+  end
 end

@@ -1303,6 +1303,54 @@
   .armature-feed-loading { display: flex; justify-content: center; margin: var(--armature-space-zero); padding: var(--armature-space-3); color: var(--armature-muted); }
   .armature-feed-empty { margin: var(--armature-space-zero); padding: var(--armature-space-3); color: var(--armature-muted); }
 
+  /* A message: a start or end message is a bordered surface at its side;
+     a marker is a quiet centred line. The words keep their line breaks
+     and wrap anywhere. */
+  .armature-message { margin: var(--armature-space-zero); max-inline-size: 85%; font-family: var(--armature-font-sans); line-height: var(--armature-line-height); }
+  .armature-message-start, .armature-message-end {
+    display: flex;
+    flex-direction: column;
+    gap: var(--armature-space-1);
+    padding: var(--armature-space-3);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+    color: var(--armature-ink);
+  }
+  .armature-message-start { align-self: flex-start; background: var(--armature-paper); }
+  .armature-message-end { align-self: flex-end; background: var(--armature-recessed); }
+  .armature-message-byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--armature-space-2); margin: var(--armature-space-zero); font-size: var(--armature-text-small); }
+  .armature-message-from { font-weight: var(--armature-weight-emphasis); }
+  .armature-message-time { color: var(--armature-muted); }
+  .armature-message-words { font-size: var(--armature-text-base); white-space: pre-line; overflow-wrap: anywhere; }
+  .armature-message-status, .armature-message-note { margin: var(--armature-space-zero); color: var(--armature-muted); font-size: var(--armature-text-small); }
+  .armature-message-status-error { color: var(--armature-error-emphasis); }
+  .armature-message-center { align-self: center; color: var(--armature-muted); font-size: var(--armature-text-small); text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+
+  /* A conversation: a focusable log that scrolls inside the height its
+     container gives it, with the jump control over its bottom edge. */
+  .armature-conversation { position: relative; display: flex; flex-direction: column; min-block-size: var(--armature-space-zero); }
+  .armature-conversation-log {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--armature-space-3);
+    min-block-size: var(--armature-space-zero);
+    max-block-size: 60dvh;
+    padding: var(--armature-space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .armature-conversation-log:focus-visible { outline-offset: calc(var(--armature-focus-width) * -1); }
+  .armature-conversation-row { display: flex; flex-direction: column; }
+  .armature-conversation-empty { margin: var(--armature-space-zero); color: var(--armature-muted); }
+  .armature-conversation-empty:not(:only-child) { display: none; }
+  .armature-conversation-jump { position: absolute; inset-inline: var(--armature-space-zero); inset-block-end: var(--armature-space-3); display: flex; justify-content: center; pointer-events: none; }
+  .armature-conversation-jump[hidden] { display: none; }
+  .armature-conversation-jump > .armature-button {
+    pointer-events: auto;
+    box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
+  }
+
   /* A radio group is an unframed fieldset. Its legend has the label's
      style above one radio per row, and each radio matches the checkbox. */
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }

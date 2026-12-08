@@ -1105,6 +1105,98 @@ defmodule Armature.Components.Organisms do
   defp feed_size(_assigns), do: -1
 
   @doc """
+  A conversation as it happens: a scrolling log of messages, oldest first
+  and newest last, that keeps the newest in view while the reader is at it.
+
+  `messages` is a list or a LiveView stream. The slot renders one message,
+  usually as `Armature.Components.Molecules.message/1`, inside a row that
+  carries its DOM id: a stream's own id, or `row_id` applied to a list item.
+  `label` names the log. Until the first message arrives the log shows
+  `empty_text`.
+
+  Register the `ArmatureConversation` hook. It opens the log at the newest
+  message and follows each new one while the reader is at the newest; a
+  reader who has scrolled back stays where they are and sees a jump control
+  with a count of the messages that arrived since. To send the log to the
+  newest wherever the reader was, such as when the reader sends a message,
+  add `show_newest/2` to the control's JS command.
+
+  `jump_text` ("Jump to newest"), `new_message_text` ("1 new message") and
+  `new_messages_text` ("%{count} new messages", with `%{count}` replaced by
+  the grouped count) are the jump control's words.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:messages, :any, required: true)
+  attr(:row_id, :any, default: nil)
+  attr(:empty_text, :string, default: "Nothing has been said yet.")
+  attr(:jump_text, :string, default: "Jump to newest")
+  attr(:new_message_text, :string, default: "1 new message")
+  attr(:new_messages_text, :string, default: "%{count} new messages")
+  attr(:rest, :global)
+  slot(:inner_block, required: true)
+
+  def conversation(assigns) do
+    stream? = match?(%Phoenix.LiveView.LiveStream{}, assigns.messages)
+
+    assigns =
+      assign(assigns,
+        stream?: stream?,
+        row_id: if(stream?, do: fn {id, _item} -> id end, else: assigns.row_id),
+        row_item: if(stream?, do: fn {_id, item} -> item end, else: & &1)
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-conversation"]}
+      phx-hook="ArmatureConversation"
+      data-jump-text={@jump_text}
+      data-new-message-text={@new_message_text}
+      data-new-messages-text={@new_messages_text}
+    >
+      <div
+        id={@id <> "-log"}
+        class={["armature-conversation-log"]}
+        role="log"
+        aria-label={@label}
+        tabindex="0"
+        phx-update={@stream? && "stream"}
+        {@rest}
+      >
+        <p id={@id <> "-empty"} class={["armature-conversation-empty"]}>{@empty_text}</p>
+        <div
+          :for={row <- @messages}
+          id={@row_id && @row_id.(row)}
+          class={["armature-conversation-row"]}
+        >
+          {render_slot(@inner_block, @row_item.(row))}
+        </div>
+      </div>
+      <div
+        id={@id <> "-jump-bar"}
+        class={["armature-conversation-jump"]}
+        hidden
+        phx-mounted={JS.ignore_attributes(["hidden"])}
+      >
+        <Atoms.button id={@id <> "-jump"} variant="secondary">
+          <Atoms.icon name="arrow-down" />
+          <span id={@id <> "-jump-words"} phx-update="ignore">{@jump_text}</span>
+        </Atoms.button>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  Sends the conversation `id` to its newest message and makes it follow
+  again, wherever the reader was. Add it to the JS command of the control
+  that sends a message, such as a form's `phx-submit`:
+  `JS.push("send") |> Organisms.show_newest("messages")`.
+  """
+  def show_newest(js \\ %JS{}, id), do: JS.dispatch(js, "armature:show-newest", to: "#" <> id)
+
+  @doc """
   A date field: the native date input with a calendar button that opens a
   `calendar/1` in a dialog.
 

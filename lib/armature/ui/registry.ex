@@ -279,6 +279,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :message,
+        level: :molecule,
+        module: Molecules,
+        function: :message,
+        purpose: "One message in a conversation: who said it, when, the words and a status.",
+        uses: []
+      },
+      %Node{
         id: :confirm_dialog,
         level: :molecule,
         module: Molecules,
@@ -430,6 +438,14 @@ defmodule Armature.UI.Registry do
         function: :feed,
         purpose: "A scrolling list of articles that loads more at either end as a person reads.",
         uses: [:spinner]
+      },
+      %Node{
+        id: :conversation,
+        level: :organism,
+        module: Organisms,
+        function: :conversation,
+        purpose: "A log of messages that keeps the newest in view while the reader is at it.",
+        uses: [:button, :icon]
       },
       %Node{
         id: :tabs,
