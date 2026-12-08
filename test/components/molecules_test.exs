@@ -1469,4 +1469,100 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "#tools [tabindex]")
     end
   end
+
+  describe "field with type range" do
+    defp slider_doc(attrs) do
+      assigns = Map.merge(%{value: "40", min: nil, max: nil, step: nil, errors: []}, attrs)
+
+      document(fn _ ->
+        ~H"""
+        <Molecules.field
+          id="level"
+          name="level"
+          type="range"
+          label="Level"
+          unit="%"
+          hint="How bright."
+          value={@value}
+          min={@min}
+          max={@max}
+          step={@step}
+          errors={@errors}
+        />
+        """
+      end)
+    end
+
+    test "a slider labelled in a row with its value and unit, over a filled track" do
+      doc = slider_doc(%{})
+
+      assert present?(
+               doc,
+               ".armature-slider-label-row > label[for=level] + #level-value[aria-hidden=true]"
+             )
+
+      assert text(doc, "#level-value") == "40%"
+
+      assert present?(
+               doc,
+               "#level-slider.armature-slider.armature-slider-at-40[phx-hook=ArmatureSlider][data-unit='%'] > .armature-slider-track[aria-hidden=true] > .armature-slider-fill"
+             )
+
+      assert present?(
+               doc,
+               "#level-slider > input#level[type=range][name=level][value='40'][aria-valuetext='40%'][aria-describedby=level-hint]"
+             )
+
+      refute present?(doc, ".armature-field > label")
+    end
+
+    test "the range, step and errors reach the input" do
+      doc = slider_doc(%{value: "30", min: "20", max: "60", step: "10", errors: ["Too dim."]})
+
+      assert present?(
+               doc,
+               "input#level[min='20'][max='60'][step='10'][aria-invalid=true][aria-describedby='level-hint level-errors']"
+             )
+
+      assert present?(doc, "#level-slider.armature-slider-at-25")
+    end
+
+    test "a value outside the range shows at the nearest end" do
+      assert present?(
+               slider_doc(%{value: "140"}),
+               "#level-slider.armature-slider-at-100 input[value='100']"
+             )
+
+      assert present?(
+               slider_doc(%{value: -5}),
+               "#level-slider.armature-slider-at-0 input[value='0']"
+             )
+    end
+
+    test "with no value the slider sits in the middle of the range, on a step" do
+      doc = slider_doc(%{value: nil, min: "0", max: "10", step: "4"})
+      assert present?(doc, "input#level[value='4']")
+      assert text(doc, "#level-value") == "4%"
+    end
+
+    test "a fractional value keeps its decimals" do
+      doc = slider_doc(%{value: "0.5", min: "0", max: "1", step: "0.1"})
+
+      assert present?(
+               doc,
+               "#level-slider.armature-slider-at-50 input[value='0.5'][aria-valuetext='0.5%']"
+             )
+    end
+
+    test "a range with no width fills nothing" do
+      assert present?(
+               slider_doc(%{value: "5", min: "5", max: "5"}),
+               "#level-slider.armature-slider-at-0"
+             )
+    end
+
+    test "an unreadable value falls back to the middle" do
+      assert present?(slider_doc(%{value: "loud"}), "input#level[value='50']")
+    end
+  end
 end

@@ -158,6 +158,17 @@ defmodule Armature.Components.Molecules do
   The optional `trailing` slot puts controls in a row after an input, such as
   the calendar button of `Armature.Components.Organisms.date_picker/1`; it
   applies to the input types, not to select, textarea, checkbox or switch.
+
+  `type="range"` is a slider: the APG Slider on a native range input, with
+  `min`, `max` and `step` (default 0, 100 and 1). The label row shows the
+  value followed by `unit`, such as `"%"` or `" km"`, which is also the
+  slider's value text. Register the `ArmatureSlider` hook from
+  `armature-slider.js`: it moves the filled track and the value words with
+  the thumb, and makes the keys the same in every browser. Right and Up
+  increase the value by a step, Left and Down decrease it; in a
+  right-to-left page Left increases it. Page Up and Page Down move a tenth of
+  the range, Home and End go to the ends. Without the hook the native keys
+  apply and the fill and value words change when the server renders.
   """
   attr(:field, Phoenix.HTML.FormField, default: nil)
   attr(:id, :string, default: nil)
@@ -171,6 +182,7 @@ defmodule Armature.Components.Molecules do
   attr(:options, :list, default: [])
   attr(:prompt, :string, default: nil)
   attr(:multiple, :boolean, default: false)
+  attr(:unit, :string, default: "")
 
   attr(:rest, :global, include: @field_attributes)
   slot(:trailing)
@@ -180,7 +192,7 @@ defmodule Armature.Components.Molecules do
 
     ~H"""
     <div class={["armature-field"]}>
-      <Atoms.label :if={@type not in ~w(checkbox switch)} for={@id}>{@label}</Atoms.label>
+      <Atoms.label :if={@type not in ~w(checkbox switch range)} for={@id}>{@label}</Atoms.label>
       <%= case @type do %>
         <% "select" -> %>
           <Atoms.select
@@ -194,6 +206,32 @@ defmodule Armature.Components.Molecules do
           />
         <% "textarea" -> %>
           <Atoms.textarea id={@id} name={@name} value={@value} {@control_rest} />
+        <% "range" -> %>
+          <% slider = slider(@value, @control_rest) %>
+          <div class={["armature-slider-label-row"]}>
+            <Atoms.label for={@id}>{@label}</Atoms.label>
+            <span id={@id <> "-value"} class={["armature-slider-value"]} aria-hidden="true">
+              {slider.value}{@unit}
+            </span>
+          </div>
+          <div
+            id={@id <> "-slider"}
+            class={["armature-slider", "armature-slider-at-#{slider.share}"]}
+            phx-hook="ArmatureSlider"
+            data-unit={@unit}
+          >
+            <div class={["armature-slider-track"]} aria-hidden="true">
+              <div class={["armature-slider-fill"]}></div>
+            </div>
+            <Atoms.input
+              id={@id}
+              name={@name}
+              value={slider.value}
+              type="range"
+              aria-valuetext={"#{slider.value}#{@unit}"}
+              {@control_rest}
+            />
+          </div>
         <% type when type in ~w(checkbox switch) -> %>
           <%!-- A checkbox or switch sits before its label, and the row is the touch
                target. An unchecked box submits nothing; the hidden input sends "false". --%>
@@ -870,6 +908,33 @@ defmodule Armature.Components.Molecules do
 
     assign(assigns, control_rest: rest, checked: checked)
   end
+
+  # A slider's value as the native input settles it, and the whole
+  # percentage of the range it fills. With no value the native input sits in
+  # the middle of the range, on a step.
+  defp slider(value, rest) do
+    min = slider_number(rest[:min], 0)
+    max = slider_number(rest[:max], 100)
+    step = slider_number(rest[:step], 1)
+    middle = min + Float.round((max - min) / 2 / step) * step
+    value = value |> slider_number(middle) |> max(min) |> min(max)
+    share = if max > min, do: round((value - min) / (max - min) * 100), else: 0
+    %{value: slider_words(value), share: share}
+  end
+
+  defp slider_number(number, _default) when is_number(number), do: number
+
+  defp slider_number(text, default) when is_binary(text) do
+    case Float.parse(text) do
+      {number, ""} -> number
+      _ -> default
+    end
+  end
+
+  defp slider_number(_value, default), do: default
+
+  defp slider_words(number) when number == trunc(number), do: Integer.to_string(trunc(number))
+  defp slider_words(number), do: Float.to_string(number)
 
   defp default_count_label(total), do: "#{format_count(total)} results"
 

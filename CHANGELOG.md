@@ -10,6 +10,16 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A slider: `field` with `type="range"`, the APG Slider on a native range
+  input, with the `ArmatureSlider` hook. `min`, `max` and `step` default to
+  0, 100 and 1, and `unit`, such as `"%"`, follows the value in the label
+  row and in the value text. The track fills in accent from the minimum to
+  the thumb; the fill and the value words follow the thumb as it moves. The
+  hook gives every browser the same keys: Right and Up increase, Left and
+  Down decrease, mirrored in a right-to-left page; Page Up and Page Down move
+  a tenth of the range; Home and End go to the ends. Register the hook in
+  your LiveSocket.
+
 - A separator for `split`, with the `ArmatureSplitter` hook: the APG Window
   Splitter. Give `split` a `resize_event`, an `id` and a `separator_label`;
   `value` is the first region's share of the width, a whole percentage from
