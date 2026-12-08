@@ -153,20 +153,22 @@ test.describe('Ctrl+End and Ctrl+Home', () => {
     expect(await page.evaluate(() => document.getElementById('example-feed').contains(document.activeElement))).toBe(false);
   });
 
-  test('a text area inside an article keeps the keys', async ({ page }) => {
-    // The area is added in Mentions, and Activity is kept from loading when
-    // the keys scroll the page, so no patch replaces the added area.
-    await page.locator('#example-feed').evaluate(el => el.removeAttribute('data-load-event'));
-    await article(page, 1, 'mentions').evaluate(el => {
-      const area = document.createElement('textarea');
-      area.id = 'reply';
-      area.value = 'one\ntwo';
-      el.appendChild(area);
+  for (const [kind, markup] of [
+    ['a text area', '<textarea id="reply">one\ntwo</textarea>'],
+    ['a text input', '<input id="reply" type="text" value="one two">'],
+    ['a select', '<select id="reply"><option>One</option><option>Two</option></select>'],
+    ['an editable element', '<div id="reply" contenteditable="true">one two</div>'],
+  ]) {
+    test(`${kind} inside an article keeps Page Up, Page Down, Ctrl+Home and Ctrl+End`, async ({ page }) => {
+      // The control is added in Mentions, and Activity is kept from loading
+      // when the keys scroll the page, so no patch replaces it.
+      await page.locator('#example-feed').evaluate(el => el.removeAttribute('data-load-event'));
+      await article(page, 1, 'mentions').evaluate((el, html) => el.insertAdjacentHTML('beforeend', html), markup);
+      await page.locator('#reply').focus();
+      await press(page, 'Control+End', 'PageDown', 'Control+Home', 'PageUp');
+      expect(await focused(page)).toBe('reply');
     });
-    await page.locator('#reply').focus();
-    await press(page, 'Control+End', 'PageDown', 'Control+Home', 'PageUp');
-    expect(await focused(page)).toBe('reply');
-  });
+  }
 });
 
 test.describe('loading', () => {
