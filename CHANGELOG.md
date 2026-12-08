@@ -17,7 +17,8 @@ Until 1.0.0, a minor version can change the public surface.
   the thumb; the fill and the value words follow the thumb as it moves. The
   hook gives every browser the same keys: Right and Up increase, Left and
   Down decrease, mirrored in a right-to-left page; Page Up and Page Down move
-  a tenth of the range; Home and End go to the ends. Register the hook in
+  a tenth of the range; Home and End go to the ends. An invalid slider
+  draws the error border of other invalid inputs. Register the hook in
   your LiveSocket.
 
 - A separator for `split`, with the `ArmatureSplitter` hook: the APG Window
