@@ -167,18 +167,26 @@ test.describe('keys', () => {
   });
 
   test('Enter never submits the form while the popup is open, and does with it closed', async ({ page }) => {
-    await page.locator('#example-customer-form').evaluate(form => {
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        window.armatureSubmits = (window.armatureSubmits || 0) + 1;
-      });
+    // The example form has phx-change and no phx-submit, so LiveView submits
+    // it natively and the page navigates. The submits are counted in session
+    // storage, which outlives that navigation, and the test waits for the
+    // navigation instead of racing it.
+    await page.evaluate(() => {
+      sessionStorage.setItem('armatureSubmits', '0');
+      document.addEventListener('submit', event => {
+        if (event.target.id === 'example-customer-form') {
+          sessionStorage.setItem('armatureSubmits', String(Number(sessionStorage.getItem('armatureSubmits')) + 1));
+        }
+      }, true);
     });
+    const submits = () => page.evaluate(() => Number(sessionStorage.getItem('armatureSubmits')));
     await type(page, 'hop');
     await filtered(page, 1);
     await page.keyboard.press('Enter');
-    expect(await page.evaluate(() => window.armatureSubmits || 0)).toBe(0);
-    await page.keyboard.press('Enter');
-    expect(await page.evaluate(() => window.armatureSubmits || 0)).toBe(1);
+    await expect(input(page)).toHaveAttribute('aria-expanded', 'false');
+    expect(await submits()).toBe(0);
+    await Promise.all([page.waitForURL(/customer_id=/), page.keyboard.press('Enter')]);
+    expect(await submits()).toBe(1);
   });
 
   test('Escape closes the popup and keeps the words; a second Escape empties the input and clears the choice', async ({ page }) => {
@@ -363,12 +371,11 @@ test.describe('results', () => {
 
   test('new options clear the visual focus', async ({ page }) => {
     await type(page, 'h');
-    await expect.poll(() => options(page).count()).toBeGreaterThan(1);
-    const before = await options(page).count();
+    await filtered(page, 6);
     await page.keyboard.press('ArrowDown');
     expect(await activeOption(page)).not.toBeNull();
-    await page.keyboard.type('o');
-    await expect.poll(() => options(page).count()).not.toBe(before);
+    await page.keyboard.type('op');
+    await filtered(page, 1);
     expect(await activeOption(page)).toBeNull();
   });
 
