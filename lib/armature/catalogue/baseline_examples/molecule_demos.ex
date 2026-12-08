@@ -23,7 +23,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
   def example(:field),
     do: %{
       description:
-        "Hint, validation, select, textarea, checkbox and disabled controls. Submit an empty name to see an error. The switch applies at once.",
+        "Hint, validation, select, textarea, checkbox and disabled controls. Submit an empty name to see an error. The switch applies at once. The sliders move with Right and Up, Left and Down, Page Up and Page Down by a tenth, and Home and End; a distance past 40 km shows an error.",
       render: &field_demo/1
     }
 
@@ -116,7 +116,9 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       updates: false,
       delivery: "standard",
       open_sections: MapSet.new(["example-shipping"]),
-      sections_redrawn: 0
+      sections_redrawn: 0,
+      brightness: "40",
+      distance: "12"
     }
   end
 
@@ -179,6 +181,13 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   def handle_event("example:updates", %{"updates" => updates}, state),
     do: %{state | updates: updates == "true"}
+
+  def handle_event(
+        "example:sliders",
+        %{"brightness" => brightness, "distance" => distance},
+        state
+      ),
+      do: %{state | brightness: brightness, distance: distance}
 
   def handle_event(_event, _params, state), do: state
 
@@ -304,7 +313,51 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
         <p role="status">Email updates are {if @state.updates, do: "on", else: "off"}.</p>
       </Layouts.stack>
     </.form>
+    <.form for={%{}} id="example-sliders" phx-change="example:sliders">
+      <Layouts.stack>
+        <Molecules.field
+          id="example-brightness"
+          name="brightness"
+          type="range"
+          label="Brightness"
+          unit="%"
+          step="5"
+          hint="Applies to every screen."
+          value={@state.brightness}
+        />
+        <Molecules.field
+          id="example-distance"
+          name="distance"
+          type="range"
+          label="Search distance"
+          unit=" km"
+          min="0"
+          max="50"
+          value={@state.distance}
+          errors={distance_errors(@state.distance)}
+        />
+        <Molecules.field
+          id="example-volume"
+          name="volume"
+          type="range"
+          label="Volume"
+          unit="%"
+          value="70"
+          disabled
+        />
+        <p id="example-sliders-received">
+          The server has brightness {@state.brightness}% and distance {@state.distance} km.
+        </p>
+      </Layouts.stack>
+    </.form>
     """
+  end
+
+  defp distance_errors(distance) do
+    case Integer.parse(distance) do
+      {km, ""} when km > 40 -> ["Choose 40 km or less."]
+      _ -> []
+    end
   end
 
   attr(:state, :map, required: true)

@@ -34,6 +34,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `link`, `side_nav`, `app_shell` skip link | Link | Enter follows. The skip link moves focus to the page heading. |
 | `breadcrumb` | Breadcrumb | Each page above the current one is a link and a Tab stop, in order; Enter follows it. The current page is not a link and not a Tab stop. No arrow keys. |
 | `input`, `textarea`, `field`, `table_toolbar` search | Native text field | Native editing. |
+| `field` with `type="range"` | Slider | One Tab stop; a disabled slider is none. Right and Up increase by a step, Left and Down decrease; in a right-to-left page Left increases. Page Up and Page Down move a tenth of the range, and at least a step; Home and End go to the minimum and maximum. Every key stops at the ends. |
 | `input`, `field` number, date, time and date and time (`datetime-local`) | Native number, date and time inputs | A number is one Tab stop; Up and Down step it. A date, time or date and time is one input whose parts Tab and Shift+Tab move between: a date and time has the date's parts, then the time's. Up and Down change the focused part and wrap it without carrying into the next part; digits fill it; Backspace empties it. |
 | `field` checkbox | Checkbox | One Tab stop. Space checks and unchecks; a click on the label does too. |
 | `radio_group` | Radio group (native) | One Tab stop, on the checked radio; with none checked, on the first (the last with Shift+Tab). Down and Right move to the next radio and check it, Up and Left to the previous; they wrap and skip a disabled radio. Space checks the focused radio when none is checked. |
@@ -296,6 +297,22 @@ tall with a round thumb: off, the thumb sits at the inline start on
 `--armature-recessed`; on, at the inline end on `--armature-accent`. A
 disabled switch has a dashed border and a muted thumb. The label names the
 setting and does not change with the state.
+
+`type="range"` is a slider, the APG Slider on a native range input, with
+`min`, `max` and `step` (default 0, 100 and 1). The label row shows the label
+and, at its inline end, the value followed by `unit`, such as `"%"` or
+`" km"`; the same words are the slider's value text. A track
+`--armature-space-1` tall is filled in `--armature-accent` from the minimum to
+the thumb. Hints and errors work as for every field. Register the
+`ArmatureSlider` hook: it moves the fill and the value words with the thumb,
+and gives every browser the same keys, so Left increases the value in a
+right-to-left page. Each change reaches `phx-change` as for any field.
+
+```heex
+<.form for={@settings} id="display" phx-change="save-display">
+  <.field field={@settings[:brightness]} type="range" label="Brightness" unit="%" step="5" />
+</.form>
+```
 
 `collapsible` is a **molecule** that shows or hides content below a
 `disclosure` button, in place of `<details>`. The application owns `open`:
@@ -853,7 +870,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch, ArmatureSplitter },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch, ArmatureSplitter, ArmatureSlider },
   params: { _csrf_token: csrfToken },
 })
 ```

@@ -58,7 +58,8 @@ charter's domain-informed forms need for choosing a related record.
 Next, by Stacey's decision on 2026-12-08, relayed by the coordinator: tree
 view, treegrid, window splitter, slider, meter and feed, in that order, all
 before the conversation components. The `tree_view` and `tree_grid` organisms and
-the window splitter, on `split`, are built. They come from the APG coverage below,
+the window splitter, on `split`, and the slider, as `field` with
+`type="range"`, are built. They come from the APG coverage below,
 not from shadcn, which has no tree.
 
 ## APG coverage
@@ -90,8 +91,8 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Menu Button | `action_menu` | Has | |
 | Meter | — | Missing | Next, fifth. |
 | Radio Group | `radio_group`, `theme_switch` | Has | |
-| Slider | — | Missing | Next, fourth. |
-| Slider (Multi-Thumb) | — | Missing | Decided with the slider's contract. |
+| Slider | `field` with `type="range"` | Has | Single thumb, horizontal, on a native range input. |
+| Slider (Multi-Thumb) | — | Left out | A native input has one thumb; two sliders serve until a product needs one control. |
 | Spinbutton | `input` number | Equivalent | The native number input, with the keys in the UX contract. |
 | Switch | `field` switch | Has | |
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
@@ -160,7 +161,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Sheet | `sheet` | Has | Modal, or non-modal for a sheet that follows a selection. |
 | Sidebar | `app_shell`, `side_nav` | Has | |
 | Skeleton | — | Missing | Weak fit for now. See top ten #9. |
-| Slider | — | Missing | Scheduled fourth in the APG work. APG: Slider. |
+| Slider | `field` with `type="range"` | Has | The APG Slider on a native range input, with a unit in the value text. |
 | Spinner | `spinner`, `button` busy | Has | A polite status ring, and a busy state for buttons. |
 | Switch | `field` with `type="switch"` | Has | APG Switch on a native checkbox. |
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
