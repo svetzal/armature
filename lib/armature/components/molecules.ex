@@ -239,6 +239,44 @@ defmodule Armature.Components.Molecules do
   end
 
   @doc """
+  A breadcrumb trail: the pages above the current one, then the current page.
+
+  Give one `item` per page, from the top page to the current one. Each item
+  but the last is a link to its page, through `navigate`, `patch` or `href`.
+  The last item is the current page: plain text with `aria-current="page"`,
+  never a link, so its destination attributes are ignored. A chevron hidden
+  from assistive technology separates the items. `label` names the
+  navigation landmark. On a narrow screen the trail wraps between items.
+  """
+  attr(:label, :string, default: "Breadcrumb")
+  attr(:rest, :global)
+
+  slot :item, required: true do
+    attr(:navigate, :string)
+    attr(:patch, :string)
+    attr(:href, :any)
+  end
+
+  def breadcrumb(assigns) do
+    {ancestors, [current]} = Enum.split(assigns.item, -1)
+    assigns = assign(assigns, ancestors: ancestors, current: current)
+
+    ~H"""
+    <nav aria-label={@label} class={["armature-breadcrumb"]} {@rest}>
+      <ol>
+        <li :for={item <- @ancestors}>
+          <Atoms.link navigate={item[:navigate]} patch={item[:patch]} href={item[:href]}>
+            {render_slot(item)}
+          </Atoms.link>
+          <Atoms.icon name="chevron-right" />
+        </li>
+        <li><span aria-current="page">{render_slot(@current)}</span></li>
+      </ol>
+    </nav>
+    """
+  end
+
+  @doc """
   A disclosure: a button that shows or hides the content below it.
 
   `label` is the button's words. `open` shows the content, which the

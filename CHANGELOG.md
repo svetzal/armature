@@ -10,6 +10,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `breadcrumb` molecule for the APG Breadcrumb: a navigation landmark
+  named "Breadcrumb" (a parameter) holding an ordered list of `link` atoms
+  to the pages above the current one, then the current page as plain text
+  with `aria-current="page"`. Muted chevrons hidden from assistive
+  technology separate the items and flip in a right-to-left page. On a
+  narrow screen the trail wraps and hides nothing.
 - A date and time input: `type="datetime-local"` on `input` and `field`,
   with the date's parts, then the time's. It carries the `ArmatureDateTime`
   hook, so it is muted while every part is empty, and it is as tall as a

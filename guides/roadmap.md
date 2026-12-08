@@ -50,8 +50,8 @@ each repository's source on 2026-12-04:
     `disclosure` atom. An accordion is a stack of them.
 
 After the ten, `calendar` and `date_picker` are built (Stacey approved them
-on 2026-12-08), and so is the `datetime-local` type for `input` and
-`field`. Next: Breadcrumb and Combobox, which the charter's
+on 2026-12-08), and so are the `datetime-local` type for `input` and
+`field` and the `breadcrumb` molecule. Next: Combobox, which the charter's
 domain-informed forms will need for choosing a related record.
 
 ## Inventory
@@ -65,7 +65,7 @@ domain-informed forms will need for choosing a related record.
 | Attachment | — | Missing | Part of shadcn's conversation set; not judged yet. Read its docs before judging. |
 | Avatar | — | Missing | Weak fit. An image with initials as fallback, an atom. No consumer shows a need. |
 | Badge | `status` | Has | Both libraries call it `status`. |
-| Breadcrumb | — | Missing | Fits. A navigation landmark with an ordered list of `link` atoms and `aria-current` on the last. Molecule. APG: Breadcrumb. |
+| Breadcrumb | `breadcrumb` | Has | A navigation landmark with an ordered list of `link` atoms; the current page is plain text with `aria-current`. It wraps on a narrow screen instead of collapsing. |
 | Bubble | — | Missing | Conversation set; not judged yet. |
 | Button | `button` | Has | Primary and secondary, `tone="error"`. |
 | Button Group | `toolbar` group, `cluster` | Equivalent | A toolbar group when the buttons are one widget; a cluster when they are separate. |

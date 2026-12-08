@@ -277,6 +277,60 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "breadcrumb" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.breadcrumb id="trail">
+            <:item navigate="/customers">Customers</:item>
+            <:item patch="/customers/ada">Ada Lovelace</:item>
+            <:item href="/ignored">Invoice 42</:item>
+          </Molecules.breadcrumb>
+          <Molecules.breadcrumb id="short" label="Fil d'Ariane">
+            <:item>Home</:item>
+          </Molecules.breadcrumb>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is a navigation landmark named Breadcrumb by default, holding an ordered list",
+         %{doc: doc} do
+      assert present?(doc, "nav#trail[aria-label=Breadcrumb] > ol > li")
+      assert doc |> LazyHTML.query("#trail li") |> Enum.count() == 3
+    end
+
+    test "each ancestor is a link to its page, in order", %{doc: doc} do
+      assert present?(doc, "#trail li:nth-child(1) > a.armature-link[href='/customers']")
+      assert present?(doc, "#trail li:nth-child(2) > a.armature-link[href='/customers/ada']")
+      assert text(doc, "#trail li:nth-child(1) > a") == "Customers"
+      assert text(doc, "#trail li:nth-child(2) > a") == "Ada Lovelace"
+    end
+
+    test "the current page is plain text marked as the current page", %{doc: doc} do
+      assert present?(doc, "#trail li:last-child > span[aria-current=page]")
+      assert text(doc, "#trail li:last-child") == "Invoice 42"
+      refute present?(doc, "#trail li:last-child a")
+    end
+
+    test "a separator hidden from assistive technology follows each ancestor only", %{doc: doc} do
+      assert doc
+             |> LazyHTML.query("#trail li > a + .armature-icon[aria-hidden=true]")
+             |> Enum.count() == 2
+
+      refute present?(doc, "#trail li:last-child .armature-icon")
+    end
+
+    test "a trail of one item shows only the current page, with the given name", %{doc: doc} do
+      assert present?(doc, "nav#short[aria-label=\"Fil d'Ariane\"]")
+      assert doc |> LazyHTML.query("#short li") |> Enum.count() == 1
+      assert present?(doc, "#short li > span[aria-current=page]")
+      refute present?(doc, "#short a, #short .armature-icon")
+    end
+  end
+
   describe "collapsible" do
     setup do
       doc =

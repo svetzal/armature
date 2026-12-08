@@ -34,6 +34,13 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       render: &radio_group_demo/1
     }
 
+  def example(:breadcrumb),
+    do: %{
+      description:
+        "Each page above Invoice 42 is a link and a Tab stop; the current page is plain text. Narrow the window and the trail wraps between items, and the long warehouse name wraps within its item. The second trail is at the top page.",
+      render: &breadcrumb_demo/1
+    }
+
   def example(:collapsible),
     do: %{
       description:
@@ -331,6 +338,23 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
         errors={["Choose how to contact you."]}
       />
     </.form>
+    """
+  end
+
+  defp breadcrumb_demo(assigns) do
+    ~H"""
+    <Molecules.breadcrumb id="example-breadcrumb">
+      <:item href="#example-breadcrumb-home">Home</:item>
+      <:item href="#example-breadcrumb-warehouses">Warehouses</:item>
+      <:item href="#example-breadcrumb-warehouse">
+        Northern Ontario Regional Distribution Warehouse
+      </:item>
+      <:item href="#example-breadcrumb-invoices">Invoices</:item>
+      <:item>Invoice 42</:item>
+    </Molecules.breadcrumb>
+    <Molecules.breadcrumb id="example-breadcrumb-top" label="Breadcrumb at the top page">
+      <:item>Home</:item>
+    </Molecules.breadcrumb>
     """
   end
 
