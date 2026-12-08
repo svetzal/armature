@@ -647,6 +647,176 @@ defmodule Armature.Components.Organisms do
   defp combobox_errors(assigns), do: assigns.errors
 
   @doc """
+  A tree of nodes that a person moves through and selects from: the APG Tree
+  View, vertical, single-select or, with `multiple`, multi-select.
+
+  `nodes` are maps with a `key`, a unique string, and a `label`, the node's
+  words. A parent has `children`, a list of nodes, or `:not_loaded` while the
+  application has not yet loaded them; an end node has no `children`. The
+  application owns `expanded` and `selected`, each a list of keys, and sends
+  them back on each render; a redraw keeps focus on its node.
+
+  Register the `ArmatureTree` hook. It sends `expand_event` with
+  `%{"keys" => keys, "expanded" => "true" | "false"}` when a person expands
+  or collapses parents, and `select_event` with
+  `%{"keys" => keys, "selected" => "true" | "false"}`. In a single-select
+  tree `select_event` names one key with `"selected" => "true"`: make it the
+  selection. In a multi-select tree, add the keys to the selection or remove
+  them. Expanding a parent whose children are `:not_loaded` shows it busy
+  until the application sets its `children`.
+
+  `loading_text` ("Loading"), `empty_text` ("Empty") and `no_items_text`
+  ("No items") are the default words. A tree with no nodes shows
+  `no_items_text` in place of the tree.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:nodes, :list, required: true)
+  attr(:expanded, :list, default: [])
+  attr(:selected, :list, default: [])
+  attr(:multiple, :boolean, default: false)
+  attr(:expand_event, :string, required: true)
+  attr(:select_event, :string, required: true)
+  attr(:loading_text, :string, default: "Loading")
+  attr(:empty_text, :string, default: "Empty")
+  attr(:no_items_text, :string, default: "No items")
+  attr(:rest, :global)
+
+  def tree_view(assigns) do
+    state = %{
+      expanded: MapSet.new(assigns.expanded, &to_string/1),
+      selected: MapSet.new(assigns.selected, &to_string/1)
+    }
+
+    nodes = tree_nodes(assigns.nodes, 1, state)
+    assigns = assign(assigns, nodes: nodes, tab_stop: tree_tab_stop(nodes))
+
+    ~H"""
+    <ul
+      :if={@nodes != []}
+      id={@id}
+      class={["armature-tree"]}
+      role="tree"
+      aria-label={@label}
+      aria-multiselectable={@multiple && "true"}
+      phx-hook="ArmatureTree"
+      data-expand-event={@expand_event}
+      data-select-event={@select_event}
+      {@rest}
+    >
+      <.tree_item
+        :for={node <- @nodes}
+        node={node}
+        tree_id={@id}
+        tab_stop={@tab_stop}
+        loading_text={@loading_text}
+        empty_text={@empty_text}
+      />
+    </ul>
+    <p :if={@nodes == []} id={@id} class={["armature-tree-none"]} {@rest}>{@no_items_text}</p>
+    """
+  end
+
+  attr(:node, :map, required: true)
+  attr(:tree_id, :string, required: true)
+  attr(:tab_stop, :string, required: true)
+  attr(:loading_text, :string, required: true)
+  attr(:empty_text, :string, required: true)
+
+  defp tree_item(assigns) do
+    assigns = assign(assigns, :node_id, "#{assigns.tree_id}-node-#{assigns.node.key}")
+
+    ~H"""
+    <li
+      id={@node_id}
+      role="treeitem"
+      aria-labelledby={@node_id <> "-words"}
+      aria-describedby={tree_description(@node, @node_id)}
+      aria-level={@node.level}
+      aria-posinset={@node.position}
+      aria-setsize={@node.size}
+      aria-selected={to_string(@node.selected?)}
+      aria-expanded={@node.parent? && to_string(@node.expanded?)}
+      aria-busy={@node.busy? && "true"}
+      tabindex={if @node.key == @tab_stop, do: "0", else: "-1"}
+      data-key={@node.key}
+      phx-mounted={JS.ignore_attributes(["tabindex"])}
+    >
+      <div class={["armature-tree-row"]}>
+        <span class={["armature-tree-toggle"]} aria-hidden="true">
+          <span :if={@node.busy?} class={["armature-spinner-ring"]}></span>
+          <Atoms.icon
+            :if={@node.parent? && !@node.busy?}
+            name={if @node.expanded?, do: "chevron-down", else: "chevron-right"}
+          />
+        </span>
+        <span id={@node_id <> "-words"} class={["armature-tree-words"]}>{@node.label}</span>
+      </div>
+      <span :if={@node.busy?} id={@node_id <> "-loading"} hidden>{@loading_text}</span>
+      <p :if={@node.empty?} id={@node_id <> "-empty"} class={["armature-tree-empty"]}>
+        {@empty_text}
+      </p>
+      <ul :if={@node.children != []} role="group">
+        <.tree_item
+          :for={child <- @node.children}
+          node={child}
+          tree_id={@tree_id}
+          tab_stop={@tab_stop}
+          loading_text={@loading_text}
+          empty_text={@empty_text}
+        />
+      </ul>
+    </li>
+    """
+  end
+
+  defp tree_nodes(nodes, level, state) do
+    size = length(nodes)
+
+    nodes
+    |> Enum.with_index(1)
+    |> Enum.map(fn {node, position} -> tree_node(node, level, position, size, state) end)
+  end
+
+  defp tree_node(node, level, position, size, state) do
+    key = to_string(node.key)
+    children = Map.get(node, :children)
+    parent? = children != nil
+    expanded? = parent? and MapSet.member?(state.expanded, key)
+
+    %{
+      key: key,
+      label: node.label,
+      level: level,
+      position: position,
+      size: size,
+      parent?: parent?,
+      expanded?: expanded?,
+      busy?: expanded? and children == :not_loaded,
+      empty?: expanded? and children == [],
+      selected?: MapSet.member?(state.selected, key),
+      children: tree_children(expanded? and is_list(children), children, level, state)
+    }
+  end
+
+  defp tree_children(true, children, level, state), do: tree_nodes(children, level + 1, state)
+  defp tree_children(false, _children, _level, _state), do: []
+
+  # Tab reaches the first visible selected node, else the first node.
+  defp tree_tab_stop([]), do: ""
+
+  defp tree_tab_stop([first | _] = nodes) do
+    visible = tree_visible(nodes)
+    Enum.find(visible, first, & &1.selected?).key
+  end
+
+  defp tree_visible(nodes), do: Enum.flat_map(nodes, &[&1 | tree_visible(&1.children)])
+
+  defp tree_description(%{busy?: true}, node_id), do: node_id <> "-loading"
+  defp tree_description(%{empty?: true}, node_id), do: node_id <> "-empty"
+  defp tree_description(_node, _node_id), do: nil
+
+  @doc """
   A date field: the native date input with a calendar button that opens a
   `calendar/1` in a dialog.
 

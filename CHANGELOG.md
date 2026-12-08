@@ -10,6 +10,15 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `tree_view` organism, with the `ArmatureTree` hook: the APG Tree View,
+  single-select or, with `multiple`, multi-select. The tree is one Tab
+  stop; the arrow keys, Home, End, `*` and a character move, expand and
+  collapse, and selection never follows focus. The application owns
+  `expanded` and `selected` and handles `expand_event` and `select_event`.
+  A parent whose `children` are `:not_loaded` is busy until the application
+  loads them; an expanded parent with no children shows "Empty", and a tree
+  with no nodes shows "No items". Register the hook in your LiveSocket.
+
 - A `combobox` organism, with the `ArmatureCombobox` hook: the APG
   Combobox with a listbox popup and list autocomplete with manual
   selection, for choosing one option, such as a related record, from

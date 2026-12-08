@@ -19,8 +19,9 @@ widget is one Tab stop with arrow-key movement inside; its hook gives it that
 [dialog hook](#the-dialog-hook) makes `confirm_dialog` modal, and the
 [toasts hook](#the-toasts-hook) times toasts, the
 [date and time hook](#the-date-and-time-hook) mutes an empty date, time, or
-date and time input, and the [combobox hook](#the-combobox-hook) opens and
-moves through the combobox's options. Without its hook each composite still
+date and time input, the [combobox hook](#the-combobox-hook) opens and
+moves through the combobox's options, and the [tree hook](#the-tree-hook)
+moves through, expands and selects a tree's nodes. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -49,6 +50,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `date_picker` | Date Picker Dialog | The date input keeps its native keys; the calendar button is the next Tab stop. Enter or Space on the button opens the dialog with focus on the input's date, else today. Inside, the calendar's keys, and Tab and Shift+Tab wrap. Enter or Space on a day fills the input, closes the dialog and returns focus to the button. Escape closes without a change and returns focus to the button; a click outside closes it. |
 | `combobox` | Combobox, list autocomplete with manual selection | One Tab stop; focus stays in the input. Typing opens the popup and asks the application for options. Down and Up open the popup on the first or last option, then move and wrap; Alt+Down opens it with no option in visual focus, Alt+Up closes it. Enter chooses the option in visual focus and closes the popup; with none, it closes the popup; it never submits the form while the popup is open. Escape closes the popup, then empties the input and clears the choice. Home, End, Left and Right move the text cursor. Tab and Shift+Tab never choose: leaving puts back the chosen option's words, and an emptied input clears the choice. The clear button is not a Tab stop. |
 | `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
+| `tree_view` | Tree View, single-select or multi-select | One Tab stop, on the first visible selected node, else the first. Down and Up move between visible nodes without wrapping; Home and End go to the first and last. Right expands a collapsed parent, then moves to its first child; Left collapses an expanded parent, else moves to the parent. `*` expands the focused node's collapsed siblings. A character moves to the next node that starts with it, and wraps. Selection never follows focus. Single-select: Enter and Space select. Multi-select: Space and Enter select or unselect; Shift+Down and Shift+Up move and select or unselect; Shift+Space selects from the last node selected or unselected to the focused one; Ctrl+A selects every visible node, or unselects them all. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
@@ -122,6 +124,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `calendar` | `calendar_day`, `icon_button` | A month grid for choosing a day, the month and day owned by the caller. |
 | `date_picker` | `field`, `icon_button`, `calendar` | A native date field with a calendar button that opens a calendar dialog. |
 | `combobox` | `field`, `icon_button` | A field that chooses one option from those the application filters as a person types. |
+| `tree_view` | `icon` | A tree of nodes to move through, expand and select, single or multi-select. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -611,6 +614,68 @@ const liveSocket = new LiveSocket("/live", Socket, {
 
 It imports `armature-roving.js`, which ships beside it, and has no other
 dependencies, no inline script and no `eval`.
+
+## Trees
+
+`tree_view` is an **organism** for a hierarchy a person moves through and
+selects from, such as folders or regions: the APG Tree View, vertical,
+single-select or, with `multiple`, multi-select. Each node is a map with a
+`key`, a unique string, and a `label`. A parent has `children`, a list of
+nodes or `:not_loaded`; an end node has none. The application owns
+`expanded` and `selected`, as lists of keys, and handles two events:
+
+```heex
+<.tree_view id="files" label="Files" nodes={@files} expanded={@expanded}
+  selected={@selected} expand_event="files-expand" select_event="files-select" />
+```
+
+```elixir
+def handle_event("files-expand", %{"keys" => keys, "expanded" => "true"}, socket),
+  do: {:noreply, update(socket, :expanded, &Enum.uniq(&1 ++ keys))}
+
+def handle_event("files-expand", %{"keys" => keys, "expanded" => "false"}, socket),
+  do: {:noreply, update(socket, :expanded, &(&1 -- keys))}
+
+def handle_event("files-select", %{"keys" => keys}, socket),
+  do: {:noreply, assign(socket, :selected, keys)}
+```
+
+In a single-select tree `select_event` names one key with
+`"selected" => "true"`, which becomes the selection. In a multi-select tree
+it names the keys to add, with `"selected" => "true"`, or to remove, with
+`"false"`. Collapsing a parent keeps the selection of the nodes it hides.
+
+A parent whose `children` are `:not_loaded` loads them when it expands:
+handle `expand_event` by loading them and setting `children`. Until then the
+parent is busy, described by "Loading", and shows the spinner in its
+chevron's place. An expanded parent with no children shows "Empty", and a
+tree with no nodes shows "No items". `loading_text`, `empty_text` and
+`no_items_text` are the words.
+
+Each node is a row at least the target size tall, with
+`--armature-space-1` above and below its words. Each level indents its rows
+by `--armature-space-4`. The chevron column starts `--armature-space-2` in
+and is `--armature-text-small` wide, and the words start
+`--armature-space-2` after it. A selected node has the `--armature-selected`
+surface and the accent bar, as a selected list row does.
+
+### The tree hook
+
+The `ArmatureTree` hook gives the tree its keys, its clicks and one Tab
+stop. It never changes expansion or selection itself: it sends
+`expand_event` and `select_event`, and the server renders the result, so a
+redraw keeps both, and keeps focus on its node. A click on a parent's
+chevron column expands or collapses it and leaves focus where it is; when it
+collapses the parent that holds focus, focus moves to that parent. A click
+on a node's words focuses it and selects it, or in a multi-select tree
+selects or unselects it. Without the hook the tree renders, but only its
+Tab stop is reachable. Register it beside the others:
+
+```javascript
+import ArmatureTree from "../../deps/armature/priv/static/armature-tree.js"
+```
+
+It imports `armature-roving.js`, which ships beside it.
 
 ## Calendars and dates
 
