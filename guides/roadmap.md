@@ -59,7 +59,7 @@ Next, by Stacey's decision on 2026-12-08, relayed by the coordinator: tree
 view, treegrid, window splitter, slider, meter and feed, in that order, all
 before the conversation components. The `tree_view` and `tree_grid` organisms and
 the window splitter, on `split`, the slider, as `field` with
-`type="range"`, and the `meter` atom are built. They come from the APG coverage below,
+`type="range"`, the `meter` atom and the `feed` organism are built. They come from the APG coverage below,
 not from shadcn, which has no tree.
 
 ## APG coverage
@@ -82,7 +82,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Combobox | `combobox` | Has | Listbox popup, list autocomplete with manual selection. |
 | Dialog (Modal) | `dialog`, `sheet` | Has | `sheet` is also non-modal. |
 | Disclosure | `disclosure`, `collapsible` | Has | |
-| Feed | — | Missing | Next, sixth. A conversation may later be built on it. |
+| Feed | `feed` | Has | Loads more at either end; keeps the reader's place. A conversation may later be built on it. |
 | Grid | `data_table`, `table_inspector` | Has | The data grid, cell by cell. The layout grid is not used. |
 | Landmarks | `app_shell`, `side_nav`, `top_bar`, skip links | Has | Banner, navigation and main, with a skip link to the page heading. |
 | Link | `link` | Has | |

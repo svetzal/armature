@@ -23,7 +23,8 @@ date and time input, the [combobox hook](#the-combobox-hook) opens and
 moves through the combobox's options, and the [tree hook](#the-tree-hook)
 moves through, expands and selects a tree's nodes, and the
 [treegrid hook](#the-treegrid-hook) does the same for a treegrid's rows and
-cells. Without its hook each composite still
+cells, and the [feed hook](#the-feed-hook) moves between a feed's articles
+and asks for more. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -56,6 +57,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tabs` | Tabs, manual activation | One Tab stop, on the selected tab. Left and Right (Up and Down when vertical) move focus and wrap; Home and End go to the first and last tab. Moving focus does not select; Enter and Space select. Tab moves into the panel, and Shift+Tab from the panel returns to the selected tab. |
 | `tree_view` | Tree View, single-select or multi-select | One Tab stop, on the first visible selected node, else the first. Down and Up move between visible nodes without wrapping; Home and End go to the first and last. Right expands a collapsed parent, then moves to its first child; Left collapses an expanded parent, else moves to the parent. `*` expands the focused node's collapsed siblings. A character moves to the next node that starts with it, and wraps. Selection never follows focus. Single-select: Enter and Space select. Multi-select: Space and Enter select or unselect; Shift+Down and Shift+Up move and select or unselect; Shift+Space selects from the last node selected or unselected to the focused one; Ctrl+A selects every visible node, or unselects them all. |
 | `tree_grid` | Treegrid, single-select on rows | One Tab stop, on the row or cell focused last, else the selected row, else the first. On a row: Down and Up move between visible rows without wrapping; Home and End, and Ctrl+Home and Ctrl+End, go to the first and last; Right expands a collapsed parent, else enters the first cell; Left collapses an expanded parent, else moves to the parent row. In a cell: the grid's keys, without selecting; Left in the first cell returns to the row. Enter and Space select the row; on a sort header they sort. Selection never follows focus. |
+| `feed` | Feed | Not a composite: each article is a Tab stop, followed by the controls inside it. With focus on or in an article, Page Down and Page Up move to the next and previous article; past the last or first, when more can load, they ask for it and move focus when it arrives. Ctrl+End and Ctrl+Home move focus to the first focusable element after the feed and the last before it. A text area, text input or select inside an article keeps these keys. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `split` with a `resize_event` | Window Splitter | One Tab stop, between the regions. Left and Right move the separator one step toward the arrow, and stop at the minimum and maximum; Home and End go to the minimum and maximum. Up, Down, Page Up, Page Down and Enter do nothing. A drag moves it without moving focus. |
@@ -133,6 +135,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `combobox` | `field`, `icon_button` | A field that chooses one option from those the application filters as a person types. |
 | `tree_view` | `icon` | A tree of nodes to move through, expand and select, single or multi-select. |
 | `tree_grid` | `button`, `icon` | A table whose rows form a tree, to expand, sort and select one row from. |
+| `feed` | `spinner` | A scrolling list of articles that loads more at either end as a person reads. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -741,6 +744,53 @@ the others:
 import ArmatureTreegrid from "../../deps/armature/priv/static/armature-treegrid.js"
 ```
 
+### Feeds
+
+`feed` is an **organism** for a list of articles that loads more at either
+end as a person reads, such as an activity stream or a conversation: the
+APG Feed. Articles are maps with a `key` and whatever the slots render.
+`byline` renders the words that tell an article apart, such as its author
+and time, and labels it; `body` renders its main content, which describes
+it and may hold controls.
+
+```heex
+<.feed id="activity" label="Activity" articles={@entries}
+  more_before={@first > 1} more_after={@last < @latest}
+  loading={@loading} load_event="activity-load">
+  <:byline :let={entry}>{entry.author}, {entry.time}</:byline>
+  <:body :let={entry}><p>{entry.summary}</p></:body>
+</.feed>
+```
+
+The application owns the articles and says with `more_before` and
+`more_after` whether it has more in each direction. A request for more
+sends `load_event` with `%{"direction" => "before" | "after"}`; set
+`loading` to that direction until the articles arrive. While `loading` is
+set the feed is busy and shows a spinner with `loading_text` ("Loading") at
+that end. A feed with no articles and no more shows `empty_text`
+("No items"). Each article has its position and the feed's size, which is
+unknown (-1) while more can load. Articles are divided by
+`--armature-border-width` lines in `--armature-line`, with
+`--armature-space-3` around each, and the focus ring is drawn inside the
+article.
+
+### The feed hook
+
+The `ArmatureFeed` hook gives the feed its keys and asks for more: when
+focus reaches the first or last article, when a scroll brings it into view,
+or when Page Up or Page Down goes past it. Nothing loads on a timer. Around
+each redraw it keeps the reader's place: focus stays where it was, or moves
+to the next article (else the previous one) when its article leaves; the
+first article in view stays where it was when articles arrive before it;
+and the feed stays at its end when its end was in view as articles arrive
+after the last. It never moves focus to a new article or announces it. The
+scroller is the nearest scrolling ancestor, else the page. Register it
+beside the others:
+
+```javascript
+import ArmatureFeed from "../../deps/armature/priv/static/armature-feed.js"
+```
+
 ## Calendars and dates
 
 `calendar` is an **organism**: a month grid for choosing a day, under the
@@ -872,7 +922,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch, ArmatureSplitter, ArmatureSlider },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed },
   params: { _csrf_token: csrfToken },
 })
 ```

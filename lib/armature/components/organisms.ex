@@ -1003,6 +1003,108 @@ defmodule Armature.Components.Organisms do
   defp tree_description(_node, _node_id), do: nil
 
   @doc """
+  A scrolling list of articles that loads more at either end as a person
+  reads, such as an activity stream or a conversation: the APG Feed.
+
+  `articles` are maps with a `key`, a unique string, and whatever the slots
+  render. `byline` renders the words that tell an article apart, such as its
+  author and time, and labels it; `body` renders its main content, which
+  describes it and may hold controls. Both take the article through `:let`.
+
+  The application owns the articles. `more_before` and `more_after` say
+  whether it has more in each direction. Register the `ArmatureFeed` hook: when
+  focus or scrolling reaches the first or last article, or Page Up or Page
+  Down goes past it, it sends `load_event` with
+  `%{"direction" => "before" | "after"}`. Set `loading` to that direction
+  until the articles arrive; the feed is busy and shows a spinner at that
+  end. Focus stays where it is, the articles in view stay in place, and the
+  feed follows an article added after the last only when its end was in
+  view. When the focused article leaves, focus moves to the next one.
+
+  `label` names the feed. `loading_text` ("Loading") and `empty_text`
+  ("No items") are the default words.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:articles, :list, required: true)
+  attr(:more_before, :boolean, default: false)
+  attr(:more_after, :boolean, default: false)
+  attr(:loading, :string, default: nil, values: [nil, "before", "after"])
+  attr(:load_event, :string, default: nil)
+  attr(:loading_text, :string, default: "Loading")
+  attr(:empty_text, :string, default: "No items")
+
+  slot(:byline, required: true)
+  slot(:body, required: true)
+
+  def feed(assigns) do
+    assigns =
+      assign(assigns,
+        size: feed_size(assigns),
+        empty?: assigns.articles == [] and not assigns.more_before and not assigns.more_after
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-feed"]}
+      phx-hook="ArmatureFeed"
+      data-load-event={@load_event}
+      data-more-before={to_string(@more_before)}
+      data-more-after={to_string(@more_after)}
+    >
+      <.feed_loading :if={@loading == "before"} id={@id <> "-loading-before"} text={@loading_text} />
+      <div
+        id={@id <> "-articles"}
+        class={["armature-feed-articles"]}
+        role="feed"
+        aria-label={@label}
+        aria-busy={@loading && "true"}
+      >
+        <article
+          :for={{article, position} <- Enum.with_index(@articles, 1)}
+          :key={article.key}
+          id={"#{@id}-article-#{article.key}"}
+          class={["armature-feed-article"]}
+          tabindex="0"
+          aria-labelledby={"#{@id}-article-#{article.key}-byline"}
+          aria-describedby={"#{@id}-article-#{article.key}-body"}
+          aria-posinset={position}
+          aria-setsize={@size}
+          data-key={article.key}
+        >
+          <div id={"#{@id}-article-#{article.key}-byline"} class={["armature-feed-byline"]}>
+            {render_slot(@byline, article)}
+          </div>
+          <div id={"#{@id}-article-#{article.key}-body"} class={["armature-feed-body"]}>
+            {render_slot(@body, article)}
+          </div>
+        </article>
+      </div>
+      <.feed_loading :if={@loading == "after"} id={@id <> "-loading-after"} text={@loading_text} />
+      <p :if={@empty?} id={@id <> "-empty"} class={["armature-feed-empty"]}>{@empty_text}</p>
+    </div>
+    """
+  end
+
+  attr(:id, :string, required: true)
+  attr(:text, :string, required: true)
+
+  defp feed_loading(assigns) do
+    ~H"""
+    <p id={@id} class={["armature-feed-loading"]}>
+      <Atoms.spinner label={@text} show_label />
+    </p>
+    """
+  end
+
+  # The feed's size, or -1 (unknown) while more can load at either end.
+  defp feed_size(%{more_before: false, more_after: false, articles: articles}),
+    do: length(articles)
+
+  defp feed_size(_assigns), do: -1
+
+  @doc """
   A date field: the native date input with a calendar button that opens a
   `calendar/1` in a dialog.
 
