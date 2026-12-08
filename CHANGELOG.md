@@ -274,6 +274,10 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- A panel, an inspector and a record header style only their own heading.
+  Their rules matched every `h2` inside them, so a calendar placed in a
+  panel showed its month heading at the heading size instead of the base
+  text size, and a panel in an inspector lost its heading size.
 - A disabled checkbox's or switch's label is muted, as a disabled radio's
   already was. It was drawn in full ink.
 - The inspector templates' skip link is hidden until it has focus, as the
