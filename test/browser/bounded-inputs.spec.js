@@ -165,6 +165,72 @@ test.describe('time', () => {
   });
 });
 
+// The contract: Tab and Shift+Tab move between a date or time's parts, then
+// leave it. Chrome's picker indicator would be one more Tab stop, so
+// Armature hides it: a plain input is typed, and date_picker gives a
+// calendar.
+test.describe('Tab stops', () => {
+  // The input's parts and buttons in Chromium's accessibility tree, as
+  // [role, name] pairs.
+  async function controls(page, locator) {
+    const cdp = await page.context().newCDPSession(page);
+    const id = await locator.getAttribute('id');
+    const { result } = await cdp.send('Runtime.evaluate', { expression: `document.getElementById(${JSON.stringify(id)})` });
+    const { node } = await cdp.send('DOM.describeNode', { objectId: result.objectId });
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    const byId = new Map(nodes.map(each => [each.nodeId, each]));
+    const found = [];
+    const walk = each => {
+      if (!each) return;
+      if (each.role && ['spinbutton', 'button'].includes(each.role.value)) found.push([each.role.value, each.name.value]);
+      (each.childIds || []).forEach(child => walk(byId.get(child)));
+    };
+    walk(nodes.find(each => each.backendDOMNodeId === node.backendNodeId));
+    return found;
+  }
+
+  for (const [id, kind] of [['arrival', 'date'], ['start', 'time'], ['meeting', 'date and time']]) {
+    test(`a ${kind} input has no picker indicator, and Tab leaves it after its last part`, async ({ page }) => {
+      const field = input(page, id);
+      const found = await controls(page, field);
+      expect(found.filter(([role]) => role === 'button')).toEqual([]);
+      const parts = found.length;
+      expect(parts).toBeGreaterThan(1);
+      await field.focus();
+      for (let index = 1; index < parts; index++) {
+        await page.keyboard.press('Tab');
+        await expect(field).toBeFocused();
+      }
+      await page.keyboard.press('Tab');
+      await expect(field).not.toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(field).toBeFocused();
+      for (let index = 1; index < parts; index++) await page.keyboard.press('Shift+Tab');
+      await expect(field).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(field).not.toBeFocused();
+    });
+  }
+
+  test('a tap on a date input still focuses it and leaves the platform picker reachable', async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await visitLive(page, '/ui?node=input');
+    const field = input(page, 'arrival');
+    await field.evaluate(el => {
+      window.tapped = [];
+      el.addEventListener('click', event => {
+        window.tapped.push(event.defaultPrevented ? 'prevented' : 'click');
+        try { el.showPicker(); window.tapped.push('picker'); } catch (error) { window.tapped.push(error.name); }
+      });
+    });
+    await field.tap();
+    await expect(field).toBeFocused();
+    expect(await page.evaluate(() => window.tapped)).toEqual(['click', 'picker']);
+    await context.close();
+  });
+});
+
 test.describe('height', () => {
   test('number, date, time and date and time inputs are as tall as a text input', async ({ page }) => {
     // A text input sits at its minimum height, the control height.

@@ -130,7 +130,11 @@ words. Behaviour not listed here follows the APG pattern.
     so a four-digit year stays in the year until Tab.
   - **Backspace, Delete:** empty the whole focused part, and with it the
     value.
-- **Behaviour:** the day wraps from 31 to 1 whatever the month. Changing the
+- **Behaviour:** a date, time or date and time is typed. It has no picker
+  button and no Tab stop beyond its parts; the date picker is how a person
+  gets a calendar. A tap on a touch screen still focuses the input and
+  leaves the platform's own picker to the platform. The day wraps from 31
+  to 1 whatever the month. Changing the
   month never changes the day, so 2028-01-31 with Up on the month shows 02
   and 31, and the value is empty. Any part left empty, or a day the month
   does not have, makes the value empty. A time shows a seconds part when the

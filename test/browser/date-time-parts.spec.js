@@ -244,8 +244,9 @@ test.describe('date and time', () => {
   });
 
   test('Tab moves from the first part to the last without leaving the input', async ({ page }) => {
-    // Chrome then stops on its picker indicator before it leaves, which the
-    // contract does not cover, so the test stops at the last part.
+    // A bare input has no Armature stylesheet, so Chrome's picker indicator
+    // is a Tab stop after the last part; bounded-inputs.spec.js proves that
+    // an Armature input is left after its last part.
     const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:30"');
     const names = await partNames(page);
     await focusPart(page, moment, names[names.length - 1]);
