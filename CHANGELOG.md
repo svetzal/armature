@@ -25,6 +25,16 @@ Until 1.0.0, a minor version can change the public surface.
   again, because a stream redraws only the rows it is given. The table
   never counts its rows, so counts and pages still come from the caller.
   The contract records this as a Phoenix-only mechanism.
+- A success, warning or error `notice` shows a tone icon (circle-check,
+  triangle-alert or circle-alert, in the tone's emphasis colour) and starts
+  with its tone in words for assistive technology ("Success", "Warning",
+  "Error"; `tone_text` replaces them). Before, a notice without a title
+  showed its tone by colour alone, which fails WCAG 1.4.1. A neutral notice
+  is unchanged. Toasts, which show a notice, gain the icon too.
+- `--armature-success-emphasis` and `--armature-warning-emphasis` must reach
+  3:1 against `--armature-paper` and `--armature-canvas`, as the tone icons
+  are drawn on the host's surface. The shipped values reach it in both
+  themes; an override that does not fails `Armature.Tokens.Values.check!/1`.
 - `Armature.Catalogue.Examples` has an optional `streams/1` callback. The
   catalogue streams the items it returns through its own socket and passes
   them to render callbacks as `@streams`. The baseline's `data_table`
@@ -34,6 +44,11 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Changed
 
+- A notice's title, content and actions sit inside
+  `.armature-notice-body`, after the tone icon. A selector such as
+  `.armature-notice > div` no longer reaches its content; use
+  `.armature-notice-body > div`. The notice's text now includes its tone
+  words, so a test that compares a notice's whole text sees them.
 - The `ArmatureGrid` hook passes over hidden rows, such as a stream-fed
   table's marker row, when it moves focus or chooses the Tab stop.
 - The `ArmatureGrid` hook gives focus back to the same cell after a patch

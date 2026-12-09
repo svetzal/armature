@@ -127,7 +127,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `breadcrumb` | `link`, `icon` | A trail of links to the pages above the current one, then the current page. |
 | `radio_group` | `input`, `label` | A labelled choice of one among a few options, with descriptions, a cards layout, hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
-| `notice` | — | Static guidance or reported results with actions. |
+| `notice` | `icon` | Static guidance or reported results with actions. |
 | `message` | `timestamp` | One message in a conversation: who said it, when, the words and a status. |
 | `trace` | `disclosure`, `spinner`, `icon` | The steps behind a reply, each with its state, collapsed by default. |
 | `step_list` | `spinner`, `icon` | The stages of a piece of work or a flow, each with its state in words. |
@@ -1497,6 +1497,15 @@ live region.
 `notice` defaults to static guidance with no live region. Set `result` when reporting
 an outcome: non-error results use `role="status"`, errors use `role="alert"`.
 Optional `title` and `actions` support explanation and recovery.
+
+A success, warning or error notice never shows its tone by colour alone,
+titled or not. An icon stands before its title and content, at the icon size
+in the tone's emphasis colour and centred on the first line: circle-check,
+triangle-alert or circle-alert. The notice also starts with its tone in words
+for assistive technology, "Success", "Warning" or "Error", so a screen reader
+hears "Warning" before the words and a result announces it. `tone_text`
+replaces those words, for a translation. The icon is decorative. A neutral
+notice has no icon and no tone words. Toasts show their notice's icon too.
 
 ```heex
 <.notice id="saved-result" tone="success" result title="Saved">

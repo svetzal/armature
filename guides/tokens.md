@@ -174,8 +174,8 @@ uses the contract directly, and its samples follow the catalogue theme control.
 | `--armature-success-bg` | colour | Surface for success feedback accompanied by a text label. |  |
 | `--armature-warning-bg` | colour | Surface for warning feedback accompanied by a text label. |  |
 | `--armature-error-bg` | colour | Surface for error feedback accompanied by a text label. |  |
-| `--armature-success-emphasis` | colour | Text and symbol emphasising success feedback. | `--armature-success-bg` 4.5:1 |
-| `--armature-warning-emphasis` | colour | Text and symbol emphasising warning feedback. | `--armature-warning-bg` 4.5:1 |
+| `--armature-success-emphasis` | colour | Text and symbol emphasising success feedback. | `--armature-success-bg` 4.5:1, `--armature-paper` 3:1, `--armature-canvas` 3:1 |
+| `--armature-warning-emphasis` | colour | Text and symbol emphasising warning feedback. | `--armature-warning-bg` 4.5:1, `--armature-paper` 3:1, `--armature-canvas` 3:1 |
 | `--armature-error-emphasis` | colour | Text and symbol emphasising error feedback. | `--armature-error-bg` 4.5:1, `--armature-paper` 4.5:1, `--armature-canvas` 4.5:1 |
 | `--armature-stripe` | colour | Alternating row surface. |  |
 | `--armature-hover` | colour | Surface of a hovered item. |  |

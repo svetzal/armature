@@ -608,6 +608,67 @@ defmodule Armature.Components.MoleculesTest do
     assert text(doc, "#guidance") == "Supporting information"
   end
 
+  describe "an untitled notice's tone" do
+    setup do
+      notice = fn tone, words ->
+        document(
+          fn assigns ->
+            ~H"""
+            <Molecules.notice id="untitled" tone={@tone} tone_text={@words}>
+              Check the address.
+            </Molecules.notice>
+            """
+          end,
+          %{tone: tone, words: words}
+        )
+      end
+
+      %{notice: notice}
+    end
+
+    test "shows a tone icon for each non-neutral tone", %{notice: notice} do
+      for {tone, path} <- [
+            {"success", "m16 9-5.5 5.5L8 12"},
+            {"warning", "M12 9v4"},
+            {"error", "12.01"}
+          ] do
+        doc = notice.(tone, nil)
+        assert present?(doc, "#untitled > .armature-icon[aria-hidden=true] svg")
+
+        assert doc |> LazyHTML.query("#untitled > .armature-icon") |> LazyHTML.to_html() =~ path
+      end
+    end
+
+    test "says its tone in words for assistive technology", %{notice: notice} do
+      for {tone, words} <- [{"success", "Success"}, {"warning", "Warning"}, {"error", "Error"}] do
+        doc = notice.(tone, nil)
+
+        assert text(doc, "#untitled > .armature-notice-body > .armature-sr-only:first-child") ==
+                 words
+      end
+    end
+
+    test "takes its tone words from tone_text", %{notice: notice} do
+      doc = notice.("warning", "Attention")
+      assert text(doc, "#untitled .armature-sr-only") == "Attention"
+    end
+
+    test "a neutral notice has no icon and no tone words", %{notice: notice} do
+      doc = notice.("neutral", nil)
+      refute present?(doc, "#untitled .armature-icon, #untitled .armature-sr-only")
+    end
+  end
+
+  test "a titled notice says its tone before its title" do
+    doc = notice_document("error", true)
+
+    assert text(
+             doc,
+             "#feedback > .armature-notice-body > .armature-sr-only + .armature-notice-title"
+           ) ==
+             "Outcome"
+  end
+
   describe "page_heading description" do
     setup do
       doc =

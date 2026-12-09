@@ -331,13 +331,21 @@ defmodule Armature.Tokens do
       name: "--armature-success-emphasis",
       group: :colour,
       role: "Text and symbol emphasising success feedback.",
-      contrast: [%{background: "--armature-success-bg", ratio: 4.5}]
+      contrast: [
+        %{background: "--armature-success-bg", ratio: 4.5},
+        %{background: "--armature-paper", ratio: 3},
+        %{background: "--armature-canvas", ratio: 3}
+      ]
     },
     %Token{
       name: "--armature-warning-emphasis",
       group: :colour,
       role: "Text and symbol emphasising warning feedback.",
-      contrast: [%{background: "--armature-warning-bg", ratio: 4.5}]
+      contrast: [
+        %{background: "--armature-warning-bg", ratio: 4.5},
+        %{background: "--armature-paper", ratio: 3},
+        %{background: "--armature-canvas", ratio: 3}
+      ]
     },
     %Token{
       name: "--armature-error-emphasis",

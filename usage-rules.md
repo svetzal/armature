@@ -237,6 +237,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
   label or an accessible name; never show state by colour alone.
 - Notices: use `result` for an outcome the person should hear; error results
   become alerts. Static guidance stays a plain notice.
+- A success, warning or error notice shows a tone icon and starts with its
+  tone in words for screen readers, so a notice needs no title to carry its
+  tone. Set `tone_text` to translate those words.
 - Empty regions: use `empty_state` with a `title` and an explanation, and put
   the way forward in its `actions` slot. Do not make it a live region; let the
   change that emptied the region announce itself.

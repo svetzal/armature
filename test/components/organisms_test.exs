@@ -1371,7 +1371,7 @@ defmodule Armature.Components.OrganismsTest do
     end
 
     test "puts errors in an assertive region and other kinds in a polite one", %{doc: doc} do
-      assert text(doc, "#toasts-alerts[role=alert] #toasts-error .armature-notice") ==
+      assert text(doc, "#toasts-alerts[role=alert] #toasts-error .armature-notice-body > div") ==
                "Could not publish."
 
       assert text(doc, "#toasts-statuses[role=status] #toasts-info .armature-notice") ==
@@ -1441,7 +1441,7 @@ defmodule Armature.Components.OrganismsTest do
     test "hides the connection toast until the connection is lost", %{doc: doc} do
       assert present?(doc, "#toasts-alerts #toasts-connection[hidden]")
       assert text(doc, "#toasts-connection .armature-notice-title") == "Connection lost"
-      assert text(doc, "#toasts-connection .armature-notice > div") == "Reconnecting…"
+      assert text(doc, "#toasts-connection .armature-notice-body > div") == "Reconnecting…"
       refute present?(doc, "#toasts-connection button")
     end
 
