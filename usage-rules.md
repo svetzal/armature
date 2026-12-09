@@ -49,6 +49,12 @@ and register what you add. Full guides: `deps/armature/README.md` and
   "current", "running", "done" or "error"). Put why a step failed, or when
   it changed, in the step's slot. Do not build a stepper from a list and
   status badges.
+- For an upload, put `drop_zone` with `upload` set to the upload's config
+  inside the form that has its `phx-change`, never a bare file input or a
+  hand-built drop area. Say what it accepts in
+  `hint`, give refusals as `errors`, list the files with `attachments`, and
+  register the `ArmatureDropZone` hook from
+  `deps/armature/priv/static/armature-drop-zone.js`.
 - Set `busy` on a `button` while the action it started runs, and clear it
   when the action ends. A quick action needs no busy state. Use `spinner`
   for a region that is loading.
