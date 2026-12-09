@@ -199,6 +199,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :timestamp,
+        level: :atom,
+        module: Atoms,
+        function: :timestamp,
+        purpose: "A moment in words, absolute or relative, with the exact moment for machines.",
+        uses: []
+      },
+      %Node{
         id: :stack,
         level: :layout,
         module: Layouts,
@@ -284,7 +292,7 @@ defmodule Armature.UI.Registry do
         module: Molecules,
         function: :message,
         purpose: "One message in a conversation: who said it, when, the words and a status.",
-        uses: []
+        uses: [:timestamp]
       },
       %Node{
         id: :trace,

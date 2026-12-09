@@ -17,6 +17,7 @@ defmodule Armature.Components.Atoms do
   @input_attributes Attributes.input()
   @select_attributes Attributes.select()
   @textarea_attributes Attributes.textarea()
+  @month_names ~w(January February March April May June July August September October November December)
 
   @doc "An uppercase contextual label. It supplements a heading, rather than replacing it."
   attr(:rest, :global)
@@ -517,6 +518,176 @@ defmodule Armature.Components.Atoms do
   defp meter_region(value, low, _high, [below, _between, _above]) when value < low, do: below
   defp meter_region(value, _low, high, [_below, _between, above]) when value > high, do: above
   defp meter_region(_value, _low, _high, [_below, between, _above]), do: between
+
+  @doc """
+  A moment in words, as a `<time>` whose `datetime` carries the exact
+  moment for machines.
+
+  `at` is a `DateTime`, a `NaiveDateTime` (taken as UTC), a `Date`, an ISO
+  8601 string such as recorded evidence, or nil. Every moment shows in UTC,
+  in one of three forms, `format`:
+
+    * `"date"`: "September 26, 2026"
+    * `"datetime"`, the default: "September 26, 2026, 14:05 UTC"
+    * `"precise"`: "September 26, 2026, 14:05:09 UTC"
+
+  Set `relative` for how long ago or how far ahead, such as "5 minutes
+  ago", followed by the exact moment in `format`, in parentheses, so every
+  reader has it without hovering. A relative timestamp needs an `id` and
+  `now`, the moment it counts from: the time of the render, taken in your
+  LiveView. The `ArmatureTimestamp` hook then keeps the words current in
+  the browser, with no redraw. A day without a time has no relative form.
+
+  Put your own words in the slot, such as a shorter form or a translation,
+  in place of the format; the exact moment still goes to `datetime`.
+  `label` comes before the words, such as "Observed". With no moment the
+  timestamp shows `missing_text` ("Not recorded") and no label; a string
+  that is not a moment shows as it was recorded.
+
+  The other words are parameters too: `month_names` (January to December),
+  `utc_text`, `just_now_text`, `past_text` and `future_text` (with
+  `%{amount}`), and `minute_text`, `minutes_text`, `hour_text`,
+  `hours_text`, `day_text` and `days_text` (the plurals with `%{count}`).
+  """
+  attr(:at, :any, required: true)
+  attr(:format, :string, default: "datetime", values: ~w(date datetime precise))
+  attr(:relative, :boolean, default: false)
+  attr(:now, DateTime, default: nil)
+  attr(:id, :string, default: nil)
+  attr(:label, :string, default: nil)
+  attr(:missing_text, :string, default: "Not recorded")
+  attr(:month_names, :list, default: @month_names)
+  attr(:utc_text, :string, default: "UTC")
+  attr(:just_now_text, :string, default: "just now")
+  attr(:past_text, :string, default: "%{amount} ago")
+  attr(:future_text, :string, default: "in %{amount}")
+  attr(:minute_text, :string, default: "1 minute")
+  attr(:minutes_text, :string, default: "%{count} minutes")
+  attr(:hour_text, :string, default: "1 hour")
+  attr(:hours_text, :string, default: "%{count} hours")
+  attr(:day_text, :string, default: "1 day")
+  attr(:days_text, :string, default: "%{count} days")
+  attr(:rest, :global)
+  slot(:inner_block)
+
+  def timestamp(assigns) do
+    moment = Armature.Timestamp.moment(assigns.at)
+    check_timestamp!(moment, assigns)
+
+    assigns =
+      assign(assigns,
+        moment: moment,
+        class: ["armature-timestamp", assigns.rest[:class]],
+        rest: Map.delete(assigns.rest, :class),
+        machine: Armature.Timestamp.machine(moment),
+        exact: timestamp_exact(moment, assigns),
+        relative_words: timestamp_relative(moment, assigns)
+      )
+
+    ~H"""
+    <%!-- phx-no-format: the words gain no spaces of their own --%>
+    <span
+      :if={@moment == :missing}
+      class={[@class, "armature-timestamp-missing"]}
+      {@rest}
+      phx-no-format
+    >{@missing_text}</span>
+    <span :if={match?({:recorded, _}, @moment)} class={@class} {@rest} phx-no-format>{timestamp_prefix(@label)}{elem(@moment, 1)}</span>
+    <.timestamp_time
+      :if={@machine && !@label}
+      rest={Map.put(@rest, :class, @class)}
+      {timestamp_time_assigns(assigns)}
+    >
+      {render_slot(@inner_block)}
+    </.timestamp_time>
+    <span :if={@machine && @label} class={@class} {@rest} phx-no-format>{@label} <.timestamp_time rest={%{}} {timestamp_time_assigns(assigns)}>{render_slot(@inner_block)}</.timestamp_time></span>
+    """
+  end
+
+  attr(:id, :string)
+  attr(:machine, :string, required: true)
+  attr(:exact, :string)
+  attr(:relative, :string)
+  attr(:words, :map)
+  attr(:own, :boolean)
+  attr(:rest, :map)
+  slot(:inner_block)
+
+  defp timestamp_time(%{relative: nil} = assigns) do
+    ~H"""
+    <time id={@id} datetime={@machine} {@rest} phx-no-format>{if @own, do: render_slot(@inner_block), else: @exact}</time>
+    """
+  end
+
+  defp timestamp_time(assigns) do
+    ~H"""
+    <time
+      id={@id}
+      datetime={@machine}
+      phx-hook="ArmatureTimestamp"
+      phx-update="ignore"
+      data-at={@machine}
+      data-exact={@exact}
+      data-just-now={@words.just_now_text}
+      data-past={@words.past_text}
+      data-future={@words.future_text}
+      data-minute={@words.minute_text}
+      data-minutes={@words.minutes_text}
+      data-hour={@words.hour_text}
+      data-hours={@words.hours_text}
+      data-day={@words.day_text}
+      data-days={@words.days_text}
+      {@rest}
+      phx-no-format
+    ><span class="armature-timestamp-relative">{@relative}</span> <span class="armature-timestamp-exact">{@exact}</span></time>
+    """
+  end
+
+  @timestamp_words ~w(just_now_text past_text future_text minute_text minutes_text hour_text hours_text day_text days_text)a
+
+  defp timestamp_time_assigns(assigns) do
+    %{
+      id: assigns.id,
+      machine: assigns.machine,
+      exact: assigns.exact,
+      relative: assigns.relative_words,
+      words: Map.take(assigns, @timestamp_words),
+      own: assigns.inner_block != []
+    }
+  end
+
+  defp timestamp_exact(moment, %{relative: true} = assigns),
+    do:
+      "(" <> Armature.Timestamp.absolute(moment, assigns.format, timestamp_words(assigns)) <> ")"
+
+  defp timestamp_exact({kind, _} = moment, assigns) when kind in [:moment, :day],
+    do: Armature.Timestamp.absolute(moment, assigns.format, timestamp_words(assigns))
+
+  defp timestamp_exact(_moment, _assigns), do: nil
+
+  defp timestamp_relative({:moment, at}, %{relative: true} = assigns),
+    do: Armature.Timestamp.relative(at, assigns.now, assigns)
+
+  defp timestamp_relative(_moment, _assigns), do: nil
+
+  defp timestamp_words(assigns), do: Map.take(assigns, [:month_names, :utc_text])
+
+  defp timestamp_prefix(nil), do: nil
+  defp timestamp_prefix(label), do: label <> " "
+
+  defp check_timestamp!({:moment, _}, %{relative: true, now: nil}),
+    do: raise(ArgumentError, "a relative timestamp needs `now`, the moment it counts from")
+
+  defp check_timestamp!({:moment, _}, %{relative: true, id: nil}),
+    do: raise(ArgumentError, "a relative timestamp needs an `id` for its hook")
+
+  defp check_timestamp!({:moment, _}, %{relative: true, inner_block: [_ | _]}),
+    do: raise(ArgumentError, "a timestamp takes its own words or `relative`, not both")
+
+  defp check_timestamp!({:day, _}, %{relative: true}),
+    do: raise(ArgumentError, "a day without a time has no relative form")
+
+  defp check_timestamp!(_moment, _assigns), do: :ok
 
   @doc "A compact status badge. Its label must express the meaning independently of its tone."
   attr(:label, :string, required: true)

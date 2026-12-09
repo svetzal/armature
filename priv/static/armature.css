@@ -1387,6 +1387,12 @@
   }
   .armature-trace-details > * { margin-block: var(--armature-space-zero); }
 
+  /* Timestamp: words that take the size and colour around them, with
+     tabular figures. The exact moment after relative words, and the
+     missing words, are muted. */
+  .armature-timestamp { font-variant-numeric: tabular-nums; }
+  .armature-timestamp-exact, .armature-timestamp-missing { color: var(--armature-muted); }
+
   /* Attachments: a named group around a list of files. Each file is a
      row on paper: an icon, the words (a name or upload progress, then the
      kind and size), and a remove button at the inline end. */

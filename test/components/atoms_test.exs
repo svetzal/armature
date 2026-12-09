@@ -655,4 +655,249 @@ defmodule Armature.Components.AtomsTest do
       assert licence =~ "lucide-static npm package, version #{Armature.Icons.lucide_version()}"
     end
   end
+
+  describe "timestamp in an absolute form" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.timestamp id="date" at={~U[2026-09-26 14:05:09Z]} format="date" />
+          <Atoms.timestamp id="datetime" at={~U[2026-09-26 14:05:09Z]} />
+          <Atoms.timestamp id="precise" at={~U[2026-09-26 14:05:09Z]} format="precise" />
+          <Atoms.timestamp id="naive" at={~N[2026-09-26 14:05:09]} />
+          <Atoms.timestamp id="offset" at="2026-09-26T10:05:09-04:00" />
+          <Atoms.timestamp id="day" at={~D[2026-09-26]} format="precise" />
+          <Atoms.timestamp
+            id="french"
+            at={~U[2026-09-26 14:05:09Z]}
+            month_names={
+              ~w(janvier février mars avril mai juin juillet août septembre octobre novembre décembre)
+            }
+            utc_text="TU"
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "the date form names the day", %{doc: doc} do
+      assert text(doc, "time#date") == "September 26, 2026"
+    end
+
+    test "the datetime form adds the minute in UTC", %{doc: doc} do
+      assert text(doc, "time#datetime") == "September 26, 2026, 14:05 UTC"
+    end
+
+    test "the precise form adds the second", %{doc: doc} do
+      assert text(doc, "time#precise") == "September 26, 2026, 14:05:09 UTC"
+    end
+
+    test "datetime carries the exact moment in UTC", %{doc: doc} do
+      assert attribute(doc, "time#precise", "datetime") == "2026-09-26T14:05:09Z"
+    end
+
+    test "a moment without a zone is taken as UTC", %{doc: doc} do
+      assert attribute(doc, "time#naive", "datetime") == "2026-09-26T14:05:09Z"
+    end
+
+    test "a string with an offset shows its moment in UTC", %{doc: doc} do
+      assert text(doc, "time#offset") == "September 26, 2026, 14:05 UTC"
+      assert attribute(doc, "time#offset", "datetime") == "2026-09-26T14:05:09Z"
+    end
+
+    test "a day shows only its date and carries a date", %{doc: doc} do
+      assert text(doc, "time#day") == "September 26, 2026"
+      assert attribute(doc, "time#day", "datetime") == "2026-09-26"
+    end
+
+    test "the month names and the zone are words the application can replace", %{doc: doc} do
+      assert text(doc, "time#french") == "septembre 26, 2026, 14:05 TU"
+    end
+
+    test "is not a live region", %{doc: doc} do
+      refute present?(doc, "[role], [aria-live]")
+    end
+  end
+
+  describe "timestamp around its words" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.timestamp id="labelled" at={~U[2026-09-26 14:05:09Z]} label="Observed" data-role="seen" />
+          <Atoms.timestamp id="own" at="2026-12-08T10:42:00Z" class="consumer-time">10:42</Atoms.timestamp>
+          <Atoms.timestamp at="at boot" label="Observed" data-role="recorded" />
+          <Atoms.timestamp at={nil} label="Observed" data-role="missing" />
+          <Atoms.timestamp at={nil} missing_text="Never published" data-role="never" />
+          <Atoms.timestamp at="" data-role="blank" />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "a label comes before the words, outside the time", %{doc: doc} do
+      assert text(doc, "[data-role=seen]") == "Observed September 26, 2026, 14:05 UTC"
+      assert text(doc, "[data-role=seen] time#labelled") == "September 26, 2026, 14:05 UTC"
+    end
+
+    test "the application's own words replace the form", %{doc: doc} do
+      assert text(doc, "time#own") == "10:42"
+      assert attribute(doc, "time#own", "datetime") == "2026-12-08T10:42:00Z"
+    end
+
+    test "keeps the application's class beside its own", %{doc: doc} do
+      assert present?(doc, "time#own.armature-timestamp.consumer-time")
+    end
+
+    test "recorded words that are not a moment show as recorded, not as a time", %{doc: doc} do
+      assert text(doc, "[data-role=recorded]") == "Observed at boot"
+      refute present?(doc, "[data-role=recorded] time, time[data-role=recorded]")
+    end
+
+    test "with no moment it says so in words, without the label", %{doc: doc} do
+      assert text(doc, "span[data-role=missing].armature-timestamp-missing") == "Not recorded"
+    end
+
+    test "an empty string is no moment", %{doc: doc} do
+      assert text(doc, "[data-role=blank]") == "Not recorded"
+    end
+
+    test "the missing words are a parameter", %{doc: doc} do
+      assert text(doc, "[data-role=never]") == "Never published"
+    end
+  end
+
+  describe "relative timestamp" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.timestamp id="ago" at={~U[2026-09-26 14:05:09Z]} relative now={~U[2026-09-26 14:10:30Z]} />
+          <Atoms.timestamp
+            id="ahead"
+            at={~U[2026-09-26 16:40:30Z]}
+            relative
+            now={~U[2026-09-26 14:10:30Z]}
+            format="date"
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "says how long ago, then the exact moment in parentheses", %{doc: doc} do
+      assert text(doc, "time#ago .armature-timestamp-relative") == "5 minutes ago"
+      assert text(doc, "time#ago .armature-timestamp-exact") == "(September 26, 2026, 14:05 UTC)"
+      assert text(doc, "time#ago") == "5 minutes ago (September 26, 2026, 14:05 UTC)"
+    end
+
+    test "says how far ahead, with the exact moment in the chosen form", %{doc: doc} do
+      assert text(doc, "time#ahead") == "in 2 hours (September 26, 2026)"
+    end
+
+    test "carries the hook and what it needs to keep the words current", %{doc: doc} do
+      assert present?(doc, "time#ago[phx-hook=ArmatureTimestamp][phx-update=ignore]")
+      assert attribute(doc, "time#ago", "data-at") == "2026-09-26T14:05:09Z"
+      assert attribute(doc, "time#ago", "data-exact") == "(September 26, 2026, 14:05 UTC)"
+      assert attribute(doc, "time#ago", "data-minutes") == "%{count} minutes"
+    end
+  end
+
+  describe "relative timestamp words" do
+    @now ~U[2026-09-26 12:00:00Z]
+
+    for {seconds, words} <- [
+          {0, "just now"},
+          {59, "just now"},
+          {-59, "just now"},
+          {60, "1 minute ago"},
+          {3_599, "59 minutes ago"},
+          {3_600, "1 hour ago"},
+          {86_399, "23 hours ago"},
+          {86_400, "1 day ago"},
+          {400 * 86_400, "400 days ago"},
+          {-60, "in 1 minute"},
+          {-7_200, "in 2 hours"}
+        ] do
+      test "#{seconds} seconds before now reads #{inspect(words)}" do
+        assigns = %{at: DateTime.add(@now, -unquote(seconds), :second), now: @now}
+
+        doc =
+          document(
+            fn assigns ->
+              ~H|<Atoms.timestamp id="t" at={@at} relative now={@now} />|
+            end,
+            assigns
+          )
+
+        assert text(doc, "#t .armature-timestamp-relative") == unquote(words)
+      end
+    end
+
+    test "the relative words are parameters" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Atoms.timestamp
+            id="t"
+            at={~U[2026-09-26 11:57:00Z]}
+            relative
+            now={~U[2026-09-26 12:00:00Z]}
+            past_text="il y a %{amount}"
+            minutes_text="%{count} minutes"
+          />
+          """
+        end)
+
+      assert text(doc, "#t .armature-timestamp-relative") == "il y a 3 minutes"
+    end
+  end
+
+  describe "timestamp misuse" do
+    test "a relative timestamp needs now" do
+      assert_raise ArgumentError, ~r/needs `now`/, fn ->
+        render_component(&Atoms.timestamp/1,
+          at: ~U[2026-09-26 12:00:00Z],
+          relative: true,
+          id: "t"
+        )
+      end
+    end
+
+    test "a relative timestamp needs an id" do
+      assert_raise ArgumentError, ~r/needs an `id`/, fn ->
+        render_component(&Atoms.timestamp/1,
+          at: ~U[2026-09-26 12:00:00Z],
+          relative: true,
+          now: ~U[2026-09-26 12:00:00Z]
+        )
+      end
+    end
+
+    test "a relative timestamp takes no words of its own" do
+      assert_raise ArgumentError, ~r/its own words or `relative`/, fn ->
+        render_component(&Atoms.timestamp/1,
+          at: ~U[2026-09-26 12:00:00Z],
+          relative: true,
+          id: "t",
+          now: ~U[2026-09-26 12:00:00Z],
+          inner_block: [%{__slot__: :inner_block, inner_block: fn _, _ -> "noon" end}]
+        )
+      end
+    end
+
+    test "a day has no relative form" do
+      assert_raise ArgumentError, ~r/no relative form/, fn ->
+        render_component(&Atoms.timestamp/1,
+          at: ~D[2026-09-26],
+          relative: true,
+          id: "t",
+          now: ~U[2026-09-26 12:00:00Z]
+        )
+      end
+    end
+  end
 end

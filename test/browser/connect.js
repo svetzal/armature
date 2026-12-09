@@ -20,10 +20,11 @@ import ArmatureFeed from '/assets/armature-feed.js';
 import ArmatureConversation from '/assets/armature-conversation.js';
 import ArmatureAttachments from '/assets/armature-attachments.js';
 import ArmatureComposer from '/assets/armature-composer.js';
+import ArmatureTimestamp from '/assets/armature-timestamp.js';
 
 if (document.querySelector('[data-phx-main]')) {
   const liveSocket = new LiveSocket('/live', Socket, {
-    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer },
+    hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer, ArmatureTimestamp },
     params: { _csrf_token: document.querySelector('meta[name="csrf-token"]').content },
   });
   liveSocket.connect();

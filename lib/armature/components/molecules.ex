@@ -952,8 +952,9 @@ defmodule Armature.Components.Molecules do
   side never says who spoke on its own. A marker has no speaker.
 
   `time` is the time in the application's words, and `datetime` the same
-  time for machines, such as `DateTime.to_iso8601(sent_at)`; give both or
-  neither. `status` is a short state such as "Sending" or "Not sent", with
+  time for machines, an ISO 8601 date and time such as
+  `DateTime.to_iso8601(sent_at)`; give both or neither. They render as a
+  `Armature.Components.Atoms.timestamp/1` with the application's words. `status` is a short state such as "Sending" or "Not sent", with
   `status_tone="error"` when it reports a failure; its words say what went
   wrong. The `note` slot sits under the words, for provenance or a control
   such as a retry button.
@@ -987,7 +988,9 @@ defmodule Armature.Components.Molecules do
     <article class={["armature-message", "armature-message-#{@side}"]} {@rest}>
       <p class={["armature-message-byline"]}>
         <span class={["armature-message-from"]}>{@from}</span>
-        <time :if={@datetime} class={["armature-message-time"]} datetime={@datetime}>{@time}</time>
+        <Atoms.timestamp :if={@datetime} at={@datetime} class="armature-message-time">
+          {@time}
+        </Atoms.timestamp>
       </p>
       <%!-- phx-no-format: the words keep their own line breaks and gain none --%>
       <div class={["armature-message-words"]} phx-no-format>{@body || render_slot(@inner_block)}</div>
