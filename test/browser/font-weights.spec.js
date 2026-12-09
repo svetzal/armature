@@ -60,7 +60,11 @@ for (const theme of ['light', 'dark']) {
     const cdp = await page.context().newCDPSession(page);
     await page.goto('/ui');
     const nodes = await page.locator('[id^="catalogue-node-"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
-    for (const path of ['/ui', '/ui?section=tokens', ...nodes]) {
+    const paths = ['/ui', '/ui?section=tokens', ...nodes];
+    // The test visits every catalogue page, so its time grows with the
+    // catalogue: about a third of a second a page on a CI runner.
+    test.setTimeout(10_000 + paths.length * 1_000);
+    for (const path of paths) {
       await visitLive(page, path);
       // The page and each preview that renders in its own document.
       for (const frame of page.frames()) {
