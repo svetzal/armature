@@ -29,7 +29,9 @@ keeps a conversation's newest message in view, the
 [composer hook](#the-composer-hook) makes Enter send, and the
 [attachments hook](#the-attachments-hook) keeps focus in place when a file
 leaves, the [drop zone hook](#the-drop-zone-hook) shows that files dragged
-over a drop zone will be added, the [timestamp hook](#the-timestamp-hook)
+over a drop zone will be added, the
+[reorderable list hook](#the-reorderable-list-hook) moves an item by its
+move button and announces each step, the [timestamp hook](#the-timestamp-hook)
 keeps relative words current, and the [copy hook](#the-copy-hook) copies an
 identifier. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
@@ -73,6 +75,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `conversation` | The `log` role on a scroll region | The log is one Tab stop; the controls inside messages follow it, then the jump control when it shows. With focus on the log, Up and Down scroll by a line, Page Up, Page Down, Space and Shift+Space by a page, and Home and End go to the oldest and newest message. Enter or Space on the jump control goes to the newest and moves focus to the log. |
 | `composer` | None | Enter, Ctrl+Enter and Cmd+Enter send; Shift+Enter and Alt+Enter start a new line. Enter belongs to an input method while it composes, and does nothing when the message is only spaces or Send is disabled. Tab moves from the text area to Send. |
 | `attachments` | None | Each file's link and remove button are Tab stops in page order; the group is not. Enter opens a file's link; Enter or Space on a remove button removes the file, and focus moves to the same control on the file in its place. |
+| `reorderable_list` | None (the APG has no drag and drop); move buttons are toggle buttons | Each move button is a Tab stop. Space or Enter picks its item up; Up and Down move it one place, Home and End to the top or bottom; Space or Enter drops it; Escape, or focus leaving the button, puts it back. Each step is announced. |
 | `drop_zone` | None (native file input) | "Choose files" is one Tab stop; the zone is not. Enter or Space opens the system's file chooser. Dropping files is for a pointer only, and the control does everything a drop does. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
@@ -160,6 +163,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `conversation` | `button`, `icon` | A log of messages that keeps the newest in view while the reader is at it. |
 | `composer` | `field`, `button` | Where the reader writes their next message: a text area where Enter sends, and a send button. |
 | `attachments` | `icon`, `progress`, `link`, `icon_button` | Files that go with a message or a form, each with its state and controls. |
+| `reorderable_list` | `icon_button` | A list a person puts in order by dragging an item's move button or with the keys. |
 | `drop_zone` | `icon` | Where a person drops files to upload, with a Choose files control for the keyboard. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
@@ -427,13 +431,13 @@ always hidden from assistive technology and drawn in `currentColor`, 16px
 square (`--armature-text-large`). Keep the accessible name on the surrounding
 control. Supply only decorative, noninteractive SVG in the slot.
 
-The base set is 34 general-purpose glyphs vendored unchanged from
+The base set is 36 general-purpose glyphs vendored unchanged from
 [Lucide](https://lucide.dev) (`lucide-static` 1.58.0, ISC licence; the licence
 ships in `priv/icons/LICENSE.txt`). They keep Lucide's names:
-`arrow-down`, `arrow-up`, `arrow-up-down`, `check`, `chevron-down`,
+`arrow-down`, `arrow-up`, `arrow-up-down`, `calendar`, `check`, `chevron-down`,
 `chevron-left`, `chevron-right`, `chevron-up`, `circle-alert`, `circle-check`,
 `copy`, `download`, `ellipsis`, `ellipsis-vertical`, `external-link`, `eye`,
-`eye-off`, `file`, `funnel`, `info`, `menu`, `minus`, `monitor`, `moon`, `pencil`,
+`eye-off`, `file`, `funnel`, `grip-vertical`, `info`, `menu`, `minus`, `monitor`, `moon`, `pencil`,
 `plus`, `refresh-cw`, `search`, `settings`, `sun`, `trash-2`,
 `triangle-alert`, `upload` and `x`. `Armature.Icons.names/0` returns them, so
 a consumer can enumerate the set; the catalogue's `icon` page shows each one.
@@ -1080,6 +1084,60 @@ no drop state. Register it beside the others:
 import ArmatureDropZone from "../../deps/armature/priv/static/armature-drop-zone.js"
 ```
 
+### Reorderable lists
+
+`reorderable_list` is an **organism** for a list a person puts in order. The
+APG has no drag-and-drop pattern, so Armature's contract sets the keys.
+Each `item` slot is one item in the order you keep, with an `id` and a
+`label`, and holds what the row shows. Each row has a move button at its
+inline start, a toggle named "Move" and the label, with the grip-vertical
+icon. A visible hint above the list says how to use the keys.
+
+- Space or Enter on a move button picks the item up and presses the button.
+  Up and Down move it one place, Home and End to the top or bottom. Space or
+  Enter drops it. Escape, a press elsewhere, or focus leaving the button
+  puts it back.
+- A drag that starts on a move button moves the item to the place under the
+  pointer and drops it on release. A click with no drag picks up or drops.
+- Every pick-up, move, drop and cancel is announced in a polite status,
+  hidden visually: "Moved Invoices to position 3 of 7."
+
+A drop where the item started sends nothing. Any other drop sends
+`reorder_event` with `%{"id" => id, "position" => position}`, counted from 1.
+Keep the order and redraw the list in it: your order is the truth, so a move
+you refuse goes back, and you say why, such as with a toast. A redraw while
+an item is picked up keeps it picked up, at the place the redraw gives it.
+
+```heex
+<.reorderable_list id="queues" label="Queue order" reorder_event="reorder">
+  <:item :for={queue <- @queues} id={"queue-#{queue.id}"} label={queue.name}>
+    {queue.name}
+  </:item>
+</.reorderable_list>
+```
+
+```elixir
+def handle_event("reorder", %{"id" => "queue-" <> id, "position" => position}, socket) do
+  {:noreply, assign(socket, queues: Queues.move(socket.assigns.queues, id, position))}
+end
+```
+
+The words are `move_text` ("Move %{label}"), `hint_text`, `picked_text`,
+`moved_text`, `dropped_text` and `cancelled_text`; the announcements take
+the item's `%{label}`, its `%{position}` and the `%{count}` of items.
+
+### The reorderable list hook
+
+The `ArmatureReorderableList` hook does the moving. It moves the item in the
+page while it is picked up, announces each step, and pushes the event on a
+drop. Once the server has answered, the items stand in the order it drew,
+and focus stays on the move button. Without the hook the move buttons do
+nothing. Register it beside the others:
+
+```javascript
+import ArmatureReorderableList from "../../deps/armature/priv/static/armature-reorderable-list.js"
+```
+
 ## Calendars and dates
 
 `calendar` is an **organism**: a month grid for choosing a day, under the
@@ -1211,7 +1269,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer, ArmatureDropZone, ArmatureTimestamp, ArmatureCopy },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer, ArmatureDropZone, ArmatureReorderableList, ArmatureTimestamp, ArmatureCopy },
   params: { _csrf_token: csrfToken },
 })
 ```

@@ -55,6 +55,12 @@ and register what you add. Full guides: `deps/armature/README.md` and
   `hint`, give refusals as `errors`, list the files with `attachments`, and
   register the `ArmatureDropZone` hook from
   `deps/armature/priv/static/armature-drop-zone.js`.
+- For a list a person puts in order, use `reorderable_list` with a `label`,
+  a `reorder_event` and one `item` slot per item with an `id` and a
+  `label`. Keep the order on the server and redraw in it, and register the
+  `ArmatureReorderableList` hook from
+  `deps/armature/priv/static/armature-reorderable-list.js`. Do not build
+  drag and drop with up and down buttons or a JavaScript library.
 - Set `busy` on a `button` while the action it started runs, and clear it
   when the action ends. A quick action needs no busy state. Use `spinner`
   for a region that is loading.
