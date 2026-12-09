@@ -1454,6 +1454,28 @@
   .armature-attachment > .armature-button { flex: none; }
   .armature-attachments-empty { margin: var(--armature-space-zero); color: var(--armature-muted); }
 
+  /* Reorderable list: a hint above a list of rows on paper, each with
+     its move button at the inline start. The picked-up row is the selected
+     surface in a selected-cue border, and its move button is pressed. The
+     move button can be grabbed, and drags without scrolling the page. */
+  .armature-reorderable { display: grid; gap: var(--armature-space-2); font-family: var(--armature-font-sans); line-height: var(--armature-line-height); color: var(--armature-ink); font-size: var(--armature-text-base); }
+  .armature-reorderable > .armature-hint { margin: var(--armature-space-zero); }
+  .armature-reorderable-list { display: grid; gap: var(--armature-space-2); margin: var(--armature-space-zero); padding: var(--armature-space-zero); list-style: none; }
+  .armature-reorderable-item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--armature-space-2);
+    padding: var(--armature-space-2);
+    background: var(--armature-paper);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+  }
+  .armature-reorderable-item[data-armature-picked] { background: var(--armature-selected); border-color: var(--armature-selected-cue); }
+  .armature-reorderable-item > .armature-button { flex: none; cursor: grab; touch-action: none; user-select: none; }
+  .armature-reorderable[data-armature-dragging], .armature-reorderable[data-armature-dragging] .armature-reorderable-item > .armature-button { cursor: grabbing; }
+  .armature-reorderable-content { flex: 1; min-inline-size: var(--armature-space-zero); overflow-wrap: anywhere; }
+
   /* Drop zone: a dashed panel whose contents are centred in a
      column: the upload icon, the title, "or" and the Choose files control,
      a label in the secondary button's style around a visually hidden file

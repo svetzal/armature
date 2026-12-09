@@ -499,6 +499,15 @@ defmodule Armature.UI.Registry do
         uses: [:icon, :progress, :link, :icon_button]
       },
       %Node{
+        id: :reorderable_list,
+        level: :organism,
+        module: Organisms,
+        function: :reorderable_list,
+        purpose:
+          "A list a person puts in order by dragging an item's move button or with the keys.",
+        uses: [:icon_button]
+      },
+      %Node{
         id: :drop_zone,
         level: :organism,
         module: Organisms,

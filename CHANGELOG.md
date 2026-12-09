@@ -44,6 +44,16 @@ consumer applications, by Stacey's decision on 2026-12-09.
   native file input. The `hint` and `errors` describe the zone and the
   control. The new `ArmatureDropZone` hook shows the drop state while files
   are dragged over it. Pair it with `attachments` to list the files.
+- `reorderable_list` organism: a list a person puts in order by dragging
+  an item's move button or with the keys (Space or Enter picks up, the
+  arrow keys, Home and End move, Space or Enter drops, Escape puts it
+  back). Every pick-up, move, drop and cancel is announced in a polite
+  status. A drop pushes `reorder_event` with the item's `id` and its new
+  `position`, and the server's redraw is the order. The new
+  `ArmatureReorderableList` hook does the moving. The APG has no
+  drag-and-drop pattern, so the contract sets the keys.
+- A `grip-vertical` icon, from Lucide 1.58.0, for the reorderable list's
+  move buttons.
 - The catalogue has an upload for examples, `@uploads.catalogue_files`,
   passed to every example beside `@state`.
 

@@ -1455,6 +1455,107 @@ defmodule Armature.Components.Organisms do
     """
   end
 
+  @doc """
+  A list a person puts in order, by dragging an item's move button or with
+  the keys: Space or Enter on the button picks its item up, the Up and Down
+  arrow keys (and Home and End) move it, Space or Enter drops it, and
+  Escape puts it back. Every pick-up, move, drop and cancel is announced in
+  a polite status, such as "Moved Invoices to position 3 of 7."
+
+  Each `item` slot is one item, in the order you keep: `id` is its DOM id
+  and `label` its name in the move button and the announcements; the slot
+  holds what the row shows. `label` names the list, and a visible hint
+  above it says how to move an item with the keys.
+
+  A drop where the item started sends nothing. Any other drop sends
+  `reorder_event` with `%{"id" => id, "position" => position}`, counted
+  from 1. Redraw the list in the order you keep: that order is the truth,
+  so when you refuse a move, the item goes back, and you say why, such as
+  with a toast. A redraw while an item is picked up keeps it picked up.
+
+  Register the `ArmatureReorderableList` hook; without it the move buttons
+  do nothing. The words are `move_text` ("Move %{label}"), `hint_text`,
+  `picked_text`, `moved_text`, `dropped_text` and `cancelled_text`, which
+  take the item's `%{label}`, its `%{position}` and the `%{count}` of items.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:reorder_event, :string, required: true)
+  attr(:move_text, :string, default: "Move %{label}")
+
+  attr(:hint_text, :string,
+    default:
+      "To move an item, press Space or Enter on its move button, use the Up and Down arrow keys, then press Space or Enter to drop it. Escape puts it back."
+  )
+
+  attr(:picked_text, :string, default: "Picked up %{label}. Position %{position} of %{count}.")
+  attr(:moved_text, :string, default: "Moved %{label} to position %{position} of %{count}.")
+  attr(:dropped_text, :string, default: "Dropped %{label} at position %{position} of %{count}.")
+
+  attr(:cancelled_text, :string,
+    default: "Cancelled. %{label} is back at position %{position} of %{count}."
+  )
+
+  attr(:rest, :global)
+
+  slot :item, required: true do
+    attr(:id, :string, required: true)
+    attr(:label, :string, required: true)
+  end
+
+  def reorderable_list(assigns) do
+    assigns = assign(assigns, :items, Enum.with_index(assigns.item, 1))
+
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-reorderable"]}
+      phx-hook="ArmatureReorderableList"
+      data-reorder-event={@reorder_event}
+      data-picked={@picked_text}
+      data-moved={@moved_text}
+      data-dropped={@dropped_text}
+      data-cancelled={@cancelled_text}
+      {@rest}
+    >
+      <p id={@id <> "-hint"} class={["armature-hint"]}>{@hint_text}</p>
+      <ol
+        id={@id <> "-list"}
+        class={["armature-reorderable-list"]}
+        role="list"
+        aria-label={@label}
+        aria-describedby={@id <> "-hint"}
+      >
+        <li
+          :for={{item, position} <- @items}
+          id={item.id}
+          class={["armature-reorderable-item"]}
+          data-armature-position={position}
+          data-label={item.label}
+        >
+          <Molecules.icon_button
+            id={item.id <> "-move"}
+            label={String.replace(@move_text, "%{label}", item.label)}
+            icon="grip-vertical"
+            pressed={false}
+            aria-describedby={@id <> "-hint"}
+            data-armature-move
+          />
+          <div class={["armature-reorderable-content"]}>{render_slot(item)}</div>
+        </li>
+      </ol>
+      <div
+        id={@id <> "-status"}
+        class={["armature-sr-only"]}
+        role="status"
+        aria-live="polite"
+        phx-update="ignore"
+      >
+      </div>
+    </div>
+    """
+  end
+
   defp attachment_state(file), do: file[:state] || "ready"
 
   defp fill_name(text, name), do: String.replace(text, "%{name}", name)
