@@ -1250,7 +1250,7 @@ defmodule Armature.Components.Organisms do
       phx-hook="ArmatureAttachments"
       {@rest}
     >
-      <ul :if={@file != []} class={["armature-attachment-list"]}>
+      <ul :if={@file != []} class={["armature-attachment-list"]} role="list">
         <li
           :for={file <- @file}
           id={file.id}
