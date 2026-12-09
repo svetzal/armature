@@ -21,6 +21,12 @@ consumer applications, by Stacey's decision on 2026-12-09.
   shows the exact moment beside it in words; the new `ArmatureTimestamp`
   hook keeps the words current in the browser. Its contract is in
   `UX-CONTRACT.md`.
+- `identifier` molecule: a technical value shown exactly in the monospace
+  face, wrapping anywhere. `copy` adds a copy button named for what it
+  copies (`label`); the new `ArmatureCopy` hook writes the value to the
+  clipboard and says "Copied", or that it could not copy, in a polite
+  status. It is a molecule, not an atom, because its copy button composes
+  `button` and `icon`.
 
 ### Changed
 

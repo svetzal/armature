@@ -113,6 +113,13 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       render: &trace_demo/1
     }
 
+  def example(:identifier),
+    do: %{
+      description:
+        "A record ID inline, a commit SHA and a long address with copy buttons, each named for what it copies. A copy says Copied, or says it could not copy and selects the text; Next record redraws the example without clearing those words. The narrow column shows the address wrapping beside its button.",
+      render: &identifier_demo/1
+    }
+
   def example(_id), do: nil
 
   @doc false
@@ -133,6 +140,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       sections_redrawn: 0,
       brightness: "40",
       distance: "12",
+      identifier_record: 142,
       working_steps: [
         %{id: "example-working-request", title: "Read the request", state: "done"},
         %{id: "example-working-customer", title: "Look up the customer", state: "running"}
@@ -204,6 +212,9 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   def handle_event("example:trace-next", _params, state),
     do: %{state | working_steps: next_working_step(state.working_steps)}
+
+  def handle_event("example:next-record", _params, state),
+    do: %{state | identifier_record: state.identifier_record + 1}
 
   def handle_event(_event, _params, state), do: state
 
@@ -894,4 +905,38 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
   defp invoice_words,
     do:
       "The March invoice is ready.\nThe draft is at https://example.com/invoices/2026/03/drafts/northwind-panel-upgrade-final"
+
+  defp identifier_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <div>
+        Record
+        <Molecules.identifier id="example-identifier-record" value={"R-#{@state.identifier_record}"} />
+        was updated.
+      </div>
+      <div>
+        Commit
+        <Molecules.identifier
+          id="example-identifier-sha"
+          value="9f2c4e1a7b3d5f60812a4c6e8b0d2f4a6c8e0b1d"
+          copy
+          label="commit SHA"
+        />
+      </div>
+      <div style="max-inline-size: var(--armature-search-width);">
+        <Molecules.identifier
+          id="example-identifier-address"
+          value="storage-account-7f3a.region-north.example.com/archive/2026/09/26"
+          copy
+          label="archive address"
+        />
+      </div>
+      <Layouts.cluster>
+        <Atoms.button id="example-identifier-next" variant="secondary" phx-click="example:next-record">
+          Next record
+        </Atoms.button>
+      </Layouts.cluster>
+    </Layouts.stack>
+    """
+  end
 end
