@@ -287,6 +287,14 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :trace,
+        level: :molecule,
+        module: Molecules,
+        function: :trace,
+        purpose: "The steps behind a reply, each with its state, collapsed by default.",
+        uses: [:disclosure, :spinner, :icon]
+      },
+      %Node{
         id: :confirm_dialog,
         level: :molecule,
         module: Molecules,

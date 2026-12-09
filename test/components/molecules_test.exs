@@ -1566,6 +1566,65 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "trace" do
+    test "collapsed by default: a disclosure that controls no rendered steps" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.trace id="t" label="Worked through 1 step" event="toggle">
+            <:step id="s1" title="Read" state="done" />
+          </Molecules.trace>
+          """
+        end)
+
+      assert attribute(doc, "#t-button", "aria-expanded") == "false"
+      assert attribute(doc, "#t-button", "aria-controls") == "t-steps"
+      assert attribute(doc, "#t-button", "phx-click") == "toggle"
+      assert attribute(doc, "#t-button", "phx-value-id") == "t"
+      refute present?(doc, "#t-steps")
+    end
+
+    test "open: an ordered list of steps with their state words, a detailed step a disclosure" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.trace
+            id="t"
+            label="Trace"
+            open
+            event="toggle"
+            step_event="step"
+            running_text="En cours"
+            done_text="Fini"
+            error_text="Échec"
+          >
+            <:step id="s1" title="Read" state="done" open>
+              <p>Details</p>
+            </:step>
+            <:step id="s2" title="Search" state="error">
+              <p>Hidden</p>
+            </:step>
+            <:step id="s3" title="Draft" state="running" />
+          </Molecules.trace>
+          """
+        end)
+
+      assert present?(doc, "ol#t-steps[role=list] > li#s1 + li#s2 + li#s3")
+      assert attribute(doc, "#s1-button", "aria-expanded") == "true"
+      assert attribute(doc, "#s1-button", "phx-click") == "step"
+      assert attribute(doc, "#s1-button", "phx-value-id") == "s1"
+      assert text(doc, "#s1-details") == "Details"
+      assert attribute(doc, "#s2-button", "aria-expanded") == "false"
+      refute present?(doc, "#s2-details")
+      refute present?(doc, "#s3-button")
+      assert text(doc, "#s3 .armature-trace-title") == "Draft"
+      assert text(doc, "#s1 .armature-trace-state") == "Fini"
+      assert text(doc, "#s2 .armature-trace-state") == "Échec"
+      assert text(doc, "#s3 .armature-trace-state [role=status]") == "En cours"
+      assert present?(doc, "#s2.armature-trace-step-error")
+    end
+  end
+
   describe "message" do
     test "a start message is an article reading speaker, time, words, status and note" do
       doc =

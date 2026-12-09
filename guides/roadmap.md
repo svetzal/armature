@@ -215,5 +215,5 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Toggle | `icon_button` with `pressed` | Has | |
 | Toggle Group | `toolbar`, `theme_switch` | Equivalent | Pressed buttons in a toolbar for many-of; a radio group for one-of. |
 | Tooltip | — | Missing | Deliberately left out: the native `title` only, as the component guide explains. Revisit only with a WCAG 1.4.13 design. |
-| Trace | — | Missing | Fits as a generic list of steps with status, mostly from existing parts. Molecule from `list_row`, `status`, `icon`, `spinner` and `collapsible`; status in words, never by colour or motion alone. APG: a list, with Disclosure on rows that expand. Need: speculative; Bedrock shows the agent's state as one status line and no steps. |
+| Trace | `trace` | Has | A molecule from `disclosure`, `spinner` and `icon`: the APG Disclosure over an ordered list of steps, collapsed by default, each step running, done or failed in words, and a step with details a disclosure of its own. It goes in a message's note. |
 | Typography | tokens, `eyebrow`, `page_heading` | Equivalent | The type scale is in the tokens; the base stylesheet styles prose. |

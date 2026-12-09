@@ -46,6 +46,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `progress` | Progress bar (native) | Not a Tab stop; no keys. |
 | `meter` | Meter (native) | Not a Tab stop; no keys. |
 | `message` | None | Not a Tab stop; no keys. A control in its note is a Tab stop of its own. |
+| `trace` | Disclosure (Show/Hide), twice over | The trace's button is one Tab stop; while open, Tab moves on to each step's button, and into a step's details while it is open. Enter or Space shows or hides the steps or a step's details; focus stays on the button. No arrow keys. |
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
@@ -115,6 +116,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
 | `message` | — | One message in a conversation: who said it, when, the words and a status. |
+| `trace` | `disclosure`, `spinner`, `icon` | The steps behind a reply, each with its state, collapsed by default. |
 | `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
@@ -858,6 +860,35 @@ others:
 
 ```javascript
 import ArmatureConversation from "../../deps/armature/priv/static/armature-conversation.js"
+```
+
+### Traces
+
+`trace` is a **molecule** for the steps behind a reply, such as the tools
+an agent called and its reasoning. It is a disclosure, collapsed by
+default, over an ordered list of steps. `label` is its words, which can say
+how far it has got. The application owns `open` and flips it on `event`,
+as for `collapsible`.
+
+Each `step` slot has an `id`, a `title` and a `state`: `"running"`,
+`"done"` or `"error"`. The state shows as an icon and words ("Running",
+"Done", "Failed", from `running_text`, `done_text` and `error_text`); a
+running step has a turning ring, and its words are a polite status. A step
+with content in its slot is a disclosure of its own: set its `open` and
+flip it on `step_event`. A step without content is plain words.
+
+```heex
+<.message from="Bookkeeping assistant" body={@reply.text}>
+  <:note>
+    <.trace id="reply-trace" label={@reply.trace_label} open={@trace_open?}
+      event="toggle-trace" step_event="toggle-step">
+      <:step :for={step <- @reply.steps} id={step.id} title={step.title}
+        state={step.state} open={step.id in @open_steps}>
+        {step.output}
+      </:step>
+    </.trace>
+  </:note>
+</.message>
 ```
 
 ### Attachments
