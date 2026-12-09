@@ -14,6 +14,17 @@ test.beforeEach(async ({ page }) => {
   await visitLive(page, '/ui?node=conversation');
 });
 
+// Chromium animates a keyboard scroll, so a key's result is read once the
+// log reports scrollend.
+async function pressAndSettle(page, key) {
+  await log(page).evaluate(el => {
+    window.logSettled = new Promise(resolve => el.addEventListener('scrollend', resolve, { once: true }));
+  });
+  await page.keyboard.press(key);
+  await page.evaluate(() => window.logSettled);
+  return place(page);
+}
+
 async function atNewest(page) {
   await expect.poll(async () => (await place(page)).bottom).toBeLessThanOrEqual(1);
 }
@@ -79,23 +90,18 @@ test.describe('keys on the log', () => {
   test('Page Up, Page Down, Space and Shift+Space scroll by a page; Up and Down by a line', async ({ page }) => {
     await log(page).focus();
     const start = await place(page);
-    await page.keyboard.press('PageUp');
-    await expect.poll(async () => start.top - (await place(page)).top).toBeGreaterThan(start.page / 2);
-    const afterPageUp = (await place(page)).top;
-    await page.keyboard.press('PageDown');
-    await expect.poll(async () => (await place(page)).top - afterPageUp).toBeGreaterThan(start.page / 2);
-    await page.keyboard.press('Shift+Space');
-    await expect.poll(async () => (await place(page)).top).toBeLessThan(start.top - start.page / 2);
-    const afterShiftSpace = (await place(page)).top;
-    await page.keyboard.press('Space');
-    await expect.poll(async () => (await place(page)).top - afterShiftSpace).toBeGreaterThan(start.page / 2);
-    const beforeUp = (await place(page)).top;
-    await page.keyboard.press('ArrowUp');
-    await expect.poll(async () => beforeUp - (await place(page)).top).toBeGreaterThan(0);
-    const delta = beforeUp - (await place(page)).top;
-    expect(delta).toBeLessThan(start.page / 2);
-    await page.keyboard.press('ArrowDown');
-    await expect.poll(async () => (await place(page)).top).toBe(beforeUp);
+    const afterPageUp = await pressAndSettle(page, 'PageUp');
+    expect(start.top - afterPageUp.top).toBeGreaterThan(start.page / 2);
+    const afterPageDown = await pressAndSettle(page, 'PageDown');
+    expect(afterPageDown.top - afterPageUp.top).toBeGreaterThan(start.page / 2);
+    const afterShiftSpace = await pressAndSettle(page, 'Shift+Space');
+    expect(afterShiftSpace.top).toBeLessThan(start.top - start.page / 2);
+    const afterSpace = await pressAndSettle(page, 'Space');
+    expect(afterSpace.top - afterShiftSpace.top).toBeGreaterThan(start.page / 2);
+    const afterUp = await pressAndSettle(page, 'ArrowUp');
+    expect(afterSpace.top - afterUp.top).toBeGreaterThan(0);
+    expect(afterSpace.top - afterUp.top).toBeLessThan(start.page / 2);
+    expect((await pressAndSettle(page, 'ArrowDown')).top).toBe(afterSpace.top);
   });
 });
 
