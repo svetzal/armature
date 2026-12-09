@@ -114,6 +114,13 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       render: &attachments_demo/1
     }
 
+  def example(:composer),
+    do: %{
+      description:
+        "Enter sends and Shift+Enter starts a new line; Enter does nothing while the message is only spaces. A message that starts with a slash is refused and keeps its words. A reply on its way disables Send, and Enter then does nothing. Once a message is taken the box empties, ready for the next.",
+      render: &composer_demo/1
+    }
+
   def example(_id), do: nil
 
   @attached [
@@ -181,6 +188,9 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       mentions: [1, 2],
       chat: Enum.map(1..12, &chat_message/1),
       chat_next: 13,
+      compose_form: to_form(%{"text" => ""}, as: :compose),
+      composed: [],
+      compose_waiting: false,
       attached: @attached,
       attached_next: 1
     }
@@ -362,6 +372,30 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
 
   def handle_event("example:chat-receive", _params, state), do: chat_add(state, :start)
   def handle_event("example:chat-send", _params, state), do: chat_add(state, :end)
+
+  def handle_event("example:compose-change", %{"compose" => params}, state),
+    do: %{state | compose_form: to_form(params, as: :compose)}
+
+  def handle_event("example:compose-send", %{"compose" => %{"text" => text} = params}, state) do
+    cond do
+      String.trim(text) == "" ->
+        state
+
+      String.starts_with?(text, "/") ->
+        errors = [text: {"Commands are not available here. Write the message as words.", []}]
+        %{state | compose_form: to_form(params, as: :compose, errors: errors)}
+
+      true ->
+        %{
+          state
+          | composed: state.composed ++ [text],
+            compose_form: to_form(%{"text" => ""}, as: :compose)
+        }
+    end
+  end
+
+  def handle_event("example:compose-wait", _params, state),
+    do: %{state | compose_waiting: !state.compose_waiting}
 
   def handle_event("example:attachment-remove", %{"id" => id}, state),
     do: %{state | attached: Enum.reject(state.attached, &(&1.id == id))}
@@ -1103,6 +1137,45 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   end
 
   defp continue_upload(file), do: file
+
+  attr(:state, :map, required: true)
+
+  defp composer_demo(assigns) do
+    ~H"""
+    <Layouts.stack>
+      <Layouts.stack :if={@state.composed != []} id="example-composed">
+        <Molecules.message
+          :for={{text, number} <- Enum.with_index(@state.composed, 1)}
+          id={"example-composed-#{number}"}
+          side="end"
+          from="You"
+          body={text}
+        />
+      </Layouts.stack>
+      <.form
+        for={@state.compose_form}
+        id="example-compose-form"
+        phx-change="example:compose-change"
+        phx-submit="example:compose-send"
+      >
+        <Organisms.composer
+          field={@state.compose_form[:text]}
+          label="Message to Ada Lovelace"
+          send_disabled={@state.compose_waiting}
+          rows="3"
+        />
+      </.form>
+      <Molecules.field
+        id="example-compose-waiting"
+        name="waiting"
+        type="switch"
+        label="A reply is on its way"
+        checked={@state.compose_waiting}
+        phx-click="example:compose-wait"
+      />
+    </Layouts.stack>
+    """
+  end
 
   attr(:state, :map, required: true)
 

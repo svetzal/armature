@@ -10,6 +10,14 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `composer` organism, with the `ArmatureComposer` hook: where the
+  reader writes their next message, a labelled text area and a Send button
+  inside the application's form. Enter, Ctrl+Enter and Cmd+Enter send;
+  Shift+Enter and Alt+Enter start a new line. Enter belongs to an input
+  method while it composes and does nothing when the message is only
+  spaces or Send is disabled. Focus returns to the box after a send.
+  Register the hook in your LiveSocket.
+
 - A `trace` molecule: the steps behind a reply, such as an agent's tool
   calls and reasoning. A disclosure, collapsed by default, over an ordered
   list of steps; each step is running, done or failed, in words as well as

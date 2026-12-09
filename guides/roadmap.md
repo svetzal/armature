@@ -65,7 +65,13 @@ not from shadcn, which has no tree.
 Then, by Stacey's decision relayed by the coordinator on 2026-12-08, the
 conversation components: the `message` molecule, with Bubble and Marker
 folded in, and the `conversation` organism, the message scroller. Both are
-built. The composer is not; see below.
+built, and so is the `composer` organism, in a later round; see below.
+
+Then, by Stacey's decision relayed by the coordinator on 2026-12-08, the
+`attachments` organism and the `trace` molecule. Both are built. After
+them the coordinator asked for the next gaps worth having, one contract
+section at a time; the `composer` came first, because Bedrock has a
+working one and it completes the conversation components.
 
 ### Bedrock's conversation and Armature's
 
@@ -100,11 +106,15 @@ Armature versions, Bedrock would change these things:
 - **What stays in Bedrock.** The "Thinking…" status and the retry row sit
   outside the log, as they do now; they are not messages.
 
-The composer stays in Bedrock for now. It is small and generic, a textarea
-where Enter sends and Shift+Enter starts a new line, but Enter-to-send
-changes the textarea's keys, needs rules for input methods, and reaches
-into the form's submit button and two server push events. It needs its own
-contract section and its own round.
+- **`message_composer` to `composer`.** `field`, `label` and the textarea
+  attributes are the same, and Armature's hint says the same thing. The
+  send button moves inside the component: drop Bedrock's own Send button
+  and pass `send_disabled` where Bedrock disables it while the assistant is
+  answering. Register `ArmatureComposer` in place of `MessageComposer`.
+  Bedrock's `"message_composer:sent"` push is not needed: reset the form in
+  the submit handler, as LiveView blurs the box while a submit is on its
+  way. `"message_composer:focus"` becomes `JS.focus/1` on the box, or no
+  step at all: the hook returns focus to the box after a send.
 
 ## APG coverage
 
@@ -190,7 +200,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Marker | `message` with `side="center"` | Equivalent | A quiet centred line in the log, such as a day or photos arriving. A transient status such as "Thinking…" stays outside the log as a status. |
 | Menubar | — | Missing | No fit. A desktop-application menu bar; web operators use navigation and menu buttons. |
 | Message | `message` | Has | A molecule: an article with the speaker in words, an optional time, the words, a status and a note, at the start or end side. |
-| Message Scroller | `conversation` | Has | A named, focusable `log` that follows the newest message while the reader is at it and shows a jump control with a count when they have scrolled back. Log, not feed: see the UX contract. The composer is not built; see above. |
+| Message Scroller | `conversation` | Has | A named, focusable `log` that follows the newest message while the reader is at it and shows a jump control with a count when they have scrolled back. Log, not feed: see the UX contract. The `composer` is where the reader writes the next message. |
 | Native Select | `select` | Has | |
 | Navigation Menu | `side_nav`, `grouped_nav`, `top_bar` | Equivalent | Armature's navigation is a rail and a grouped picker, not a fly-out mega menu. |
 | Pagination | `pagination` | Has | |

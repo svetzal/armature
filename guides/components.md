@@ -25,7 +25,8 @@ moves through, expands and selects a tree's nodes, and the
 [treegrid hook](#the-treegrid-hook) does the same for a treegrid's rows and
 cells, the [feed hook](#the-feed-hook) moves between a feed's articles
 and asks for more, the [conversation hook](#the-conversation-hook)
-keeps a conversation's newest message in view, and the
+keeps a conversation's newest message in view, the
+[composer hook](#the-composer-hook) makes Enter send, and the
 [attachments hook](#the-attachments-hook) keeps focus in place when a file
 leaves. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
@@ -64,6 +65,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_grid` | Treegrid, single-select on rows | One Tab stop, on the row or cell focused last, else the selected row, else the first. On a row: Down and Up move between visible rows without wrapping; Home and End, and Ctrl+Home and Ctrl+End, go to the first and last; Right expands a collapsed parent, else enters the first cell; Left collapses an expanded parent, else moves to the parent row. In a cell: the grid's keys, without selecting; Left in the first cell returns to the row. Enter and Space select the row; on a sort header they sort. Selection never follows focus. |
 | `feed` | Feed | Not a composite: each article is a Tab stop, followed by the controls inside it. With focus on or in an article, Page Down and Page Up move to the next and previous article; past the last or first, when more can load, they ask for it and move focus when it arrives. Ctrl+End and Ctrl+Home move focus to the first focusable element after the feed and the last before it. A text area, text input, select or editable element inside an article keeps these keys. |
 | `conversation` | The `log` role on a scroll region | The log is one Tab stop; the controls inside messages follow it, then the jump control when it shows. With focus on the log, Up and Down scroll by a line, Page Up, Page Down, Space and Shift+Space by a page, and Home and End go to the oldest and newest message. Enter or Space on the jump control goes to the newest and moves focus to the log. |
+| `composer` | None | Enter, Ctrl+Enter and Cmd+Enter send; Shift+Enter and Alt+Enter start a new line. Enter belongs to an input method while it composes, and does nothing when the message is only spaces or Send is disabled. Tab moves from the text area to Send. |
 | `attachments` | None | Each file's link and remove button are Tab stops in page order; the group is not. Enter opens a file's link; Enter or Space on a remove button removes the file, and focus moves to the same control on the file in its place. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
@@ -146,6 +148,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_grid` | `button`, `icon` | A table whose rows form a tree, to expand, sort and select one row from. |
 | `feed` | `spinner` | A scrolling list of articles that loads more at either end as a person reads. |
 | `conversation` | `button`, `icon` | A log of messages that keeps the newest in view while the reader is at it. |
+| `composer` | `field`, `button` | Where the reader writes their next message: a text area where Enter sends, and a send button. |
 | `attachments` | `icon`, `progress`, `link`, `icon_button` | Files that go with a message or a form, each with its state and controls. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
@@ -862,6 +865,45 @@ others:
 import ArmatureConversation from "../../deps/armature/priv/static/armature-conversation.js"
 ```
 
+### The composer
+
+`composer` is an **organism**: where the reader writes their next message,
+a labelled text area where Enter sends, and a Send button, inside your
+form. Give it `field={@form[:text]}`, or `id`, `name` and `value`, and a
+`label`; errors show as for `field`. The hint says "Enter sends.
+Shift+Enter starts a new line." (`hint_text`). The button says "Send"
+(`send_text`), has the id `<id>-send`, and `send_disabled` disables it,
+such as while a reply is on its way. With the conversation's
+`show_newest/2` the log goes to the newest as the message is sent:
+
+```heex
+<.form for={@composer} id="message-form" phx-change="draft"
+  phx-submit={JS.push("send") |> show_newest("chat")}>
+  <.composer field={@composer[:text]} label="Message to Ada"
+    send_disabled={@replying?} maxlength="8000" />
+</.form>
+```
+
+To clear it when you take a message, reset the form in the submit handler.
+A message you refuse keeps its words when you keep them in the form, with
+the error. Handle `phx-change` so the words survive a redraw while the box
+does not have focus.
+
+### The composer hook
+
+The `ArmatureComposer` hook sits on the text area. Enter, Ctrl+Enter or
+Cmd+Enter submits the form through Send; Shift+Enter and Alt+Enter start a
+new line. Enter belongs to an input method while it composes, and does
+nothing when the message is only spaces or Send is disabled. LiveView
+blurs the focused element while a submit is on its way and refocuses it
+after the reply; when focus is in the composer, such as on Send after a
+click, the hook moves it to the box first, so the reader can write the
+next message. Register it beside the others:
+
+```javascript
+import ArmatureComposer from "../../deps/armature/priv/static/armature-composer.js"
+```
+
 ### Traces
 
 `trace` is a **molecule** for the steps behind a reply, such as the tools
@@ -1064,7 +1106,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer },
   params: { _csrf_token: csrfToken },
 })
 ```

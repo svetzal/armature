@@ -1351,6 +1351,11 @@
     box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
   }
 
+  /* Composer: the text area with its label and hint, then the send
+     button at the inline end of a row space-2 below. */
+  .armature-composer { display: grid; gap: var(--armature-space-2); }
+  .armature-composer-actions { display: flex; justify-content: flex-end; }
+
   /* Trace: a disclosure over an ordered list of steps, indented to its
      words. Each step is a row: its title (a disclosure at normal weight
      when it has details) and its state at the inline end, an icon and
