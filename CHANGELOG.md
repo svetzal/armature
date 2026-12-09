@@ -8,6 +8,84 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
+Closes four gaps from Bedrock's use of Armature: stream-fed tables, notices
+that show their tone without colour, an empty state without a title, and
+step lists in their own words. This minor release changes the public
+surface; read "Upgrading from 0.6" first.
+
+### Upgrading from 0.6
+
+#### Notice markup and test selectors
+
+- A notice's title, content and actions now sit inside
+  `.armature-notice-body`. A success, warning or error notice has an
+  `.armature-icon` before that body and lays the two out with flexbox. A
+  neutral notice has no icon, but its content is still inside the body.
+  Replace `.armature-notice > div` with `.armature-notice-body > div`,
+  `.armature-notice > .armature-notice-title` with
+  `.armature-notice-body > .armature-notice-title`, and
+  `.armature-notice > .armature-notice-actions` with
+  `.armature-notice-body > .armature-notice-actions`. Selectors without
+  `>` (`.armature-notice .armature-notice-title`) keep working.
+- The whole text of a success, warning or error notice now starts with its
+  tone in words ("Success", "Warning" or "Error", in an `.armature-sr-only`
+  span). A test that compares the notice's whole text, or reads it with a
+  text matcher anchored at the start, must allow for them, or read
+  `.armature-notice-body > div` instead. `tone_text` changes the words.
+- `toast_group`'s toasts and its connection notice are notices, so they get
+  the icon, the body wrapper and the tone words too.
+
+#### Tokens
+
+- `--armature-success-emphasis` and `--armature-warning-emphasis` have two
+  new required contrast pairs each: 3:1 against `--armature-paper` and 3:1
+  against `--armature-canvas`, because the tone icons are drawn on the
+  page's surface, not on the tone's background. The shipped values pass in
+  both themes. If your theme overrides either emphasis token, or paper or
+  canvas, run `Armature.Tokens.Values.check!/1` against it: it now fails
+  until the override reaches 3:1 on both surfaces.
+
+#### Table stripes
+
+- `data_table`'s stripe rule is now
+  `.armature-table-striped > tbody > tr:where(:nth-child(even of :not([hidden])))`.
+  It counts only rows that show, so a hidden row (such as a stream-fed
+  table's marker row) does not shift the stripes.
+- Its specificity drops from that of
+  `.armature-table-striped > tbody > tr:nth-child(even)` to that of
+  `.armature-table-striped > tbody > tr`. A host rule with that same or
+  higher specificity, later in the cascade, now wins over the stripe on
+  even rows. A host rule that targeted the old selector to change the
+  stripe still wins, but it counts hidden rows; set
+  `--armature-stripe` instead.
+- The `:nth-child(… of …)` form needs Chrome or Edge 111, Firefox 113 or
+  Safari 9. An older browser drops the rule and shows no stripes.
+
+#### Empty state and step list
+
+- `empty_state` with no `title` draws its content in `--armature-ink`, not
+  `--armature-muted`. With a title it is unchanged.
+- A `step_list` step without a `state` is now valid and renders no
+  `.armature-step-state`, no icon and no `.armature-step-<state>` class.
+  Before, it was a compile warning and failed at render. A step with
+  `state_text` but no `state` raises `ArgumentError`.
+
+#### Hooks
+
+- No new hooks. `ArmatureGrid` changed: it skips hidden rows and gives
+  focus back after a stream redraw. A bundler that reads
+  `deps/armature/priv/static/` picks it up. If you copied
+  `armature-grid.js` into your assets by hand, copy it again.
+
+#### Catalogue
+
+- `Armature.Catalogue.Examples` has an optional `streams/1` callback. A
+  catalogue module that wraps `BaselineExamples` must delegate `streams/1`
+  as well, or the baseline's stream-fed `data_table` example gets its rows
+  as a list.
+
 ### Added
 
 - `data_table` and `table_inspector` take a LiveView stream as `rows`, as
@@ -1303,7 +1381,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/svetzal/armature/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/svetzal/armature/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/svetzal/armature/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/svetzal/armature/compare/v0.5.0...v0.5.1
