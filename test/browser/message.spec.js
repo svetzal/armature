@@ -3,7 +3,9 @@ const { test, expect, visitLive, tokenValue } = require('./helpers');
 // The UX contract's Message, on the message example: a "Today" marker,
 // Ada Lovelace's two-line message with a long link at the start, the
 // reader's sent message and failed message (with a Try again button in its
-// note) at the end, and a "3 photos added to Our work" marker.
+// note) at the end, a "3 photos added to Our work" marker whose last words
+// are a link, and a "10:50 Grace Hopper joined" marker that starts with a
+// timestamp.
 const message = (page, id) => page.locator(`#example-message-${id}`);
 const style = (locator, ...names) => locator.evaluate((el, names) => {
   const s = getComputedStyle(el);
@@ -41,6 +43,15 @@ test.describe('behaviour', () => {
     const lineHeight = parseFloat((await style(words, 'line-height'))['line-height']);
     expect((await words.boundingBox()).height).toBeGreaterThanOrEqual(lineHeight * 2 - 1);
     expect(await message(page, 'ada').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+
+  test('a marker with a timestamp or a link in its words reads on one line', async ({ page }) => {
+    for (const [id, words] of [['joined', '10:50 Grace Hopper joined'], ['photos', '3 photos added to Our work']]) {
+      const marker = message(page, id);
+      expect(await marker.evaluate(el => el.innerText)).toBe(words);
+      const lineHeight = parseFloat((await style(marker, 'line-height'))['line-height']);
+      expect((await marker.boundingBox()).height).toBeLessThan(lineHeight * 1.5);
+    }
   });
 });
 

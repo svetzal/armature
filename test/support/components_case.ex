@@ -5,6 +5,7 @@ defmodule Armature.ComponentsCase do
   use ExUnit.CaseTemplate
   import ExUnit.Assertions
   import Armature.MarkupHelpers
+  require Phoenix.LiveViewTest
 
   using do
     quote do
@@ -13,6 +14,13 @@ defmodule Armature.ComponentsCase do
       import Armature.MarkupHelpers
       import Armature.ComponentsCase
     end
+  end
+
+  @doc "A component renders with no line break and no space around its markup."
+  def assert_no_stray_whitespace(component) do
+    markup = Phoenix.LiveViewTest.render_component(component, %{})
+    refute markup =~ "\n", "a line break in: " <> inspect(markup)
+    assert markup == String.trim(markup), "whitespace around: " <> inspect(markup)
   end
 
   def text(doc, selector),

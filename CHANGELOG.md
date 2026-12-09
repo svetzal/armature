@@ -8,6 +8,25 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+A fix for 0.6.0, to release as 0.6.1. Nothing in the public surface
+changes.
+
+### Fixed
+
+- A `timestamp` in a marker (`message` with `side="center"`) or in a
+  message's words showed on its own line, with a blank line between it and
+  the words after it. The words of a message and a marker keep their own
+  line breaks, and the timestamp's markup had line breaks of its own around
+  the time. `timestamp` now adds no line breaks or spaces around its words,
+  in all its forms.
+- `link`, `button` (busy or not), `spinner`, `icon_button` and
+  `identifier` with a copy button had the same fault in a message's words
+  or a marker: a line break inside their markup showed as a line break.
+  They now add none. Their look elsewhere does not change, because each
+  lays out its parts with flexbox, which ignores that whitespace.
+- The message example in the catalogue has a marker that starts with a
+  timestamp and a marker that ends with a link.
+
 ## [0.6.0] - 2026-12-09
 
 Five components and radio group descriptions and cards, all from

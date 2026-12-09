@@ -746,11 +746,8 @@ defmodule Armature.Components.Molecules do
       aria-pressed={if(is_boolean(@pressed), do: to_string(@pressed))}
       data-armature-icon-button
       {@rest}
-    >
-      <Atoms.icon :if={@icon} name={@icon} />
-      <Atoms.icon :if={!@icon}>{render_slot(@inner_block)}</Atoms.icon>
-      <span class={["armature-sr-only"]}>{@label}</span>
-    </Atoms.button>
+      phx-no-format
+    ><Atoms.icon :if={@icon} name={@icon} /><Atoms.icon :if={!@icon}>{render_slot(@inner_block)}</Atoms.icon><span class={["armature-sr-only"]}>{@label}</span></Atoms.button>
     """
   end
 
@@ -811,17 +808,14 @@ defmodule Armature.Components.Molecules do
       data-copied={@copied_text}
       data-failed={@failed_text}
       {@rest}
-    >
-      <code class={["armature-identifier"]}>{@value}</code>
-      <.square_icon_button {@button} />
-      <span
+      phx-no-format
+    ><code class={["armature-identifier"]}>{@value}</code><.square_icon_button {@button} /><span
         id={@id <> "-status"}
         class={["armature-identifier-status"]}
         role="status"
         aria-live="polite"
         phx-update="ignore"
-      ></span>
-    </span>
+      ></span></span>
     """
   end
 
