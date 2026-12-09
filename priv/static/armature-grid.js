@@ -15,7 +15,8 @@
  * button is a Tab stop, and a click or Enter activates it. When the hook
  * mounts, the grid becomes one tab stop. Tab enters it on the cell focused
  * last, else on a cell in the selected row, else on the first data cell.
- * The header row is part of the grid.
+ * The header row is part of the grid. A hidden row, such as the marker a
+ * stream-fed table keeps in its body, is not.
  *
  * Up and Down move one row, Left and Right one column, without wrapping.
  * Home and End move to the first and last cell in the row, and Ctrl+Home and
@@ -43,8 +44,12 @@
 
 import { CONTROLS, setTabStop } from "./armature-roving.js";
 
+// A hidden row, such as the marker a stream-fed table keeps in its body,
+// is not part of the grid.
 function rows(table) {
-  return Array.prototype.slice.call(table.rows);
+  return Array.prototype.filter.call(table.rows, function (row) {
+    return !row.hidden;
+  });
 }
 
 function cells(row) {
@@ -89,8 +94,10 @@ function selectedRow(table) {
 }
 
 function firstDataCell(table) {
-  var body = table.tBodies[0];
-  return body && body.rows[0] ? body.rows[0].cells[0] : null;
+  var body = rows(table).filter(function (row) {
+    return !headerRow(row);
+  });
+  return body[0] ? body[0].cells[0] : null;
 }
 
 function stopCell(hook) {

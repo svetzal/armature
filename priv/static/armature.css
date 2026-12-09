@@ -1852,7 +1852,9 @@
   /* During keyboard interaction, headings join the flow so they cannot obscure focus. */
   .armature-table-scroll:focus-within > .armature-table > thead > tr > th { position: static; }
   .armature-table .armature-numeric { text-align: end; font-variant-numeric: tabular-nums; }
-  .armature-table-striped > tbody > tr:nth-child(even) { background: var(--armature-stripe); }
+  /* Counts only rows that show, so a stream-fed table's hidden marker row does
+     not shift the stripes. :where keeps the specificity hover and selection beat. */
+  .armature-table-striped > tbody > tr:where(:nth-child(even of :not([hidden]))) { background: var(--armature-stripe); }
   .armature-table > tbody > tr:hover, .armature-table > tbody > tr:focus-within { background: var(--armature-hover); }
   .armature-table > tbody > tr.armature-row-selected { background: var(--armature-selected); }
   /* Sort headings read as heading text, not as boxed buttons. They keep the
@@ -1890,6 +1892,10 @@
   .armature-inspector > h2 { font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-record-header > div:first-child > h2 { font-size: var(--armature-text-heading); font-weight: var(--armature-weight-emphasis); margin: var(--armature-space-zero); }
   .armature-record-header > div:first-child > p, .armature-table-empty, .armature-list-empty { margin: var(--armature-space-zero); padding-block: var(--armature-space-3); }
+  /* A stream-fed table: only the browser knows whether rows remain. While the
+     hidden marker is the body's only row, the empty words stand in for the table. */
+  .armature-table-scroll:has(> .armature-table > tbody > .armature-table-stream-marker:only-child) > .armature-table { display: none; }
+  .armature-table-scroll:not(:has(> .armature-table > tbody > .armature-table-stream-marker:only-child)) > .armature-table-stream-empty { display: none; }
   .armature-inspector-workflow > .armature-split {
     margin-top: var(--armature-space-zero);
     gap: var(--armature-space-zero);

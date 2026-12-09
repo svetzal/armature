@@ -166,6 +166,9 @@ defmodule Example.UI.Examples do
     Armature.Catalogue.BaselineExamples.handle_event(event, params, state)
   end
 
+  @impl true
+  def streams(state), do: Armature.Catalogue.BaselineExamples.streams(state)
+
   attr :state, :map, required: true
   defp action(assigns) do
     ~H"""
@@ -183,6 +186,15 @@ and current state, and returns the next state. Keep callbacks free of
 persistence and external effects. All demonstrations share that state, including
 when navigating between related nodes. Refresh resets it. Use distinct event
 names; `catalogue:` is reserved. Return unchanged state for unknown events.
+
+An example that needs a LiveView stream names it in the optional `streams/1`
+callback, which returns a keyword list of stream names and their items for the
+current state. The catalogue streams each one through its own socket after
+`init/0` and after every event, again with `reset: true` whenever its items
+change, and render callbacks receive them as `@streams`. The baseline's
+`data_table` example streams `example_stream_records`; delegate `streams/1`
+to `Armature.Catalogue.BaselineExamples` as for the other callbacks, or that
+table takes its rows as a list.
 
 Returning `[]` renders “No examples supplied for this component.” Demo
 components can remain private and are not registered library components.

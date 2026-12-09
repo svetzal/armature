@@ -8,6 +8,39 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+### Added
+
+- `data_table` and `table_inspector` take a LiveView stream as `rows`, as
+  well as a list. Before, a stream raised "streams can only be consumed
+  directly by a for comprehension". A stream's rows keep its DOM ids, and
+  `row_id` (default: the item's `:id`) gives the id that selection sends.
+  Sorting, selection, focus and the grid keys behave as with a list. Only
+  the browser knows whether a stream has rows left, so a stream-fed table
+  always renders: its body holds a hidden marker row
+  (`.armature-table-stream-marker`), and the empty words, or the `empty`
+  slot, sit beside the table in `.armature-table-stream-empty`. The
+  stylesheet shows them in place of the table while the marker is the
+  body's only row. To sort, stream the rows again with `reset: true`; when
+  the selection changes, insert the rows that were and are now selected
+  again, because a stream redraws only the rows it is given. The table
+  never counts its rows, so counts and pages still come from the caller.
+  The contract records this as a Phoenix-only mechanism.
+- `Armature.Catalogue.Examples` has an optional `streams/1` callback. The
+  catalogue streams the items it returns through its own socket and passes
+  them to render callbacks as `@streams`. The baseline's `data_table`
+  example adds a stream-fed table; a catalogue that wraps
+  `BaselineExamples` should delegate `streams/1` too, or that table takes
+  its rows as a list.
+
+### Changed
+
+- The `ArmatureGrid` hook passes over hidden rows, such as a stream-fed
+  table's marker row, when it moves focus or chooses the Tab stop.
+- A striped table counts only the rows that show, so a hidden row does not
+  shift its stripes. The stripe rule's specificity drops to that of
+  `.armature-table-striped > tbody > tr`, below hover and selection, as
+  before.
+
 ## [0.6.1] - 2026-12-09
 
 A fix for 0.6.0. Nothing in the public surface changes: every class,

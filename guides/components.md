@@ -1602,6 +1602,47 @@ shows data, with no `select_event` and no sortable column, stays a plain
 table: a screen reader reads it with its own table commands, and its scroll
 region stays a Tab stop for scrolling.
 
+`rows` can also be a LiveView stream, for a table whose rows change a few
+at a time. The rows keep the stream's DOM ids, and `row_id` (default: the
+item's `:id`) gives the id that selection sends. The table looks and
+behaves as it does with a list: the same keys, sorting, selection and focus.
+A stream needs three things from the caller:
+
+- **Sorting.** Stream the rows again in the new order with `reset: true`.
+- **Selection.** A stream redraws only the rows you insert. When the
+  selection changes, insert the row that was selected and the row that now
+  is (`stream_insert/3`), so their selected state is redrawn.
+- **Emptiness.** Only the browser knows whether rows remain, so the table
+  always renders, with a hidden marker row in its body and the empty words,
+  or the `empty` slot, beside it. The stylesheet shows the words in place of
+  the table while the marker is the body's only row; the grid hook passes
+  over the marker.
+
+The table never counts its rows. Counts and pages come from the caller
+(`total` and the paging attributes of `table_inspector`), so a stream
+changes nothing there. Armature has no select-all.
+
+```heex
+<.data_table id="tenants" rows={@streams.tenants} caption="Tenants"
+  sort_by={@sort_by} sort_direction={@sort_direction} sort_event="sort"
+  select_event="select" selected_id={@selected_id} inspector_id="tenant">
+  <:col :let={tenant} label="Name" sort_key="name" row_label>{tenant.name}</:col>
+</.data_table>
+```
+
+```elixir
+def handle_event("select", %{"id" => id}, socket) do
+  previous = Tenants.get!(socket.assigns.selected_id)
+  current = Tenants.get!(id)
+
+  {:noreply,
+   socket
+   |> assign(:selected_id, id)
+   |> stream_insert(:tenants, previous)
+   |> stream_insert(:tenants, current)}
+end
+```
+
 ### The grid hook
 
 The `ArmatureGrid` hook gives a sorting or selecting `data_table` the keyboard

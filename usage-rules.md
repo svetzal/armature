@@ -136,6 +136,10 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - `data_table` takes `rows`, a `caption` and `:col` slots. Mark numeric columns
   `numeric`. Sorting sends `sort_event` with the column's `sort_key`; the
   application owns ordering, filtering and paging state.
+- `rows` may be a list or a LiveView stream (`@streams.records`). With a
+  stream, sort by streaming again with `reset: true`, and insert the
+  previously and newly selected rows when the selection changes; a stream
+  redraws only the rows it is given.
 - Selectable rows: set `select_event`, `selected_id` and `inspector_id`, and
   mark one column `row_label`. That column's content becomes the row's only
   button. A selectable row contains exactly one action. For rows that need more
