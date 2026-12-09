@@ -10,9 +10,9 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [0.6.0] - 2026-12-09
 
-Six components and a radio group layout that come from Armature's consumer
-applications, by Stacey's decision on 2026-12-09, and four new LiveView
-hooks. This minor release changes the public surface; read "Upgrading from
+Five components and radio group descriptions and cards, all from
+Armature's consumer applications by Stacey's decision on 2026-12-09, with
+four new LiveView hooks. This minor release changes the public surface; read "Upgrading from
 0.5" first.
 
 ### Upgrading from 0.5
