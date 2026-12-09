@@ -116,6 +116,38 @@ version can break the public surface, and its changelog entry says
 how to migrate. Record every change under `## [Unreleased]` in
 `CHANGELOG.md`. Publishing to Hex needs Stacey's approval.
 
+### Releasing
+
+A release happens only when Stacey calls it. When she has, follow these
+steps in order:
+
+1. Sync `main` (`git pull --rebase`) and confirm the working tree is clean.
+2. Choose the version. Before 1.0.0, a release that changes the public
+   surface is a minor version; one that only fixes is a patch.
+3. In `CHANGELOG.md`, move everything under `## [Unreleased]` into
+   `## [X.Y.Z] - YYYY-MM-DD` and leave `## [Unreleased]` empty. When the
+   public surface changed, start the section with an "Upgrading from" part
+   that names each changed selector and attribute, every hook a consumer
+   must register (with its import line), and every other break. Compare
+   `git log vPREVIOUS..main` with the section and add what is missing.
+   Update the compare links at the end of the file.
+4. Set `@version` in `mix.exs` to `X.Y.Z`, and the version in the README's
+   status line and install snippet.
+5. Run every gate in `.hone-gates.json`, then `mix hex.build`, and check
+   that the package lists the hooks in `priv/static`.
+6. Commit the changelog, version and README together as
+   `Release X.Y.Z`, and push `main`.
+7. Tag the commit `vX.Y.Z` and push the tag.
+8. Create the GitHub release with that changelog section as its notes:
+   `gh release create vX.Y.Z --title vX.Y.Z --notes-file <section file>`.
+   Publishing the release starts the `publish-hex` job in
+   `.github/workflows/build.yml`, which checks that the tag matches
+   `@version` and publishes with the `HEX_API_KEY` repository secret.
+9. Check that run's result once (`gh run list --workflow build.yml
+   --event release`, then `gh run watch <id>`), and confirm with
+   `mix hex.info armature` that the version is on Hex. If the job fails,
+   stop and report it; do not publish again by hand.
+
 ## Quality gates
 
 Run all of these before you commit. All must pass.

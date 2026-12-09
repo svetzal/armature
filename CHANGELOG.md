@@ -8,6 +8,112 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+Many new components, each with its entry in the UX contract shared with
+armature-egui, and nineteen new LiveView hooks. This minor release changes
+the public surface; read "Upgrading from 0.4" first.
+
+### Upgrading from 0.4
+
+#### Test selectors
+
+- A selectable `data_table` row carries the selection as `aria-selected` on
+  the row. The row-label button no longer has `aria-pressed`. Replace
+  `button[aria-pressed=true]` in a table with `tr[aria-selected=true]`.
+- `pagination` marks Previous on the first page and Next on the last page
+  `aria-disabled="true"` instead of `disabled`, and the button stays
+  focusable. Replace `button[disabled]` with `[aria-disabled=true]`.
+- `pagination`'s buttons have the ids `<id>-previous` and `<id>-next` and
+  no `aria-label`; their names are "Previous" and "Next", not "Previous
+  page" and "Next page". Replace `button[aria-label='Next page']` with
+  `#<id>-next`.
+- The classes `.armature-sort`, `.armature-sort-hint` and
+  `.armature-row-select` are gone. Select a sort button with
+  `.armature-table thead .armature-button` or `th[aria-sort] .armature-button`,
+  and a row's selection button with `.armature-clickable-row .armature-button`.
+- A sorting or selecting table's scroll region is no longer a Tab stop; the
+  grid is.
+- `grouped_nav`'s narrow-screen form has `phx-submit` only. A test that sent
+  a change to it should submit it.
+
+#### Hooks to register
+
+0.4.0 shipped one hook, `ArmatureToolbar`. 0.5.0 adds `ArmatureList`, `ArmatureGrid`, `ArmatureMenu`, `ArmatureDialog`, `ArmatureToasts`, `ArmatureTabs`, `ArmatureDateTime`, `ArmatureSearch`, `ArmatureCalendar`, `ArmatureDatePicker`, `ArmatureCombobox`, `ArmatureTree`, `ArmatureTreegrid`, `ArmatureSplitter`, `ArmatureSlider`, `ArmatureFeed`, `ArmatureConversation`, `ArmatureAttachments`, `ArmatureComposer`. Each
+component that names a hook still works with Tab, Enter and Space without
+it, but its arrow keys and focus handling need it. Register all of them:
+
+```javascript
+import ArmatureToolbar from "../../deps/armature/priv/static/armature-toolbar.js";
+import ArmatureList from "../../deps/armature/priv/static/armature-list.js";
+import ArmatureGrid from "../../deps/armature/priv/static/armature-grid.js";
+import ArmatureMenu from "../../deps/armature/priv/static/armature-menu.js";
+import ArmatureDialog from "../../deps/armature/priv/static/armature-dialog.js";
+import ArmatureToasts from "../../deps/armature/priv/static/armature-toasts.js";
+import ArmatureTabs from "../../deps/armature/priv/static/armature-tabs.js";
+import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time.js";
+import ArmatureSearch from "../../deps/armature/priv/static/armature-search.js";
+import ArmatureCalendar from "../../deps/armature/priv/static/armature-calendar.js";
+import ArmatureDatePicker from "../../deps/armature/priv/static/armature-date-picker.js";
+import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js";
+import ArmatureTree from "../../deps/armature/priv/static/armature-tree.js";
+import ArmatureTreegrid from "../../deps/armature/priv/static/armature-treegrid.js";
+import ArmatureSplitter from "../../deps/armature/priv/static/armature-splitter.js";
+import ArmatureSlider from "../../deps/armature/priv/static/armature-slider.js";
+import ArmatureFeed from "../../deps/armature/priv/static/armature-feed.js";
+import ArmatureConversation from "../../deps/armature/priv/static/armature-conversation.js";
+import ArmatureAttachments from "../../deps/armature/priv/static/armature-attachments.js";
+import ArmatureComposer from "../../deps/armature/priv/static/armature-composer.js";
+
+let liveSocket = new LiveSocket("/live", Socket, {
+  hooks: {
+    ArmatureToolbar,
+    ArmatureList,
+    ArmatureGrid,
+    ArmatureMenu,
+    ArmatureDialog,
+    ArmatureToasts,
+    ArmatureTabs,
+    ArmatureDateTime,
+    ArmatureSearch,
+    ArmatureCalendar,
+    ArmatureDatePicker,
+    ArmatureCombobox,
+    ArmatureTree,
+    ArmatureTreegrid,
+    ArmatureSplitter,
+    ArmatureSlider,
+    ArmatureFeed,
+    ArmatureConversation,
+    ArmatureAttachments,
+    ArmatureComposer
+  },
+  params: { _csrf_token: csrfToken },
+});
+```
+
+Several hooks import `armature-roving.js` from beside them. A bundler that
+reads the hooks from `deps/` or `vendor/` follows that import; if you copy
+hook files by hand, copy `armature-roving.js` too.
+
+#### Other breaking changes
+
+- `grouped_nav`'s narrow-screen picker no longer navigates when the select
+  changes. It has a Go button and sends `destination` on submit. Its prompt
+  default is "Choose a destination" (pass `prompt` to keep the old words),
+  and its hint default is "Choose a page, then Go.".
+- `Armature.Registry.snapshot/2` returns an `%Armature.Registry.Snapshot{}`
+  and `Armature.Tokens.all/0` returns `%Armature.Tokens.Token{}` structs.
+  Field access keeps working; bracket access (`token[:name]`) does not. A
+  hand-built snapshot map passed to a check must become the struct.
+- `Armature.Tokens.Values.check!/1` fails when a required contrast pair
+  depends on a declaration it cannot evaluate, instead of passing. Keep
+  contract colour overrides on the documented theme selectors.
+- Every date, time and date and time input hides the browser's picker
+  indicator. Use `date_picker` where a person needs a calendar.
+- A panel's heading uses `--armature-weight-emphasis`.
+
+
 ### Added
 
 - A `composer` organism, with the `ArmatureComposer` hook: where the
@@ -383,6 +489,14 @@ Until 1.0.0, a minor version can change the public surface.
     an ancestor is no longer reset to the default inside one.
   - No migration is needed. Overrides written against
     `:root, [data-armature-theme]` keep working.
+- `panel`'s heading uses `--armature-weight-emphasis`, as every other
+  component heading does.
+- Update the development and test dependency `lazy_html` from 0.1.13 to
+  0.1.14.
+- Update `phoenix` from 1.8.15 to 1.8.17, `plug` from 1.20.3 to 1.20.4 and
+  `yaml_elixir` from 2.12.2 to 2.13.0 in the lock, for the advisories
+  EEF-CVE-2026-128361, EEF-CVE-2026-129344, EEF-CVE-2026-120287 and
+  EEF-CVE-2026-140436, with `telemetry` and `websock_adapter` following.
 - Update the browser-test dependency `@playwright/test` from 1.64.1 to 1.65.0.
 - Update the browser-test dependency `@playwright/test` from 1.65.0 to 1.65.1.
 - Update the browser-test dependency `@playwright/test` from 1.65.1 to 1.65.2.
@@ -934,7 +1048,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/svetzal/armature/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/svetzal/armature/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/svetzal/armature/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/svetzal/armature/compare/v0.3.0...v0.3.1
