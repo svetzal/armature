@@ -30,7 +30,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
   def example(:radio_group),
     do: %{
       description:
-        "Arrow keys move and choose, and wrap; Collect in store is disabled and skipped. Contact has no choice yet and shows an error.",
+        "Arrow keys move and choose, and wrap; Collect in store is disabled and skipped. Plan is the cards layout: each card describes its choice, a click anywhere on it checks it, and Enterprise is disabled. Reminders describes one option in the list layout. Contact has no choice yet and shows an error.",
       render: &radio_group_demo/1
     }
 
@@ -149,6 +149,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       distance: "12",
       identifier_record: 142,
       launch_stage: 1,
+      plan: "starter",
       working_steps: [
         %{id: "example-working-request", title: "Read the request", state: "done"},
         %{id: "example-working-customer", title: "Look up the customer", state: "running"}
@@ -220,6 +221,10 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   def handle_event("example:trace-next", _params, state),
     do: %{state | working_steps: next_working_step(state.working_steps)}
+
+  def handle_event("example:plan", %{"plan" => plan}, state)
+      when plan in ~w(starter team),
+      do: %{state | plan: plan}
 
   def handle_event("example:launch-advance", _params, state),
     do: %{state | launch_stage: rem(state.launch_stage + 1, 4)}
@@ -421,33 +426,73 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   defp radio_group_demo(assigns) do
     ~H"""
-    <.form for={%{}} id="example-radio-form" phx-change="example:delivery">
-      <Layouts.stack>
+    <Layouts.stack>
+      <.form for={%{}} id="example-radio-form" phx-change="example:delivery">
+        <Layouts.stack>
+          <Molecules.radio_group
+            id="example-delivery"
+            name="delivery"
+            label="Delivery"
+            hint="Express arrives the next working day."
+            value={@state.delivery}
+            options={[
+              {"Standard", "standard"},
+              {"Express", "express"},
+              [key: "Collect in store", value: "collect", disabled: true],
+              {"Overnight", "overnight"}
+            ]}
+          />
+          <p role="status">Delivery: {@state.delivery}.</p>
+        </Layouts.stack>
+      </.form>
+      <.form for={%{}} id="example-plan-form" phx-change="example:plan">
+        <Layouts.stack>
+          <Molecules.radio_group
+            id="example-plan"
+            name="plan"
+            label="Plan"
+            layout="cards"
+            value={@state.plan}
+            options={[
+              [key: "Starter", value: "starter", description: "One site and email support."],
+              [
+                key: "Team",
+                value: "team",
+                description: "Five sites, shared logins and phone support."
+              ],
+              [
+                key: "Enterprise",
+                value: "enterprise",
+                description: "Talk to us first; it needs a contract.",
+                disabled: true
+              ]
+            ]}
+          />
+          <p role="status">Plan: {@state.plan}.</p>
+        </Layouts.stack>
+      </.form>
+      <.form for={%{}} id="example-reminder-form">
         <Molecules.radio_group
-          id="example-delivery"
-          name="delivery"
-          label="Delivery"
-          hint="Express arrives the next working day."
-          value={@state.delivery}
+          id="example-reminder"
+          name="reminder"
+          label="Reminders"
+          value="day"
           options={[
-            {"Standard", "standard"},
-            {"Express", "express"},
-            [key: "Collect in store", value: "collect", disabled: true],
-            {"Overnight", "overnight"}
+            [key: "A day before", value: "day", description: "Sent at 9:00 the day before."],
+            [key: "An hour before", value: "hour"]
           ]}
         />
-        <p role="status">Delivery: {@state.delivery}.</p>
-      </Layouts.stack>
-    </.form>
-    <.form for={%{}} id="example-contact-form">
-      <Molecules.radio_group
-        id="example-contact"
-        name="contact"
-        label="Contact"
-        options={[{"Email", "email"}, {"Phone", "phone"}, {"Post", "post"}]}
-        errors={["Choose how to contact you."]}
-      />
-    </.form>
+      </.form>
+      <.form for={%{}} id="example-contact-form">
+        <Molecules.radio_group
+          id="example-contact"
+          name="contact"
+          label="Contact"
+          options={[{"Email", "email"}, {"Phone", "phone"}, {"Post", "post"}]}
+          errors={["Choose how to contact you."]}
+        />
+      </.form>
+    </Layouts.stack>
     """
   end
 

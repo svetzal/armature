@@ -32,6 +32,12 @@ consumer applications, by Stacey's decision on 2026-12-09.
   detail and optional numbers. The current step, or else the first running
   one, carries `aria-current="step"`; a running step's words are a polite
   status.
+- `radio_group` option descriptions and a cards layout. A keyword option's
+  `:description` is one line under its label that describes its radio
+  through `aria-describedby`. `layout="cards"` draws each option as a card
+  in equal columns that stack on a narrow row; a click anywhere on a card
+  checks its radio. The radios stay native, and `{label, value}` options
+  and the default list layout are unchanged.
 
 ### Changed
 

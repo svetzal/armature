@@ -119,7 +119,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
 | `collapsible` | `disclosure` | A button that shows or hides the content below it. |
 | `breadcrumb` | `link`, `icon` | A trail of links to the pages above the current one, then the current page. |
-| `radio_group` | `input`, `label` | A labelled choice of one among a few options, with hint and validation. |
+| `radio_group` | `input`, `label` | A labelled choice of one among a few options, with descriptions, a cards layout, hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
 | `message` | `timestamp` | One message in a conversation: who said it, when, the words and a status. |
@@ -388,6 +388,22 @@ options, use `field` with `type="select"`.
 <.radio_group field={@form[:delivery]} label="Delivery" hint="Express arrives the next working day."
   options={[{"Standard", "standard"}, {"Express", "express"},
             [key: "Collect in store", value: "collect", disabled: true]]} />
+```
+
+A keyword option can carry a `:description`: one line under its label that
+explains the choice, which describes its radio through `aria-describedby`.
+When the descriptions are what the reader compares, `layout="cards"` draws
+each option as a card that holds its radio, label and description. The
+cards fill the row in equal columns at least `--armature-layout-min-width`
+wide and stack on a narrow row. A click anywhere on a card checks its radio,
+the checked card is the selected surface, and the focus ring goes around
+the card. The keys are the same in both layouts, and existing `{label,
+value}` options need no change.
+
+```heex
+<.radio_group field={@form[:plan]} label="Plan" layout="cards"
+  options={[[key: "Starter", value: "starter", description: "One site and email support."],
+            [key: "Team", value: "team", description: "Five sites, shared logins and phone support."]]} />
 ```
 
 ```heex

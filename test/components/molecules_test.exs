@@ -441,6 +441,13 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "fieldset#delivery[disabled]")
     end
 
+    test "the list layout is the default, with no cards", %{doc: doc} do
+      refute present?(doc, "#delivery.armature-radio-cards")
+      refute present?(doc, "#delivery .armature-radio-card")
+      refute present?(doc, "#delivery [aria-describedby]")
+      refute present?(doc, "#delivery .armature-radio-description")
+    end
+
     test "binds to a form field" do
       form = Phoenix.Component.to_form(%{"size" => "l"}, as: :sample)
 
@@ -458,6 +465,57 @@ defmodule Armature.Components.MoleculesTest do
                doc,
                "fieldset#sample_size input#sample_size-1[name='sample[size]'][checked]"
              )
+    end
+  end
+
+  describe "radio_group descriptions and cards" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.radio_group
+            id="plan"
+            name="plan"
+            label="Plan"
+            layout="cards"
+            hint="Change it at any time."
+            value="team"
+            options={[
+              [key: "Starter", value: "starter", description: "One site."],
+              [key: "Team", value: "team"],
+              [key: "Enterprise", value: "enterprise", description: "Needs a contract.", disabled: true]
+            ]}
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "a description describes its own radio", %{doc: doc} do
+      assert attribute(doc, "#plan-0", "aria-describedby") == "plan-0-description"
+      assert text(doc, "p#plan-0-description.armature-radio-description") == "One site."
+      assert attribute(doc, "#plan-2", "aria-describedby") == "plan-2-description"
+    end
+
+    test "an option without a description has none to point at", %{doc: doc} do
+      refute present?(doc, "#plan-1[aria-describedby]")
+      refute present?(doc, "#plan-1-description")
+    end
+
+    test "the group keeps its own hint", %{doc: doc} do
+      assert attribute(doc, "#plan", "aria-describedby") == "plan-hint"
+    end
+
+    test "the cards layout draws each option as a card", %{doc: doc} do
+      assert present?(doc, "fieldset#plan.armature-radio-group.armature-radio-cards")
+
+      for index <- 0..2 do
+        assert present?(doc, "#plan .armature-check.armature-radio-card > #plan-#{index}")
+      end
+
+      assert present?(doc, "#plan-1[checked]")
+      assert present?(doc, "#plan-2[disabled]")
     end
   end
 

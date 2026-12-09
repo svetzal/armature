@@ -267,7 +267,8 @@ defmodule Armature.UI.Registry do
         level: :molecule,
         module: Molecules,
         function: :radio_group,
-        purpose: "A labelled choice of one among a few options, with hint and validation.",
+        purpose:
+          "A labelled choice of one among a few options, with descriptions, a cards layout, hint and validation.",
         uses: [:input, :label]
       },
       %Node{

@@ -1459,6 +1459,56 @@
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }
   .armature-radio-group > legend { padding: var(--armature-space-zero); margin-block-end: var(--armature-space-2); }
   .armature-radio-group > .armature-check { min-height: var(--armature-target-size); }
+  /* A radio's description is a small muted line directly below its label
+     and aligned with it: the row becomes a grid of the radio's column and
+     the words' column, and the description takes the words' column on a
+     line of its own, wherever the radio's own margins put the label. */
+  .armature-check:has(> .armature-radio-description) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--armature-space-2);
+    row-gap: var(--armature-space-zero);
+    align-content: center;
+  }
+  .armature-radio-description {
+    grid-column: 2;
+    margin: var(--armature-space-zero);
+    font-size: var(--armature-text-small);
+    color: var(--armature-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* Cards: each option is a card in equal columns at least the layout
+     width, stacking on a narrow row. The label's ::after covers the card,
+     so a click anywhere checks the radio. A checked card is the selected
+     surface in a selected-cue border; the focus ring goes around the card. */
+  .armature-radio-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--armature-layout-min-width)), 1fr));
+    gap: var(--armature-space-2);
+  }
+  .armature-radio-cards > :not(.armature-radio-card) { grid-column: 1 / -1; }
+  .armature-radio-cards .armature-radio-card {
+    position: relative;
+    box-sizing: border-box;
+    align-content: start;
+    align-items: center;
+    padding: var(--armature-space-3);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+    background: var(--armature-paper);
+  }
+  .armature-radio-card:hover { background: var(--armature-hover); }
+  .armature-radio-card .armature-label::after { content: ""; position: absolute; inset: var(--armature-space-zero); border-radius: inherit; }
+  .armature-radio-card:has(.armature-input:checked) { background: var(--armature-selected); border-color: var(--armature-selected-cue); }
+  .armature-radio-card .armature-input:focus-visible { outline: none; }
+  .armature-radio-card:has(.armature-input:focus-visible) {
+    outline: var(--armature-focus-width) solid var(--armature-focus);
+    outline-offset: var(--armature-focus-offset);
+  }
+  .armature-radio-card:has(.armature-input:disabled) { background: var(--armature-canvas); border-style: dashed; }
+  .armature-radio-card:has(.armature-input:disabled) .armature-radio-description { color: var(--armature-muted); }
+
   /* A disabled checkbox, switch or radio mutes its label the same way. */
   .armature-check:has(.armature-input:disabled) .armature-label { color: var(--armature-muted); cursor: not-allowed; }
 
