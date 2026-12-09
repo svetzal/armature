@@ -1454,6 +1454,38 @@
   .armature-attachment > .armature-button { flex: none; }
   .armature-attachments-empty { margin: var(--armature-space-zero); color: var(--armature-muted); }
 
+  /* Drop zone: a dashed panel whose contents are centred in a
+     column: the upload icon, the title, "or" and the Choose files control,
+     a label in the secondary button's style around a visually hidden file
+     input. While files are dragged over it, the border turns solid on the
+     selected surface, so the state is a shape as well as a colour. */
+  .armature-drop-zone {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--armature-space-2);
+    padding: var(--armature-space-6);
+    font-family: var(--armature-font-sans);
+    line-height: var(--armature-line-height);
+    font-size: var(--armature-text-base);
+    color: var(--armature-ink);
+    text-align: center;
+    background: var(--armature-canvas);
+    border: var(--armature-border-width) dashed var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+  }
+  .armature-drop-zone[data-armature-dragover] { background: var(--armature-selected); border-style: solid; border-color: var(--armature-selected-cue); }
+  .armature-drop-zone > .armature-icon { color: var(--armature-muted); }
+  .armature-drop-zone > p, .armature-drop-zone > .armature-errors > p { margin: var(--armature-space-zero); overflow-wrap: anywhere; }
+  .armature-drop-zone-title { font-weight: var(--armature-weight-emphasis); }
+  .armature-drop-zone-or { color: var(--armature-muted); }
+  .armature-drop-zone-choose { position: relative; }
+  .armature-drop-zone-choose:has(.armature-sr-only:focus-visible) {
+    outline: var(--armature-focus-width) solid var(--armature-focus);
+    outline-offset: var(--armature-focus-offset);
+  }
+
   /* A radio group is an unframed fieldset. Its legend has the label's
      style above one radio per row, and each radio matches the checkbox. */
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }

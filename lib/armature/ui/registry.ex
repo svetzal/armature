@@ -499,6 +499,15 @@ defmodule Armature.UI.Registry do
         uses: [:icon, :progress, :link, :icon_button]
       },
       %Node{
+        id: :drop_zone,
+        level: :organism,
+        module: Organisms,
+        function: :drop_zone,
+        purpose:
+          "Where a person drops files to upload, with a Choose files control for the keyboard.",
+        uses: [:icon]
+      },
+      %Node{
         id: :tabs,
         level: :organism,
         module: Organisms,

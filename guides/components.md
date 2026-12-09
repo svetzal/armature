@@ -28,8 +28,10 @@ and asks for more, the [conversation hook](#the-conversation-hook)
 keeps a conversation's newest message in view, the
 [composer hook](#the-composer-hook) makes Enter send, and the
 [attachments hook](#the-attachments-hook) keeps focus in place when a file
-leaves, the [timestamp hook](#the-timestamp-hook) keeps relative words
-current, and the [copy hook](#the-copy-hook) copies an identifier. Without its hook each composite still
+leaves, the [drop zone hook](#the-drop-zone-hook) shows that files dragged
+over a drop zone will be added, the [timestamp hook](#the-timestamp-hook)
+keeps relative words current, and the [copy hook](#the-copy-hook) copies an
+identifier. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -71,6 +73,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `conversation` | The `log` role on a scroll region | The log is one Tab stop; the controls inside messages follow it, then the jump control when it shows. With focus on the log, Up and Down scroll by a line, Page Up, Page Down, Space and Shift+Space by a page, and Home and End go to the oldest and newest message. Enter or Space on the jump control goes to the newest and moves focus to the log. |
 | `composer` | None | Enter, Ctrl+Enter and Cmd+Enter send; Shift+Enter and Alt+Enter start a new line. Enter belongs to an input method while it composes, and does nothing when the message is only spaces or Send is disabled. Tab moves from the text area to Send. |
 | `attachments` | None | Each file's link and remove button are Tab stops in page order; the group is not. Enter opens a file's link; Enter or Space on a remove button removes the file, and focus moves to the same control on the file in its place. |
+| `drop_zone` | None (native file input) | "Choose files" is one Tab stop; the zone is not. Enter or Space opens the system's file chooser. Dropping files is for a pointer only, and the control does everything a drop does. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `split` with a `resize_event` | Window Splitter | One Tab stop, between the regions. Left and Right move the separator one step toward the arrow, and stop at the minimum and maximum; Home and End go to the minimum and maximum. Up, Down, Page Up, Page Down and Enter do nothing. A drag moves it without moving focus. |
@@ -157,6 +160,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `conversation` | `button`, `icon` | A log of messages that keeps the newest in view while the reader is at it. |
 | `composer` | `field`, `button` | Where the reader writes their next message: a text area where Enter sends, and a send button. |
 | `attachments` | `icon`, `progress`, `link`, `icon_button` | Files that go with a message or a form, each with its state and controls. |
+| `drop_zone` | `icon` | Where a person drops files to upload, with a Choose files control for the keyboard. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -1031,6 +1035,51 @@ left, focus moves to the group. Register it beside the others:
 import ArmatureAttachments from "../../deps/armature/priv/static/armature-attachments.js"
 ```
 
+### Drop zones
+
+`drop_zone` is an **organism** where a person drops files to upload. It is
+a group named by its `title` ("Drop files here") that holds the upload icon,
+the title, "or" and a "Choose files" control: a label in the secondary
+button's style around the upload's `live_file_input`, hidden visually, so
+the keyboard path is the native file input. Enter or Space on it opens the
+system's file chooser, and the focus ring goes around the label. Files
+dropped anywhere on the zone are added as if chosen.
+
+Pass the upload's config as `upload`. What it accepts, how many files and
+how large is yours, from `allow_upload/3`: say so in `hint`, and give a
+refusal in your own words as `errors`, which also make the control invalid.
+Put the zone inside the form with the upload's `phx-change`. The zone does
+not list the files: pair it with `attachments`, mapping each entry to a
+file.
+
+```heex
+<.form for={%{}} id="upload-form" phx-change="validate-upload">
+  <.drop_zone id="documents" upload={@uploads.documents}
+    hint="PDF or image, up to 10 MB." errors={upload_words(@uploads.documents)} />
+  <.attachments id="documents-files" label="Files to attach" remove_event="cancel-upload">
+    <:file :for={entry <- @uploads.documents.entries} id={"file-" <> entry.ref}
+      name={entry.client_name} progress={entry.progress}
+      state={if entry.done?, do: "ready", else: "uploading"} />
+  </.attachments>
+</.form>
+```
+
+The words are `title`, `or_text` ("or") and `choose_text` ("Choose files").
+
+### The drop zone hook
+
+The `ArmatureDropZone` hook shows the drop state. While files are dragged
+over the zone it carries `data-armature-dragover`, and the zone turns from a
+dashed canvas panel to the selected surface with a solid border. The state
+ends when the files leave, are dropped or the drag is cancelled; a drag of
+something that is not files leaves the zone at rest. LiveView's
+`phx-drop-target` adds the files; without the hook a drop still works, with
+no drop state. Register it beside the others:
+
+```javascript
+import ArmatureDropZone from "../../deps/armature/priv/static/armature-drop-zone.js"
+```
+
 ## Calendars and dates
 
 `calendar` is an **organism**: a month grid for choosing a day, under the
@@ -1162,7 +1211,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments, ArmatureComposer, ArmatureDropZone, ArmatureTimestamp, ArmatureCopy },
   params: { _csrf_token: csrfToken },
 })
 ```

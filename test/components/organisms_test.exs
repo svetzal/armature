@@ -1834,6 +1834,80 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "drop_zone" do
+    setup do
+      upload =
+        %Phoenix.LiveView.Socket{}
+        |> Phoenix.LiveView.allow_upload(:documents, accept: ~w(.pdf), max_entries: 2)
+        |> then(& &1.assigns.uploads.documents)
+
+      doc =
+        document(
+          fn assigns ->
+            ~H"""
+            <Organisms.drop_zone id="documents" upload={@upload} hint="PDF, up to 2 MB." />
+            <Organisms.drop_zone
+              id="refused"
+              upload={@upload}
+              title="Drop the signed copy"
+              or_text="ou"
+              choose_text="Choose a file"
+              errors={["Attach up to two files."]}
+            />
+            """
+          end,
+          %{upload: upload}
+        )
+
+      %{doc: doc, upload: upload}
+    end
+
+    test "is a group named by its title and described by its hint", %{doc: doc} do
+      assert present?(doc, "#documents[role=group][aria-labelledby=documents-title]")
+      assert text(doc, "#documents-title") == "Drop files here"
+      assert attribute(doc, "#documents", "aria-describedby") == "documents-hint"
+      assert text(doc, "#documents-hint") == "PDF, up to 2 MB."
+    end
+
+    test "is the upload's drop target, with the drop zone hook", %{doc: doc, upload: upload} do
+      assert attribute(doc, "#documents", "phx-drop-target") == upload.ref
+      assert attribute(doc, "#documents", "phx-hook") == "ArmatureDropZone"
+    end
+
+    test "the control is the upload's file input inside a label named Choose files", %{
+      doc: doc,
+      upload: upload
+    } do
+      selector = "#documents label.armature-button.armature-button-secondary"
+      assert text(doc, selector) == "Choose files"
+
+      assert present?(
+               doc,
+               "#{selector} > input[type=file][id='#{upload.ref}'].armature-sr-only[accept='.pdf'][multiple]"
+             )
+
+      assert attribute(doc, "#documents input[type=file]", "aria-describedby") == "documents-hint"
+      refute present?(doc, "#documents input[aria-invalid]")
+    end
+
+    test "errors describe the group and the control, and make it invalid", %{doc: doc} do
+      assert attribute(doc, "#refused", "aria-describedby") == "refused-errors"
+      assert attribute(doc, "#refused input[type=file]", "aria-describedby") == "refused-errors"
+      assert present?(doc, "#refused input[aria-invalid=true]")
+      assert text(doc, "#refused-errors") == "Attach up to two files."
+    end
+
+    test "every word is a parameter", %{doc: doc} do
+      assert text(doc, "#refused-title") == "Drop the signed copy"
+      assert text(doc, "#refused .armature-drop-zone-or") == "ou"
+      assert text(doc, "#refused label") == "Choose a file"
+    end
+
+    test "the upload icon is decorative", %{doc: doc} do
+      assert present?(doc, "#documents > .armature-icon[aria-hidden=true]")
+    end
+  end
+
   describe "attachments" do
     test "a named group holding a list of files, a ready file with an href named by a link" do
       doc =

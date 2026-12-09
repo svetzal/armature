@@ -1380,6 +1380,81 @@ defmodule Armature.Components.Organisms do
     """
   end
 
+  @doc """
+  Where a person drops files to upload, with a "Choose files" control for
+  everyone who does not drag: a named group that holds the upload icon, the
+  title, "or" and the control.
+
+  `upload` is the upload's config, such as `@uploads.documents`, from
+  `Phoenix.LiveView.allow_upload/3`; what it accepts, how many files and how
+  large is the application's, and the control opens the system's file
+  chooser for it. Files dropped anywhere on the zone are added as if chosen.
+  Put the zone inside the form that has the upload's `phx-change`, and list
+  the files with `attachments/1`, which shows each one's progress, errors
+  and remove button.
+
+  `hint` says what the upload accepts, and `errors` are the application's
+  words for a refusal, such as from `Phoenix.Component.upload_errors/1`.
+  Both describe the group and the control, and the control is invalid
+  while errors show.
+
+  Register the `ArmatureDropZone` hook: while files are dragged over the
+  zone it carries `data-armature-dragover`, and the zone shows that a drop
+  adds them. `title` ("Drop files here"), `or_text` ("or") and
+  `choose_text` ("Choose files") are the words.
+  """
+  attr(:id, :string, required: true)
+  attr(:upload, Phoenix.LiveView.UploadConfig, required: true)
+  attr(:title, :string, default: "Drop files here")
+  attr(:or_text, :string, default: "or")
+  attr(:choose_text, :string, default: "Choose files")
+  attr(:hint, :string, default: nil)
+  attr(:errors, :list, default: [])
+  attr(:rest, :global)
+
+  def drop_zone(assigns) do
+    descriptions =
+      [assigns.hint && assigns.id <> "-hint", assigns.errors != [] && assigns.id <> "-errors"]
+      |> Enum.filter(& &1)
+      |> Enum.join(" ")
+
+    assigns =
+      assign(assigns,
+        describedby: if(descriptions == "", do: nil, else: descriptions),
+        invalid: if(assigns.errors != [], do: "true", else: nil)
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-drop-zone"]}
+      role="group"
+      aria-labelledby={@id <> "-title"}
+      aria-describedby={@describedby}
+      phx-drop-target={@upload.ref}
+      phx-hook="ArmatureDropZone"
+      {@rest}
+    >
+      <Atoms.icon name="upload" />
+      <p id={@id <> "-title"} class={["armature-drop-zone-title"]}>{@title}</p>
+      <p class={["armature-drop-zone-or"]}>{@or_text}</p>
+      <label class={["armature-button", "armature-button-secondary", "armature-drop-zone-choose"]}>
+        {@choose_text}
+        <.live_file_input
+          upload={@upload}
+          class="armature-sr-only"
+          aria-describedby={@describedby}
+          aria-invalid={@invalid}
+        />
+      </label>
+      <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
+      <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
+        <p :for={error <- @errors}>{error}</p>
+      </div>
+    </div>
+    """
+  end
+
   defp attachment_state(file), do: file[:state] || "ready"
 
   defp fill_name(text, name), do: String.replace(text, "%{name}", name)

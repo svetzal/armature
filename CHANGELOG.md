@@ -38,6 +38,14 @@ consumer applications, by Stacey's decision on 2026-12-09.
   in equal columns that stack on a narrow row; a click anywhere on a card
   checks its radio. The radios stay native, and `{label, value}` options
   and the default list layout are unchanged.
+- `drop_zone` organism: where a person drops files to upload, with a
+  "Choose files" control, a label in the secondary button's style around the
+  upload's visually hidden `live_file_input`, so the keyboard path is the
+  native file input. The `hint` and `errors` describe the zone and the
+  control. The new `ArmatureDropZone` hook shows the drop state while files
+  are dragged over it. Pair it with `attachments` to list the files.
+- The catalogue has an upload for examples, `@uploads.catalogue_files`,
+  passed to every example beside `@state`.
 
 ### Changed
 

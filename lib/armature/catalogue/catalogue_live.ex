@@ -22,7 +22,14 @@ defmodule Armature.Catalogue.CatalogueLive do
     state = if function_exported?(examples, :init, 0), do: examples.init(), else: %{}
 
     {:cont,
-     assign(socket,
+     socket
+     |> allow_upload(:catalogue_files,
+       accept: ~w(.pdf .png .jpg .jpeg .txt),
+       max_entries: 3,
+       max_file_size: 2_000_000,
+       auto_upload: true
+     )
+     |> assign(
        title: title,
        nodes: registry.nodes(),
        examples_module: examples,
@@ -70,6 +77,11 @@ defmodule Armature.Catalogue.CatalogueLive do
 
   def handle_event("catalogue:width", _params, socket), do: {:noreply, socket}
 
+  # The catalogue's upload is for examples of uploading, such as the drop
+  # zone's; removing a file cancels its entry.
+  def handle_event("catalogue:upload-cancel", %{"id" => "example-upload-" <> ref}, socket),
+    do: {:noreply, cancel_upload(socket, :catalogue_files, ref)}
+
   def handle_event("catalogue:" <> _event, _params, socket), do: {:noreply, socket}
 
   def handle_event(event, params, socket) do
@@ -85,7 +97,8 @@ defmodule Armature.Catalogue.CatalogueLive do
 
   @impl true
   def render(assigns) do
-    previews = Enum.map(assigns.examples, &prepare_preview(&1, assigns.example_state))
+    previews =
+      Enum.map(assigns.examples, &prepare_preview(&1, assigns.example_state, assigns.uploads))
 
     assigns =
       assign(assigns,
@@ -215,8 +228,8 @@ defmodule Armature.Catalogue.CatalogueLive do
     """
   end
 
-  defp prepare_preview(example, state) do
-    content = example.render.(%{state: state, __changed__: nil})
+  defp prepare_preview(example, state, uploads) do
+    content = example.render.(%{state: state, uploads: uploads, __changed__: nil})
     html = Phoenix.HTML.Safe.to_iodata(content) |> IO.iodata_to_binary()
 
     Map.merge(example, %{content: content, html: html, isolated?: Preview.isolated?(html)})
