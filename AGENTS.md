@@ -137,7 +137,9 @@ steps in order:
 5. Run every gate in `.hone-gates.json`, then `mix hex.build`, and check
    that the package lists the hooks in `priv/static`.
 6. Commit the changelog, version and README together as
-   `Release X.Y.Z`, and push `main`.
+   `Release X.Y.Z`, and push `main`. Wait for that push's run of
+   `.github/workflows/build.yml` to pass. A release builds from the tag,
+   so a failing run on `main` stops the publish.
 7. Tag the commit `vX.Y.Z` and push the tag.
 8. Create the GitHub release with that changelog section as its notes:
    `gh release create vX.Y.Z --title vX.Y.Z --notes-file <section file>`.
