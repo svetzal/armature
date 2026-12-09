@@ -8,8 +8,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
-A fix for 0.6.0, to release as 0.6.1. Nothing in the public surface
-changes.
+## [0.6.1] - 2026-12-09
+
+A fix for 0.6.0. Nothing in the public surface changes: every class,
+attribute and hook is the same. The listed components' markup has no
+whitespace between its parts, so a test that compares their rendered HTML
+or text exactly can see fewer spaces and line breaks.
 
 ### Fixed
 
@@ -1233,7 +1237,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/svetzal/armature/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/svetzal/armature/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/svetzal/armature/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/svetzal/armature/compare/v0.4.0...v0.5.0
