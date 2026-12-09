@@ -32,6 +32,12 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - Use `collapsible` instead of `<details>`, with `open` held in assigns and
   flipped by its `event`, so a redraw never closes it. Stack collapsibles for
   an accordion.
+- Show a moment with `timestamp`, never a hand-formatted `<time>`: `at`, a
+  `format` of "date", "datetime" or "precise", and `missing_text` for what
+  no moment means. For "5 minutes ago", set `relative` with an `id` and
+  `now` taken in the LiveView, and register the `ArmatureTimestamp` hook
+  from `deps/armature/priv/static/armature-timestamp.js`. Never refresh a
+  relative time from the server on a timer.
 - Set `busy` on a `button` while the action it started runs, and clear it
   when the action ends. A quick action needs no busy state. Use `spinner`
   for a region that is loading.

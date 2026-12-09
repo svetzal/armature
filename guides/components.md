@@ -28,7 +28,8 @@ and asks for more, the [conversation hook](#the-conversation-hook)
 keeps a conversation's newest message in view, the
 [composer hook](#the-composer-hook) makes Enter send, and the
 [attachments hook](#the-attachments-hook) keeps focus in place when a file
-leaves. Without its hook each composite still
+leaves, and the [timestamp hook](#the-timestamp-hook) keeps relative words
+current. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -47,6 +48,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `progress` | Progress bar (native) | Not a Tab stop; no keys. |
 | `meter` | Meter (native) | Not a Tab stop; no keys. |
 | `message` | None | Not a Tab stop; no keys. A control in its note is a Tab stop of its own. |
+| `timestamp` | None | Not a Tab stop; no keys. |
 | `trace` | Disclosure (Show/Hide), twice over | The trace's button is one Tab stop; while open, Tab moves on to each step's button, and into a step's details while it is open. Enter or Space shows or hides the steps or a step's details; focus stays on the button. No arrow keys. |
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
@@ -95,6 +97,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `progress` | — | A labelled bar that shows determinate or indeterminate progress. |
 | `meter` | — | A labelled bar that shows a value in a known range, with an optional tone. |
 | `status` | — | A status expressed in words. |
+| `timestamp` | — | A moment in words, absolute or relative, with the exact moment for machines. |
 
 ## Layouts
 
@@ -117,7 +120,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `radio_group` | `input`, `label` | A labelled choice of one among a few options, with hint and validation. |
 | `facts` | — | Labelled record facts in a description list. |
 | `notice` | — | Static guidance or reported results with actions. |
-| `message` | — | One message in a conversation: who said it, when, the words and a status. |
+| `message` | `timestamp` | One message in a conversation: who said it, when, the words and a status. |
 | `trace` | `disclosure`, `spinner`, `icon` | The steps behind a reply, each with its state, collapsed by default. |
 | `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
@@ -1672,6 +1675,55 @@ search across the complete set, text and numeric sorting, 10/25/50 page sizes,
 selection retained across search and paging, and the no-results empty state
 (search for "no match"). Its theme controls exercise
 the same table, hover, selected and focus tokens in light and dark modes.
+
+## Times and identifiers
+
+`timestamp` is an **atom** for a moment in words. It renders a `<time>`
+whose `datetime` carries the exact moment in UTC, so the words can be short
+and a machine still has the value. `at` is a `DateTime`, a `NaiveDateTime`
+(taken as UTC), a `Date`, an ISO 8601 string such as recorded evidence, or
+nil. `format` chooses the words:
+
+| `format` | Words |
+| --- | --- |
+| `"date"` | September 26, 2026 |
+| `"datetime"` (default) | September 26, 2026, 14:05 UTC |
+| `"precise"` | September 26, 2026, 14:05:09 UTC |
+
+```heex
+<.timestamp at={@site.published_at} format="date" missing_text="Never published" />
+<.timestamp at={@check.observed_at} label="Observed" />
+<.timestamp id="last-seen" at={@device.seen_at} relative now={@now} />
+```
+
+With no moment it shows `missing_text`, "Not recorded" by default, and no
+label. A string that is not a moment shows as it was recorded. Put your own
+words in the slot for a form the three cannot give, such as a shorter one;
+`datetime` still carries the exact moment. `message` renders its time this
+way.
+
+Set `relative` for how long ago or how far ahead: "just now" within a
+minute either way, then whole minutes, hours and days, such as "5 minutes
+ago" or "in 2 hours". The exact moment follows in `format`, in
+parentheses, as muted words: "5 minutes ago (September 26, 2026, 14:05
+UTC)". Every reader has the exact moment, so it never rests on a hover or
+a `title` (see the Tooltip row in the roadmap). A relative timestamp needs
+an `id` and `now`, the moment the server counts from; take it in your
+LiveView when you render, never in a component. The month names, "UTC" and
+the relative words are parameters, listed in the function's documentation.
+
+### The timestamp hook
+
+The `ArmatureTimestamp` hook keeps relative words current in the browser:
+they change within a second of the next whole unit passing, and the server
+never redraws to move a clock. One timer serves every timestamp on the
+page. The element is `phx-update="ignore"`, so LiveView updates only its
+`data-*` attributes; the hook copies the new moment and words from them.
+Register it beside the others:
+
+```javascript
+import ArmatureTimestamp from "../../deps/armature/priv/static/armature-timestamp.js"
+```
 
 ## Density and facts
 

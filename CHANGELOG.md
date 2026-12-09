@@ -8,6 +8,26 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+Planned as 0.6.0. The components in this release come from Armature's
+consumer applications, by Stacey's decision on 2026-12-09.
+
+### Added
+
+- `timestamp` atom: a moment in words as a `<time>` that carries the exact
+  moment in UTC. Three forms (`date`, `datetime`, `precise`), the
+  application's own words in the slot, an optional `label`, words for a
+  missing moment (`missing_text`, "Not recorded"), and recorded words that
+  are not a moment shown as recorded. `relative` says "5 minutes ago" and
+  shows the exact moment beside it in words; the new `ArmatureTimestamp`
+  hook keeps the words current in the browser. Its contract is in
+  `UX-CONTRACT.md`.
+
+### Changed
+
+- `message` renders its time with `timestamp`. Its `datetime` must be an
+  ISO 8601 date and time or date, and the `<time>` carries it in UTC, such
+  as `2026-12-08T10:42:00Z` for `2026-12-08T05:42:00-05:00`.
+
 ## [0.5.1] - 2026-12-08
 
 0.5.0 never reached Hex: its release run failed in the browser tests, so
