@@ -10,6 +10,7 @@ defmodule Armature.Components.Organisms do
   alias Armature.Components.Layouts
   alias Armature.Components.Molecules
   alias Phoenix.LiveView.JS
+  alias Phoenix.LiveView.LiveStream
 
   @column_attributes Attributes.columns()
   @ordering_attributes Attributes.ordering()
@@ -1733,6 +1734,18 @@ defmodule Armature.Components.Organisms do
   `caption_hidden` hides only the caption visually. Empty results use words:
   `empty_label` by default, or the optional `empty` slot, such as an
   `empty_state/1`, in its place, inside the table's scroll region.
+
+  `rows` is a list or a LiveView stream. A stream's rows keep the stream's
+  DOM ids, and `row_id` (default: the item's `:id`) applies to each item for
+  selection. Only the browser knows whether a stream has rows left, so the
+  table always renders, with a hidden marker row in its body and the empty
+  words beside it; the stylesheet shows the words in place of the table while
+  the marker is the body's only row. To sort a stream, stream the rows again
+  in the new order with `reset: true`. A stream redraws only the rows you
+  insert, so when the selection changes, insert the rows that were and are
+  now selected again, so their selected state is redrawn. The table never
+  counts its rows, so a stream changes nothing about counts and paging,
+  which the caller supplies.
   The sort button's name is `sort_label`, a function from the column label
   (default "Sort by Name"), so a translation controls word order.
 
@@ -1743,7 +1756,7 @@ defmodule Armature.Components.Organisms do
   region is the Tab stop.
   """
   attr(:id, :string, required: true)
-  attr(:rows, :list, required: true)
+  attr(:rows, :any, required: true, doc: "a list, or a stream from `@streams`")
   attr(:caption, :string, required: true)
   for {name, type, opts} <- @ordering_attributes, do: attr(name, type, opts)
   attr(:caption_hidden, :boolean, default: false)
@@ -1782,12 +1795,12 @@ defmodule Armature.Components.Organisms do
       role="region"
       aria-label={@caption}
     >
-      <p :if={@rows == [] && @empty == []} id={@id <> "-empty"} class={["armature-table-empty"]}>
-        {@empty_label}
-      </p>
-      {if @rows == [], do: render_slot(@empty)}
+      <.table_empty :if={!@stream? && @rows == []} id={@id} label={@empty_label} empty={@empty} />
+      <div :if={@stream?} class={["armature-table-stream-empty"]}>
+        <.table_empty id={@id} label={@empty_label} empty={@empty} />
+      </div>
       <table
-        :if={@rows != []}
+        :if={@stream? || @rows != []}
         id={@id}
         class={["armature-table", @striped && "armature-table-striped"]}
         data-density={@density}
@@ -1824,10 +1837,12 @@ defmodule Armature.Components.Organisms do
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id={@stream? && @id <> "-rows"} phx-update={@stream? && "stream"}>
+          <tr :if={@stream?} id={@id <> "-rows-empty"} class={["armature-table-stream-marker"]} hidden>
+          </tr>
           <tr
-            :for={{row, index} <- Enum.with_index(@rows)}
-            id={@id <> "-" <> to_string(@row_key.(row, index))}
+            :for={{dom_id, row} <- @entries}
+            id={dom_id}
             class={[
               @select_event && "armature-clickable-row",
               @select_event && @selected_id == @row_id.(row) && "armature-row-selected"
@@ -2127,21 +2142,54 @@ defmodule Armature.Components.Organisms do
 
   # Selection needs an identifier per row; plain tables only need distinct DOM
   # ids, so rows without one fall back to their position in this render.
+  # Each row becomes {dom_id, row}, the shape a stream's rows already have, so
+  # one comprehension renders both. A stream must reach it unconsumed.
+  defp assign_row_identity(%{rows: %LiveStream{}, row_id: nil} = assigns),
+    do: assigns |> assign(:row_id, &row_id/1) |> assign_row_identity()
+
+  defp assign_row_identity(%{rows: %LiveStream{}} = assigns),
+    do: assign(assigns, stream?: true, entries: assigns.rows)
+
   defp assign_row_identity(%{row_id: row_id} = assigns) when is_function(row_id, 1),
-    do: assign(assigns, row_key: fn row, _index -> row_id.(row) end)
+    do: assign_entries(assigns, fn row, _index -> row_id.(row) end)
 
   defp assign_row_identity(assigns) do
     cond do
       Enum.all?(assigns.rows, &(is_map(&1) and Map.has_key?(&1, :id))) ->
-        assign(assigns, row_id: & &1.id, row_key: fn row, _index -> row.id end)
+        assigns
+        |> assign(:row_id, &row_id/1)
+        |> assign_entries(fn row, _index -> row.id end)
 
       assigns.select_event ->
         raise ArgumentError,
               "selectable tables need a row identifier: pass row_id, or give every row an :id"
 
       true ->
-        assign(assigns, row_key: fn _row, index -> "row-#{index}" end)
+        assign_entries(assigns, fn _row, index -> "row-#{index}" end)
     end
+  end
+
+  defp row_id(row), do: row.id
+
+  defp assign_entries(assigns, row_key) do
+    entries =
+      Enum.with_index(assigns.rows, fn row, index ->
+        {assigns.id <> "-" <> to_string(row_key.(row, index)), row}
+      end)
+
+    assign(assigns, stream?: false, entries: entries)
+  end
+
+  # The words, or the caller's empty content, for a table with no rows.
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:empty, :list, required: true)
+
+  defp table_empty(assigns) do
+    ~H"""
+    <p :if={@empty == []} id={@id <> "-empty"} class={["armature-table-empty"]}>{@label}</p>
+    {render_slot(@empty)}
+    """
   end
 
   defp validate_selectable_columns!(%{select_event: nil}), do: :ok

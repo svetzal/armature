@@ -25,6 +25,9 @@ defmodule Armature.Catalogue.BaselineExamples do
   def init, do: Enum.reduce(@state_modules, %{}, &Map.merge(&2, &1.init()))
 
   @impl true
+  def streams(state), do: OrganismDemos.streams(state)
+
+  @impl true
   def handle_event(event, params, state),
     do: Enum.reduce(@state_modules, state, & &1.handle_event(event, params, &2))
 end

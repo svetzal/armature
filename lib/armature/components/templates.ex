@@ -120,9 +120,14 @@ defmodule Armature.Components.Templates do
   It is a clear action for the toolbar's search, so the `ArmatureSearch`
   hook returns focus to the emptied search input. An empty collection with no search keeps
   the table's own empty words.
+
+  `rows` is a list or a LiveView stream, as for `data_table/1`, which says
+  how a stream sorts, selects and shows its empty state. `total` and the
+  paging attributes come from the caller in either case, so the count and
+  the pages do not depend on the rows the table holds.
   """
   attr(:id, :string, required: true)
-  attr(:rows, :list, required: true)
+  attr(:rows, :any, required: true, doc: "a list, or a stream from `@streams`")
   attr(:caption, :string, required: true)
   attr(:search_event, :string, required: true)
   attr(:sort_event, :string, required: true)

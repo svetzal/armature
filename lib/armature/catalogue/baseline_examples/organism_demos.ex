@@ -3,6 +3,7 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   # Organism demonstrations, with the state and events they introduce.
   use Phoenix.Component
   alias Armature.Catalogue.BaselineExamples.RecordBrowser
+  alias Armature.Catalogue.Records
   alias Armature.Components.Atoms
   alias Armature.Components.Layouts
   alias Armature.Components.Molecules
@@ -19,7 +20,12 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   def example(:panel), do: %{render: &panel_demo/1}
 
   def example(:data_table),
-    do: %{description: RecordBrowser.description(), render: &data_table_demo/1}
+    do: %{
+      description:
+        RecordBrowser.description() <>
+          " The last table takes its rows from a LiveView stream: it sorts, selects and moves by keys the same way, and shows its empty words when every row is removed.",
+      render: &data_table_demo/1
+    }
 
   def example(:dialog),
     do: %{
@@ -208,8 +214,34 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       composed: [],
       compose_waiting: false,
       attached: @attached,
-      attached_next: 1
+      attached_next: 1,
+      streamed_filled: true,
+      streamed_sort_by: "name",
+      streamed_sort_direction: "asc",
+      streamed_selected: "R-001"
     }
+  end
+
+  @doc false
+  # The streamed table's rows, sorted, as the catalogue streams them. Each
+  # carries whether it is selected, so a change of selection changes the
+  # items and the catalogue streams them again: a stream redraws only the
+  # rows it is given.
+  def streams(state) do
+    rows =
+      if state.streamed_filled do
+        key = if state.streamed_sort_by == "score", do: & &1.score, else: & &1.name
+        direction = if state.streamed_sort_direction == "desc", do: :desc, else: :asc
+
+        Records.all()
+        |> Enum.take(6)
+        |> Enum.sort_by(&{key.(&1), &1.id}, direction)
+        |> Enum.map(&Map.put(&1, :selected, &1.id == state.streamed_selected))
+      else
+        []
+      end
+
+    [example_stream_records: rows]
   end
 
   # Articles arrive four at a time.
@@ -278,6 +310,21 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
     queue = "Queue #{length(state.queues) - 6}"
     %{state | queues: List.insert_at(state.queues, -2, queue), queue_note: "Added #{queue}."}
   end
+
+  def handle_event("example:stream-sort", %{"key" => key}, state) when key in ~w(name score) do
+    direction =
+      if state.streamed_sort_by == key && state.streamed_sort_direction == "asc",
+        do: "desc",
+        else: "asc"
+
+    %{state | streamed_sort_by: key, streamed_sort_direction: direction}
+  end
+
+  def handle_event("example:stream-select", %{"id" => id}, state),
+    do: %{state | streamed_selected: id}
+
+  def handle_event("example:stream-fill", %{"filled" => filled}, state),
+    do: %{state | streamed_filled: filled == "true"}
 
   def handle_event("example:choose", %{"destination" => destination}, state),
     do: %{state | destination: destination}
@@ -543,6 +590,9 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
   end
 
   attr(:state, :map, required: true)
+  # A catalogue whose examples module does not pass on streams/1 gives no
+  # stream; the table then takes the same rows as a list.
+  attr(:streams, :map, default: %{})
 
   defp data_table_demo(assigns) do
     ~H"""
@@ -579,6 +629,43 @@ defmodule Armature.Catalogue.BaselineExamples.OrganismDemos do
       <:col :let={row} label="Name" row_label>{row.name}{" "}<small>{row.group}</small></:col>
       <:col :let={row} label="Score" numeric>{row.score}</:col>
     </Organisms.data_table>
+    <h3>Rows from a stream</h3>
+    <Layouts.cluster>
+      <Atoms.button
+        id="example-stream-remove"
+        variant="secondary"
+        phx-click="example:stream-fill"
+        phx-value-filled="false"
+      >
+        Remove every row
+      </Atoms.button>
+      <Atoms.button
+        id="example-stream-restore"
+        variant="secondary"
+        phx-click="example:stream-fill"
+        phx-value-filled="true"
+      >
+        Put the rows back
+      </Atoms.button>
+    </Layouts.cluster>
+    <Organisms.data_table
+      id="example-stream-table"
+      density="compact"
+      rows={@streams[:example_stream_records] || streams(@state)[:example_stream_records]}
+      caption="Streamed records"
+      sort_by={@state.streamed_sort_by}
+      sort_direction={@state.streamed_sort_direction}
+      sort_event="example:stream-sort"
+      select_event="example:stream-select"
+      selected_id={@state.streamed_selected}
+      inspector_id="example-stream-details"
+    >
+      <:col :let={row} label="Name" sort_key="name" row_label>{row.name}</:col>
+      <:col :let={row} label="Score" numeric sort_key="score">{row.score}</:col>
+    </Organisms.data_table>
+    <Organisms.inspector id="example-stream-details" title="Selected streamed record">
+      <p>{@state.streamed_selected}</p>
+    </Organisms.inspector>
     """
   end
 

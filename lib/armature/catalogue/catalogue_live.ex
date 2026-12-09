@@ -36,8 +36,10 @@ defmodule Armature.Catalogue.CatalogueLive do
        example_state: state,
        theme: "auto",
        preview_width: "wide",
-       token_values: Armature.Tokens.Values.read(token_stylesheets)
-     )}
+       token_values: Armature.Tokens.Values.read(token_stylesheets),
+       streamed_examples: %{}
+     )
+     |> stream_examples(examples, state)}
   end
 
   @impl true
@@ -92,13 +94,33 @@ defmodule Armature.Catalogue.CatalogueLive do
         do: module.handle_event(event, params, socket.assigns.example_state),
         else: socket.assigns.example_state
 
-    {:noreply, assign(socket, example_state: state)}
+    {:noreply, socket |> assign(example_state: state) |> stream_examples(module, state)}
+  end
+
+  # Streams each example stream again, from the start, when its items change.
+  defp stream_examples(socket, module, state) do
+    if function_exported?(module, :streams, 1) do
+      Enum.reduce(module.streams(state), socket, fn {name, items}, socket ->
+        if socket.assigns.streamed_examples[name] == items do
+          socket
+        else
+          socket
+          |> stream(name, items, reset: true)
+          |> update(:streamed_examples, &Map.put(&1, name, items))
+        end
+      end)
+    else
+      socket
+    end
   end
 
   @impl true
   def render(assigns) do
     previews =
-      Enum.map(assigns.examples, &prepare_preview(&1, assigns.example_state, assigns.uploads))
+      Enum.map(
+        assigns.examples,
+        &prepare_preview(&1, assigns.example_state, assigns.uploads, assigns[:streams] || %{})
+      )
 
     assigns =
       assign(assigns,
@@ -228,8 +250,10 @@ defmodule Armature.Catalogue.CatalogueLive do
     """
   end
 
-  defp prepare_preview(example, state, uploads) do
-    content = example.render.(%{state: state, uploads: uploads, __changed__: nil})
+  defp prepare_preview(example, state, uploads, streams) do
+    content =
+      example.render.(%{state: state, uploads: uploads, streams: streams, __changed__: nil})
+
     html = Phoenix.HTML.Safe.to_iodata(content) |> IO.iodata_to_binary()
 
     Map.merge(example, %{content: content, html: html, isolated?: Preview.isolated?(html)})

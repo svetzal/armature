@@ -398,6 +398,62 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "a table given a stream" do
+    setup do
+      rows = [%{id: "R-1", name: "First"}, %{id: "R-2", name: "Second"}]
+      %{doc: stream_table_document(rows), empty: stream_table_document([])}
+    end
+
+    test "fills its body through phx-update", %{doc: doc} do
+      assert attribute(doc, "#streamed tbody#streamed-rows", "phx-update") == "stream"
+    end
+
+    test "rows keep the stream's DOM ids", %{doc: doc} do
+      assert text(doc, "#streamed-rows > tr#records-R-2 > td:first-child") == "Second"
+    end
+
+    test "selection sends the record's id, not the DOM id", %{doc: doc} do
+      assert present?(doc, "tr#records-R-1[phx-value-id=R-1] button[phx-value-id=R-1]")
+    end
+
+    test "marks the selected record's row", %{doc: doc} do
+      assert attribute(doc, "tr#records-R-1", "aria-selected") == "true"
+      assert attribute(doc, "tr#records-R-2", "aria-selected") == "false"
+    end
+
+    test "keeps the table, since only the browser knows whether rows remain", %{empty: doc} do
+      assert present?(doc, "table#streamed")
+    end
+
+    test "marks the empty body with a hidden row the browser can match", %{empty: doc} do
+      assert present?(doc, "#streamed-rows > tr#streamed-rows-empty[hidden]")
+    end
+
+    test "always carries its empty words, for the browser to show", %{doc: doc} do
+      assert text(doc, "#streamed-scroll > .armature-table-stream-empty > #streamed-empty") ==
+               "No records to display."
+    end
+  end
+
+  test "a stream gives its empty slot in place of the empty words" do
+    doc =
+      document(fn assigns ->
+        assigns = assign(assigns, :rows, record_stream([]))
+
+        ~H"""
+        <Organisms.data_table id="streamed" rows={@rows} caption="Records">
+          <:col :let={row} label="Name">{row.name}</:col>
+          <:empty>
+            <p id="no-records">Add a record to begin.</p>
+          </:empty>
+        </Organisms.data_table>
+        """
+      end)
+
+    assert present?(doc, ".armature-table-stream-empty > #no-records")
+    refute present?(doc, "#streamed-empty")
+  end
+
   test "tables render default density" do
     doc = density_document("default")
 
@@ -1640,6 +1696,34 @@ defmodule Armature.Components.OrganismsTest do
         """
       end,
       %{rows: rows}
+    )
+  end
+
+  defp record_stream(rows) do
+    %Phoenix.LiveView.Socket{private: %{lifecycle: %Phoenix.LiveView.Lifecycle{}}}
+    |> Phoenix.LiveView.stream(:records, rows)
+    |> then(& &1.assigns.streams.records)
+  end
+
+  defp stream_table_document(rows) do
+    document(
+      fn assigns ->
+        ~H"""
+        <Organisms.data_table
+          id="streamed"
+          rows={@rows}
+          caption="Records"
+          sort_event="order"
+          sort_by="name"
+          select_event="choose"
+          selected_id="R-1"
+          inspector_id="details"
+        >
+          <:col :let={row} label="Name" sort_key="name" row_label>{row.name}</:col>
+        </Organisms.data_table>
+        """
+      end,
+      %{rows: record_stream(rows)}
     )
   end
 

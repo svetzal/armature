@@ -125,6 +125,43 @@ defmodule Armature.Components.TemplatesTest do
       refute present?(doc, "aside[aria-live]")
     end
 
+    test "takes its rows from a stream" do
+      rows =
+        %Phoenix.LiveView.Socket{private: %{lifecycle: %Phoenix.LiveView.Lifecycle{}}}
+        |> Phoenix.LiveView.stream(:records, [%{id: "R-1", name: "Example"}])
+        |> then(& &1.assigns.streams.records)
+
+      doc =
+        document(
+          fn assigns ->
+            ~H"""
+            <Templates.table_inspector
+              id="browser"
+              rows={@rows}
+              caption="Records"
+              total={1}
+              page={1}
+              pages={1}
+              first={1}
+              last={1}
+              search_event="search"
+              sort_event="sort"
+              page_event="page"
+              select_event="select"
+              selected_id="R-1"
+            >
+              <:col :let={row} label="Name" row_label>{row.name}</:col>
+              <:details>Record R-1</:details>
+            </Templates.table_inspector>
+            """
+          end,
+          %{rows: rows}
+        )
+
+      assert text(doc, "#browser-table-rows > tr#records-R-1[aria-selected=true] button") ==
+               "Example"
+    end
+
     test "passes search_label to the toolbar" do
       doc =
         document(fn assigns ->
