@@ -1617,11 +1617,11 @@ defmodule Armature.Components.MoleculesTest do
       assert attribute(doc, "#s2-button", "aria-expanded") == "false"
       refute present?(doc, "#s2-details")
       refute present?(doc, "#s3-button")
-      assert text(doc, "#s3 .armature-trace-title") == "Draft"
-      assert text(doc, "#s1 .armature-trace-state") == "Fini"
-      assert text(doc, "#s2 .armature-trace-state") == "Échec"
-      assert text(doc, "#s3 .armature-trace-state [role=status]") == "En cours"
-      assert present?(doc, "#s2.armature-trace-step-error")
+      assert text(doc, "#s3 .armature-step-title") == "Draft"
+      assert text(doc, "#s1 .armature-step-state") == "Fini"
+      assert text(doc, "#s2 .armature-step-state") == "Échec"
+      assert text(doc, "#s3 .armature-step-state [role=status]") == "En cours"
+      assert present?(doc, "#s2.armature-step-error")
     end
   end
 
@@ -1789,5 +1789,96 @@ defmodule Armature.Components.MoleculesTest do
         render_component(&Molecules.identifier/1, value: "x", copy: true, id: "x")
       end
     end
+  end
+
+  describe "step_list" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.step_list id="launch" label="Launch stages" numbered>
+            <:step id="copy" title="Copy" state="done">Copied at noon.</:step>
+            <:step id="agent" title="Start the agent" state="running" />
+            <:step id="check" title="Check" state="error">No answer.</:step>
+            <:step id="open" title="Open" state="waiting" />
+          </Molecules.step_list>
+          <Molecules.step_list
+            id="flow"
+            label="Getting a number"
+            current_text="Vous êtes ici"
+            waiting_text="À venir"
+          >
+            <:step id="pick" title="Pick" state="current" />
+            <:step id="busy" title="Busy" state="running" />
+            <:step id="confirm" title="Confirm" state="waiting" />
+          </Molecules.step_list>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is an ordered list named by its label", %{doc: doc} do
+      assert present?(doc, "ol#launch[aria-label='Launch stages'][role=list]")
+      assert length(children(doc, "ol#launch")) == 4
+    end
+
+    test "each step reads its number, title, state words, then detail", %{doc: doc} do
+      assert text(doc, "li#copy") =~ ~r/^1\s+Copy\s+Done\s+Copied at noon\.$/
+    end
+
+    test "numbers show only when asked", %{doc: doc} do
+      refute present?(doc, "#flow .armature-step-number")
+    end
+
+    test "each state says itself in words", %{doc: doc} do
+      assert text(doc, "#agent .armature-step-state") == "Running"
+      assert text(doc, "#check .armature-step-state") == "Failed"
+      assert text(doc, "#open .armature-step-state") == "Not started"
+    end
+
+    test "the words are parameters", %{doc: doc} do
+      assert text(doc, "#pick .armature-step-state") == "Vous êtes ici"
+      assert text(doc, "#confirm .armature-step-state") == "À venir"
+    end
+
+    test "a running step's words are a polite status, and nothing else is live", %{doc: doc} do
+      assert text(doc, "#agent [role=status]") == "Running"
+      refute present?(doc, "#copy [role], #check [role], #open [role], #launch [aria-live]")
+    end
+
+    test "the first running step is current when no step is", %{doc: doc} do
+      assert present?(doc, "li#agent[aria-current=step]")
+      assert length(LazyHTML.to_tree(LazyHTML.query(doc, "#launch [aria-current]"))) == 1
+    end
+
+    test "a current step wins over a running one", %{doc: doc} do
+      assert present?(doc, "li#pick[aria-current=step]")
+      refute present?(doc, "li#busy[aria-current]")
+    end
+
+    test "a step without a detail has none", %{doc: doc} do
+      refute present?(doc, "#open .armature-step-detail")
+      assert text(doc, "#check .armature-step-detail") == "No answer."
+    end
+
+    test "the icons are decorative", %{doc: doc} do
+      for icon <- LazyHTML.to_tree(LazyHTML.query(doc, "#launch .armature-icon")) do
+        assert {"aria-hidden", "true"} in elem(icon, 1)
+      end
+    end
+  end
+
+  test "a step_list with no current or running step marks none" do
+    doc =
+      document(fn assigns ->
+        ~H"""
+        <Molecules.step_list label="Done">
+          <:step title="One" state="done" />
+        </Molecules.step_list>
+        """
+      end)
+
+    refute present?(doc, "[aria-current]")
   end
 end

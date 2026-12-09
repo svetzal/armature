@@ -303,6 +303,14 @@ defmodule Armature.UI.Registry do
         uses: [:disclosure, :spinner, :icon]
       },
       %Node{
+        id: :step_list,
+        level: :molecule,
+        module: Molecules,
+        function: :step_list,
+        purpose: "The stages of a piece of work or a flow, each with its state in words.",
+        uses: [:spinner, :icon]
+      },
+      %Node{
         id: :confirm_dialog,
         level: :molecule,
         module: Molecules,

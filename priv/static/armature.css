@@ -1356,28 +1356,52 @@
   .armature-composer { display: grid; gap: var(--armature-space-2); }
   .armature-composer-actions { display: flex; justify-content: flex-end; }
 
-  /* Trace: a disclosure over an ordered list of steps, indented to its
-     words. Each step is a row: its title (a disclosure at normal weight
-     when it has details) and its state at the inline end, an icon and
-     small muted words. Details follow, indented to the step's words. */
-  .armature-trace { font-family: var(--armature-font-sans); line-height: var(--armature-line-height); color: var(--armature-ink); }
-  .armature-trace-steps {
+  /* Step list: an ordered list with no surface. Each step is a row: its
+     number, its title (or a control in its place), and its state at the
+     inline end, an icon and small muted words. A waiting or current step
+     keeps the icon's space, so the words line up. The detail follows,
+     indented to the title. */
+  .armature-step-list {
     margin: var(--armature-space-zero);
     padding: var(--armature-space-zero);
-    padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control));
     list-style: none;
+    font-family: var(--armature-font-sans);
+    line-height: var(--armature-line-height);
+    color: var(--armature-ink);
   }
-  .armature-trace-row { display: flex; align-items: center; gap: var(--armature-space-2); min-block-size: var(--armature-target-size); }
-  .armature-trace-row > .armature-disclosure { flex: 1; inline-size: auto; min-inline-size: var(--armature-space-zero); font-weight: var(--armature-weight-normal); overflow-wrap: anywhere; }
-  .armature-trace-title {
-    flex: 1;
-    min-inline-size: var(--armature-space-zero);
-    padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control));
+  .armature-step-row { display: flex; align-items: center; gap: var(--armature-space-2); min-block-size: var(--armature-target-size); }
+  .armature-step-row > .armature-disclosure { flex: 1; inline-size: auto; min-inline-size: var(--armature-space-zero); font-weight: var(--armature-weight-normal); overflow-wrap: anywhere; }
+  .armature-step-number {
+    flex: none;
+    min-inline-size: var(--armature-text-large);
+    text-align: end;
     font-size: var(--armature-text-control);
+    color: var(--armature-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .armature-step-title { flex: 1; min-inline-size: var(--armature-space-zero); font-size: var(--armature-text-control); overflow-wrap: anywhere; }
+  .armature-step-current .armature-step-title { font-weight: var(--armature-weight-emphasis); }
+  .armature-step-state { display: inline-flex; flex: none; align-items: center; gap: var(--armature-space-control); font-size: var(--armature-text-small); color: var(--armature-muted); }
+  .armature-step-icon-space { inline-size: var(--armature-text-large); }
+  .armature-step-current .armature-step-state { color: var(--armature-ink); }
+  .armature-step-error .armature-step-state { color: var(--armature-error-emphasis); }
+  /* A detail has no padding of its own, so a step whose slot renders only
+     whitespace takes no room; the next row's height spaces it. */
+  .armature-step-detail {
+    font-size: var(--armature-text-small);
+    color: var(--armature-muted);
     overflow-wrap: anywhere;
   }
-  .armature-trace-state { display: inline-flex; flex: none; align-items: center; gap: var(--armature-space-control); font-size: var(--armature-text-small); color: var(--armature-muted); }
-  .armature-trace-step-error .armature-trace-state { color: var(--armature-error-emphasis); }
+  .armature-step-list-numbered .armature-step-detail { padding-inline-start: calc(var(--armature-text-large) + var(--armature-space-2)); }
+  .armature-step-detail > * { margin-block: var(--armature-space-zero); }
+
+  /* Trace: a disclosure over a step list, indented to its words. A step's
+     title is a disclosure at normal weight when it has details, and a
+     plain title is indented to a disclosure's words. Details follow,
+     indented to the step's words. */
+  .armature-trace { font-family: var(--armature-font-sans); line-height: var(--armature-line-height); color: var(--armature-ink); }
+  .armature-trace-steps { padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control)); }
+  .armature-trace-steps .armature-step-title { padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control)); }
   .armature-trace-details {
     padding-inline-start: calc(var(--armature-space-2) + var(--armature-text-large) + var(--armature-space-control));
     padding-block-end: var(--armature-space-2);

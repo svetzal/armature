@@ -50,6 +50,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `message` | None | Not a Tab stop; no keys. A control in its note is a Tab stop of its own. |
 | `timestamp` | None | Not a Tab stop; no keys. |
 | `identifier` | Button, for its copy button | Without copy, not a Tab stop. With copy, the button is one Tab stop; Enter and Space copy, and focus stays on the button. |
+| `step_list` | None | Not interactive; no keys. |
 | `trace` | Disclosure (Show/Hide), twice over | The trace's button is one Tab stop; while open, Tab moves on to each step's button, and into a step's details while it is open. Enter or Space shows or hides the steps or a step's details; focus stays on the button. No arrow keys. |
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
@@ -123,6 +124,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `notice` | — | Static guidance or reported results with actions. |
 | `message` | `timestamp` | One message in a conversation: who said it, when, the words and a status. |
 | `trace` | `disclosure`, `spinner`, `icon` | The steps behind a reply, each with its state, collapsed by default. |
+| `step_list` | `spinner`, `icon` | The stages of a piece of work or a flow, each with its state in words. |
 | `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
@@ -908,6 +910,39 @@ next message. Register it beside the others:
 ```javascript
 import ArmatureComposer from "../../deps/armature/priv/static/armature-composer.js"
 ```
+
+### Step lists
+
+`step_list` is a **molecule** for the stages of a piece of work, such as a
+launch or an order, or of a flow a person moves through. It is an ordered
+list named by `label`. Each `step` slot has a `title` and a `state`, and
+the words say the state:
+
+| `state` | Shows | Words |
+| --- | --- | --- |
+| `"waiting"` | no icon | Not started (`waiting_text`) |
+| `"current"` | no icon, the title emphasised | Current (`current_text`) |
+| `"running"` | a turning ring; the words are a polite status | Running (`running_text`) |
+| `"done"` | the check icon | Done (`done_text`) |
+| `"error"` | the circle-alert icon, in the error emphasis | Failed (`error_text`) |
+
+The current step, or else the first running one, carries
+`aria-current="step"`. Content in a step's slot is its detail, a small
+muted line under the title, such as why it failed or a `timestamp` of when
+it changed. `numbered` shows each step's number.
+
+```heex
+<.step_list id="launch" label="Launch stages" numbered running_text="In progress">
+  <:step title="Copy your system" state="done">
+    <.timestamp at={@launch.copied_at} />
+  </:step>
+  <:step title="Start the agent" state="running">Waiting for its first report.</:step>
+  <:step title="Open to visitors" state="waiting" />
+</.step_list>
+```
+
+A `trace` draws its steps with the same markup, so the two never drift
+apart.
 
 ### Traces
 
