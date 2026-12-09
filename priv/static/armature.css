@@ -1664,7 +1664,10 @@
     white-space: normal;
   }
   .armature-empty-state-title { margin: var(--armature-space-zero); font-size: var(--armature-text-base); font-weight: var(--armature-weight-emphasis); }
-  .armature-empty-state-description { color: var(--armature-muted); }
+  /* After a title the explanation is muted; alone, it is the one message
+     and reads in ink. */
+  .armature-empty-state-description { color: var(--armature-ink); }
+  .armature-empty-state-title + .armature-empty-state-description { color: var(--armature-muted); }
   .armature-empty-state-description p { margin: var(--armature-space-zero); }
   .armature-empty-state-actions {
     display: flex;

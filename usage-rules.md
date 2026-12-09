@@ -240,8 +240,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - A success, warning or error notice shows a tone icon and starts with its
   tone in words for screen readers, so a notice needs no title to carry its
   tone. Set `tone_text` to translate those words.
-- Empty regions: use `empty_state` with a `title` and an explanation, and put
-  the way forward in its `actions` slot. Do not make it a live region; let the
+- Empty regions: use `empty_state` with an explanation, a `title` when the
+  region needs one to say what is missing, and the way forward in its
+  `actions` slot. One message with no title is a whole empty state. Do not make it a live region; let the
   change that emptied the region announce itself.
 - Check visual changes in a browser through the catalogue, in light and dark
   and at a narrow width, as well as with tests.

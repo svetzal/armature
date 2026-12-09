@@ -1515,8 +1515,11 @@ notice has no icon and no tone words. Toasts show their notice's icon too.
 ```
 
 `empty_state` says what an empty list, panel or inspector means. Its
-required `title` says what is missing, for example "No items yet", and its
-content explains why, or what would put something here. The optional
+optional `title` says what is missing, for example "No items yet", and its
+content explains why, or what would put something here. Leave out the title
+when one message says it all, such as "Enquiries appear here as they
+arrive."; the message then reads in `--armature-ink`. The title is bold text,
+not a heading, so an empty state never changes the page's heading outline. The optional
 `actions` slot holds the controls that move on, such as a button that adds
 the first item or clears a search. It is not a live region: whatever emptied
 the region announces itself, such as a result count, so the empty state is
@@ -1524,7 +1527,8 @@ not read twice. It has no surface or border of its own. It centres its words
 on the surface of the region that holds it, so it fits a panel, a table's
 scroll region or an inspector. The title is `--armature-text-base` at
 `--armature-weight-emphasis` in `--armature-ink`; the explanation is
-`--armature-text-control` in `--armature-muted`. `rest` forwards attributes,
+`--armature-text-control`, in `--armature-muted` after a title and
+`--armature-ink` alone. `rest` forwards attributes,
 such as LiveView bindings, to its outer element.
 
 ```heex

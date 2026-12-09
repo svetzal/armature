@@ -35,6 +35,10 @@ Until 1.0.0, a minor version can change the public surface.
   3:1 against `--armature-paper` and `--armature-canvas`, as the tone icons
   are drawn on the host's surface. The shipped values reach it in both
   themes; an override that does not fails `Armature.Tokens.Values.check!/1`.
+- `empty_state`'s `title` is optional, so one message with no title is a
+  whole empty state. Alone, the message reads in `--armature-ink`; after a
+  title it stays `--armature-muted`. The title was never a heading, so the
+  page's heading outline does not change either way.
 - `Armature.Catalogue.Examples` has an optional `streams/1` callback. The
   catalogue streams the items it returns through its own socket and passes
   them to render callbacks as `@streams`. The baseline's `data_table`
