@@ -151,3 +151,52 @@ test.describe('appearance', () => {
     expect(state.x).toBeLessThan(title.x);
   });
 });
+
+// Site checks: steps that say their state in their own words. How a site
+// takes shape: numbered stages with no state at all.
+const check = (page, id) => page.locator(`#example-checks-${id}`);
+const shape = (page, id) => page.locator(`#example-stages-${id}`);
+
+test.describe('a step in its own words', () => {
+  test('reads its own words in place of the state word', async ({ page }) => {
+    await expect(check(page, 'renew').locator('.armature-step-state')).toHaveText('Waiting for attention');
+    await expect(check(page, 'backup').locator('.armature-step-state')).toHaveText('Not yet verified');
+  });
+
+  test('keeps its state\'s icon and error emphasis', async ({ page }) => {
+    const scope = check(page, 'mail');
+    await expect(scope.locator('.armature-step-state')).toHaveText('Needs attention');
+    await expect(scope.locator('.armature-step-state .armature-icon')).toBeVisible();
+    const emphasis = await tokenValue(scope, 'color', '--armature-error-emphasis');
+    expect((await style(scope.locator('.armature-step-state'), 'color')).color).toBe(emphasis);
+  });
+
+  test('lines its words up with the list\'s other state words', async ({ page }) => {
+    const words = locator => locator.locator('.armature-step-state > span:not(.armature-icon):not(.armature-step-icon-space)').boundingBox();
+    const [own, plain] = await Promise.all([words(check(page, 'renew')), words(check(page, 'address'))]);
+    expect(own.x + own.width).toBeCloseTo(plain.x + plain.width, 0);
+  });
+});
+
+test.describe('a stage with no state', () => {
+  test('shows no state words or marker', async ({ page }) => {
+    await expect(page.locator('#example-stages .armature-step-state')).toHaveCount(0);
+  });
+
+  test('reads its number and title, then its detail', async ({ page }) => {
+    expect(await shape(page, 'describe').textContent()).toMatch(/1\s+Describe the work\s+What you do and where you do it\./);
+  });
+
+  test('its title runs to the inline end of the row', async ({ page }) => {
+    const scope = shape(page, 'shape');
+    const [row, title] = await Promise.all([
+      scope.locator('.armature-step-row').boundingBox(),
+      scope.locator('.armature-step-title').boundingBox(),
+    ]);
+    expect(title.x + title.width).toBeCloseTo(row.x + row.width, 0);
+  });
+
+  test('marks no step current', async ({ page }) => {
+    await expect(page.locator('#example-stages [aria-current]')).toHaveCount(0);
+  });
+});

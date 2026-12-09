@@ -2029,6 +2029,93 @@ defmodule Armature.Components.MoleculesTest do
     refute present?(doc, "[aria-current]")
   end
 
+  describe "a step_list whose steps give their own words" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.step_list id="progress" label="Progress">
+            <:step id="blocked" title="Publish" state="waiting" state_text="Waiting for attention" />
+            <:step id="failed" title="Verify" state="error" state_text="Needs attention" />
+            <:step id="checking" title="Check" state="running" state_text="Checking" />
+            <:step id="plain" title="Archive" state="done" />
+          </Molecules.step_list>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "says a step's own words in place of its state's word", %{doc: doc} do
+      assert text(doc, "#blocked .armature-step-state") == "Waiting for attention"
+    end
+
+    test "keeps the state's icon beside its own words", %{doc: doc} do
+      assert present?(doc, "#failed.armature-step-error .armature-step-state .armature-icon")
+      assert text(doc, "#failed .armature-step-state") == "Needs attention"
+    end
+
+    test "announces a running step's own words", %{doc: doc} do
+      assert text(doc, "#checking [role=status]") == "Checking"
+    end
+
+    test "keeps the list's word for a step without its own", %{doc: doc} do
+      assert text(doc, "#plain .armature-step-state") == "Done"
+    end
+
+    test "a running step with its own words is still the current step", %{doc: doc} do
+      assert present?(doc, "#checking[aria-current=step]")
+    end
+  end
+
+  describe "a step_list of ordered stages with no states" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.step_list id="journey" label="Journey" numbered>
+            <:step id="first" title="Describe the shop">What it does and where.</:step>
+            <:step id="second" title="Shape the site" />
+          </Molecules.step_list>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "shows no state words or marker", %{doc: doc} do
+      refute present?(doc, "#journey .armature-step-state")
+    end
+
+    test "marks no step current", %{doc: doc} do
+      refute present?(doc, "#journey [aria-current]")
+    end
+
+    test "keeps the numbers", %{doc: doc} do
+      assert text(doc, "#second .armature-step-number") == "2"
+    end
+
+    test "keeps the titles", %{doc: doc} do
+      assert text(doc, "#second .armature-step-title") == "Shape the site"
+    end
+
+    test "keeps a step's detail", %{doc: doc} do
+      assert text(doc, "#first .armature-step-detail") == "What it does and where."
+    end
+  end
+
+  test "a step's own words need a state" do
+    assert_raise ArgumentError, ~r/state_text needs a state/, fn ->
+      document(fn assigns ->
+        ~H"""
+        <Molecules.step_list label="Journey">
+          <:step title="Describe the shop" state_text="Soon" />
+        </Molecules.step_list>
+        """
+      end)
+    end
+  end
+
   # A message's words keep their own line breaks, so an identifier or an icon
   # button written on one line among them must add none of its own.
   describe "phrasing molecules among words that keep their line breaks" do

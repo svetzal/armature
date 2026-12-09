@@ -39,6 +39,14 @@ Until 1.0.0, a minor version can change the public surface.
   whole empty state. Alone, the message reads in `--armature-ink`; after a
   title it stays `--armature-muted`. The title was never a heading, so the
   page's heading outline does not change either way.
+- A `step_list` step's `state_text` says its state in its own words, such
+  as "Waiting for attention" or "Not yet verified", in place of the list's
+  word for that state. The state still sets the icon, emphasis, colour,
+  current step and polite status.
+- A `step_list` step's `state` is optional. A step without one is an
+  ordered stage: no state words, no icon and no space for them, and never
+  current. `state_text` without a `state` raises `ArgumentError`. `trace`
+  is unchanged: its steps still require one of its three states.
 - `Armature.Catalogue.Examples` has an optional `streams/1` callback. The
   catalogue streams the items it returns through its own socket and passes
   them to render callbacks as `@streams`. The baseline's `data_table`
