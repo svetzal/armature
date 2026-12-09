@@ -285,7 +285,7 @@ defmodule Armature.UI.Registry do
         module: Molecules,
         function: :notice,
         purpose: "Static guidance or reported results with actions.",
-        uses: []
+        uses: [:icon]
       },
       %Node{
         id: :message,

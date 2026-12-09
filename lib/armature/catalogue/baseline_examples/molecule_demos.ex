@@ -50,7 +50,8 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   def example(:notice),
     do: %{
-      description: "Static guidance, polite results and error alerts.",
+      description:
+        "Static guidance, polite results and error alerts. Each success, warning and error notice shows its tone icon and starts with its tone in words for screen readers; the last three have no title.",
       render: &notice_demo/1
     }
 
@@ -571,6 +572,15 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       </Molecules.notice>
       <Molecules.notice id="example-failure" tone="error" result title="Could not save">
         An error result is an alert.
+      </Molecules.notice>
+      <Molecules.notice id="example-untitled-success" tone="success">
+        Your changes are saved.
+      </Molecules.notice>
+      <Molecules.notice id="example-untitled-warning" tone="warning">
+        This address has not been checked yet.
+      </Molecules.notice>
+      <Molecules.notice id="example-untitled-error" tone="error">
+        The file could not be read. Choose another file.
       </Molecules.notice>
     </Layouts.stack>
     """

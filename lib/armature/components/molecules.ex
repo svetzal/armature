@@ -457,19 +457,35 @@ defmodule Armature.Components.Molecules do
       description: Keyword.get(option, :description)
     }
 
+  @notice_tones %{
+    "success" => {"circle-check", "Success"},
+    "warning" => {"triangle-alert", "Warning"},
+    "error" => {"circle-alert", "Error"}
+  }
+
   @doc """
   Feedback with optional title and actions. Set `result` for a reported result:
   non-error results use a polite status region and errors use an alert. Static
   information has no live-region role, including static error guidance.
+
+  A success, warning or error notice shows its tone as an icon (circle-check,
+  triangle-alert or circle-alert) and starts with its tone in words for
+  assistive technology, titled or not, so the tone is never shown by colour
+  alone. The words are `tone_text`, by default "Success", "Warning" or
+  "Error". A neutral notice has neither.
   """
   attr(:id, :string, required: true)
   attr(:tone, :string, default: "neutral", values: @tones)
   attr(:result, :boolean, default: false)
   attr(:title, :string, default: nil)
+  attr(:tone_text, :string, default: nil, doc: "the tone in words for assistive technology")
   slot(:inner_block, required: true)
   slot(:actions)
 
   def notice(assigns) do
+    {icon, words} = Map.get(@notice_tones, assigns.tone, {nil, nil})
+    assigns = assign(assigns, icon: icon, tone_text: icon && (assigns.tone_text || words))
+
     ~H"""
     <div
       id={@id}
@@ -477,9 +493,13 @@ defmodule Armature.Components.Molecules do
       role={@result && if(@tone == "error", do: "alert", else: "status")}
       aria-atomic={@result && "true"}
     >
-      <p :if={@title} class={["armature-notice-title"]}>{@title}</p>
-      <div>{render_slot(@inner_block)}</div>
-      <div :if={@actions != []} class={["armature-notice-actions"]}>{render_slot(@actions)}</div>
+      <Atoms.icon :if={@icon} name={@icon} />
+      <div class={["armature-notice-body"]}>
+        <span :if={@tone_text} class={["armature-sr-only"]}>{@tone_text}</span>
+        <p :if={@title} class={["armature-notice-title"]}>{@title}</p>
+        <div>{render_slot(@inner_block)}</div>
+        <div :if={@actions != []} class={["armature-notice-actions"]}>{render_slot(@actions)}</div>
+      </div>
     </div>
     """
   end

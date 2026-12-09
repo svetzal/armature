@@ -1639,6 +1639,14 @@
   }
   .armature-notice.armature-tone-warning { border-inline-start-color: var(--armature-warning-emphasis); }
   .armature-notice.armature-tone-error { border-inline-start-color: var(--armature-error-emphasis); }
+  /* The tone icon, centred on the first line, so the tone never rests on
+     colour alone. A neutral notice has none, and its content starts there. */
+  .armature-notice:has(> .armature-icon) { display: flex; align-items: flex-start; gap: var(--armature-space-2); }
+  .armature-notice > .armature-icon { flex: none; block-size: 1lh; align-items: center; }
+  .armature-notice.armature-tone-success > .armature-icon { color: var(--armature-success-emphasis); }
+  .armature-notice.armature-tone-warning > .armature-icon { color: var(--armature-warning-emphasis); }
+  .armature-notice.armature-tone-error > .armature-icon { color: var(--armature-error-emphasis); }
+  .armature-notice-body { flex: 1; min-inline-size: var(--armature-space-zero); }
   .armature-notice-title { margin: var(--armature-space-zero) var(--armature-space-zero) var(--armature-space-2); }
   .armature-notice-actions { margin-top: var(--armature-space-3); }
   /* An empty state has no surface of its own: it takes the surface of the
