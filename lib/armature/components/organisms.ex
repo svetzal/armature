@@ -1197,6 +1197,74 @@ defmodule Armature.Components.Organisms do
   def show_newest(js \\ %JS{}, id), do: JS.dispatch(js, "armature:show-newest", to: "#" <> id)
 
   @doc """
+  Where the reader writes their next message in a conversation: a labelled
+  text area, where Enter sends, and a send button. Put it inside your form.
+
+  Use `field={@form[:text]}` or supply `id`, `name` and `value`, as for
+  `Armature.Components.Molecules.field/1`; errors show the same way.
+  `label` names the text area and `hint_text` describes it ("Enter sends.
+  Shift+Enter starts a new line."). The send button says `send_text`
+  ("Send"), submits the form and has the id `<id>-send`; `send_disabled`
+  disables it, such as while a reply is on its way.
+
+  Register the `ArmatureComposer` hook. Enter, Ctrl+Enter or Cmd+Enter
+  submits the form through the send button; Shift+Enter and Alt+Enter
+  start a new line. Enter does nothing while an input method is composing,
+  when the message is only spaces, or while the send button is disabled.
+
+  To clear the composer when you take a message, reset the form in the
+  submit handler. LiveView blurs the box while the submit is on its way, so
+  the reset reaches it, and the hook makes sure focus returns to the box
+  when it was in the composer, even after a click on Send. A message you
+  reject keeps its words when you keep them in the form. Handle the form's
+  `phx-change` so the words survive a redraw while the box does not have
+  focus.
+  """
+  attr(:field, Phoenix.HTML.FormField, default: nil)
+  attr(:id, :string, default: nil)
+  attr(:name, :string, default: nil)
+  attr(:value, :any, default: nil)
+  attr(:label, :string, required: true)
+  attr(:errors, :list, default: [])
+  attr(:translate_error, :any, default: nil)
+  attr(:hint_text, :string, default: "Enter sends. Shift+Enter starts a new line.")
+  attr(:send_text, :string, default: "Send")
+  attr(:send_disabled, :boolean, default: false)
+  attr(:rest, :global, include: ~w(autocomplete disabled maxlength placeholder required rows))
+
+  def composer(assigns) do
+    box_id = assigns.id || (assigns.field && assigns.field.id)
+
+    unless box_id,
+      do: raise(ArgumentError, "composer requires an id when no FormField is supplied")
+
+    assigns = assign(assigns, :box_id, box_id)
+
+    ~H"""
+    <div class={["armature-composer"]}>
+      <Molecules.field
+        field={@field}
+        id={@box_id}
+        name={@name}
+        value={@value}
+        type="textarea"
+        label={@label}
+        hint={@hint_text}
+        errors={@errors}
+        translate_error={@translate_error}
+        phx-hook="ArmatureComposer"
+        {@rest}
+      />
+      <div class={["armature-composer-actions"]}>
+        <Atoms.button id={@box_id <> "-send"} type="submit" disabled={@send_disabled}>
+          {@send_text}
+        </Atoms.button>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
   Files that go with a message, or with a form that sends them: a named
   group that holds a list of files.
 

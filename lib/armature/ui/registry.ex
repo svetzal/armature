@@ -456,6 +456,15 @@ defmodule Armature.UI.Registry do
         uses: [:button, :icon]
       },
       %Node{
+        id: :composer,
+        level: :organism,
+        module: Organisms,
+        function: :composer,
+        purpose:
+          "Where the reader writes their next message: a text area where Enter sends, and a send button.",
+        uses: [:field, :button]
+      },
+      %Node{
         id: :attachments,
         level: :organism,
         module: Organisms,

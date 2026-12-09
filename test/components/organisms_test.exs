@@ -1771,6 +1771,69 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "composer" do
+    test "a labelled text area with the hook and hint, then a send button that submits" do
+      form = Phoenix.Component.to_form(%{"text" => "Hello"}, as: :compose)
+
+      doc =
+        document(fn assigns ->
+          assigns = assign(assigns, :form, form)
+
+          ~H"""
+          <Organisms.composer field={@form[:text]} label="Message to Ada" maxlength="8000" />
+          """
+        end)
+
+      assert text(doc, ".armature-composer label[for=compose_text]") == "Message to Ada"
+      assert attribute(doc, "textarea#compose_text", "phx-hook") == "ArmatureComposer"
+      assert attribute(doc, "textarea#compose_text", "name") == "compose[text]"
+      assert attribute(doc, "textarea#compose_text", "maxlength") == "8000"
+      assert attribute(doc, "textarea#compose_text", "aria-describedby") == "compose_text-hint"
+      assert text(doc, "#compose_text-hint") == "Enter sends. Shift+Enter starts a new line."
+      assert text(doc, "textarea#compose_text") == "Hello"
+
+      assert present?(
+               doc,
+               ".armature-composer-actions > button#compose_text-send[type=submit]:not([disabled])"
+             )
+
+      assert text(doc, "#compose_text-send") == "Send"
+    end
+
+    test "its words are parameters, and send_disabled disables the button" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.composer
+            id="box"
+            name="text"
+            label="Message"
+            hint_text="Entrée envoie."
+            send_text="Envoyer"
+            send_disabled
+            errors={["Too long."]}
+          />
+          """
+        end)
+
+      assert text(doc, "#box-hint") == "Entrée envoie."
+      assert text(doc, "#box-send") == "Envoyer"
+      assert present?(doc, "#box-send[disabled]")
+      assert attribute(doc, "#box", "aria-describedby") == "box-hint box-errors"
+      assert attribute(doc, "#box", "aria-invalid") == "true"
+    end
+
+    test "needs an id when no form field is given" do
+      assert_raise ArgumentError, ~r/composer requires an id/, fn ->
+        document(fn assigns ->
+          ~H"""
+          <Organisms.composer name="text" label="Message" />
+          """
+        end)
+      end
+    end
+  end
+
   describe "attachments" do
     test "a named group holding a list of files, a ready file with an href named by a link" do
       doc =
