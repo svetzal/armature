@@ -317,7 +317,9 @@ test.describe('date and time', () => {
     const shown = await layout(page);
     expect(shown[shown.indexOf('[Hours]') - 1]).toBe(', ');
     expect(shown.slice(shown.indexOf('[Hours]'), shown.indexOf('[Seconds]') + 1)).toEqual(['[Hours]', ':', '[Minutes]', ':', '[Seconds]']);
-    if (shown.includes('[AM/PM]')) expect(shown[shown.indexOf('[AM/PM]') - 1]).toBe(' ');
+    // The space before AM/PM is the locale's: U+0020 from macOS, and U+202F
+    // NARROW NO-BREAK SPACE from Chromium's own en-US data on Linux.
+    if (shown.includes('[AM/PM]')) expect(shown[shown.indexOf('[AM/PM]') - 1]).toMatch(/^\p{Zs}$/u);
   });
 
   test('on a year-first system, a hyphen separates the year, month and day', async ({ page }) => {
