@@ -117,7 +117,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
   def example(:step_list),
     do: %{
       description:
-        "A numbered launch in every state: done with a time in its detail, running and announced, waiting, and one that failed and says why. Advance moves the launch on a stage. Below it, a flow a person moves through, unnumbered, with the step they are on.",
+        "A numbered launch in every state: done with a time in its detail, running and announced, waiting, and one that failed and says why. Advance moves the launch on a stage. Below it, a flow a person moves through, unnumbered, with the step they are on; checks whose steps say their state in their own words; and ordered stages with no state at all.",
       render: &step_list_demo/1
     }
 
@@ -1060,6 +1060,36 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
         <:step id="example-signup-area" title="Choose an area" state="done" />
         <:step id="example-signup-number" title="Pick a number" state="current" />
         <:step id="example-signup-confirm" title="Confirm" state="waiting" />
+      </Molecules.step_list>
+      <Molecules.step_list id="example-checks" label="Site checks">
+        <:step id="example-checks-address" title="Point the address" state="done" />
+        <:step
+          id="example-checks-mail"
+          title="Send a test email"
+          state="error"
+          state_text="Needs attention"
+        >
+          The mail server refused the message.
+        </:step>
+        <:step
+          id="example-checks-renew"
+          title="Renew the certificate"
+          state="waiting"
+          state_text="Waiting for attention"
+        />
+        <:step
+          id="example-checks-backup"
+          title="Restore a backup"
+          state="waiting"
+          state_text="Not yet verified"
+        />
+      </Molecules.step_list>
+      <Molecules.step_list id="example-stages" label="How a site takes shape" numbered>
+        <:step id="example-stages-describe" title="Describe the work">
+          What you do and where you do it.
+        </:step>
+        <:step id="example-stages-shape" title="Shape the pages" />
+        <:step id="example-stages-publish" title="Publish" />
       </Molecules.step_list>
     </Layouts.stack>
     """

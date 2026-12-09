@@ -1249,6 +1249,13 @@ defmodule Armature.Components.Molecules do
   why it failed or when it last changed. `numbered` shows each step's
   number. A step's `id` is optional. `trace/1` draws its steps the same
   way.
+
+  A step's `state_text` says its state in its own words, such as "Waiting
+  for attention", in place of the list's word for that state; the state
+  still sets the icon, emphasis, colour, current step and polite status.
+  A step with no `state` is an ordered stage only: it has no state words
+  and no icon, keeps no space for them, and is never current. `state_text`
+  needs a `state`.
   """
   attr(:id, :string, default: nil)
   attr(:label, :string, required: true)
@@ -1263,10 +1270,15 @@ defmodule Armature.Components.Molecules do
   slot :step, required: true do
     attr(:id, :string)
     attr(:title, :string, required: true)
-    attr(:state, :string, required: true, values: ~w(waiting current running done error))
+    attr(:state, :string, values: ~w(waiting current running done error))
+    attr(:state_text, :string, doc: "the step's state in its own words")
   end
 
   def step_list(assigns) do
+    if Enum.any?(assigns.step, &(&1[:state_text] && !&1[:state])) do
+      raise ArgumentError, "a step's state_text needs a state"
+    end
+
     assigns =
       assign(assigns,
         current: current_step(assigns.step),
@@ -1291,7 +1303,8 @@ defmodule Armature.Components.Molecules do
         :for={{step, index} <- Enum.with_index(@step)}
         id={step[:id]}
         title={step.title}
-        state={step.state}
+        state={step[:state]}
+        state_text={step[:state_text]}
         number={if @numbered, do: index + 1}
         current={index == @current}
         words={@words}
@@ -1305,8 +1318,8 @@ defmodule Armature.Components.Molecules do
   # The current step: the one whose state is current, or else the first
   # running one.
   defp current_step(steps) do
-    Enum.find_index(steps, &(&1.state == "current")) ||
-      Enum.find_index(steps, &(&1.state == "running"))
+    Enum.find_index(steps, &(&1[:state] == "current")) ||
+      Enum.find_index(steps, &(&1[:state] == "running"))
   end
 
   # One step of step_list/1 and trace/1, so their rows, states, icons and
@@ -1314,7 +1327,8 @@ defmodule Armature.Components.Molecules do
   # place of the title; the inner block follows the row.
   attr(:id, :string, default: nil)
   attr(:title, :string, required: true)
-  attr(:state, :string, required: true)
+  attr(:state, :string, default: nil)
+  attr(:state_text, :string, default: nil)
   attr(:number, :integer, default: nil)
   attr(:current, :boolean, default: false)
   attr(:words, :map, required: true)
@@ -1322,18 +1336,20 @@ defmodule Armature.Components.Molecules do
   slot(:inner_block)
 
   defp step(assigns) do
+    assigns = assign(assigns, :said, assigns.state_text || assigns.words[assigns.state])
+
     ~H"""
     <li
       id={@id}
-      class={["armature-step", "armature-step-#{@state}"]}
+      class={["armature-step", @state && "armature-step-#{@state}"]}
       aria-current={if @current, do: "step"}
     >
       <div class={["armature-step-row"]}>
         <span :if={@number} class={["armature-step-number"]}>{@number}</span>
         {render_slot(@control)}
         <span :if={@control == []} class={["armature-step-title"]}>{@title}</span>
-        <span class={["armature-step-state"]}>
-          <Atoms.spinner :if={@state == "running"} label={@words["running"]} show_label />
+        <span :if={@state} class={["armature-step-state"]}>
+          <Atoms.spinner :if={@state == "running"} label={@said} show_label />
           <Atoms.icon :if={@state == "done"} name="check" />
           <Atoms.icon :if={@state == "error"} name="circle-alert" />
           <span
@@ -1341,7 +1357,7 @@ defmodule Armature.Components.Molecules do
             class={["armature-step-icon-space"]}
             aria-hidden="true"
           ></span>
-          <span :if={@state != "running"}>{Map.fetch!(@words, @state)}</span>
+          <span :if={@state != "running"}>{@said}</span>
         </span>
       </div>
       {render_slot(@inner_block)}

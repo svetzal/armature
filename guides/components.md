@@ -965,8 +965,36 @@ it changed. `numbered` shows each step's number.
 </.step_list>
 ```
 
+A step can say its state in its own words with `state_text`, in place of
+the list's word for that state. The state still sets the icon, the emphasis,
+the colour, the current step and the polite status, so pick the state that
+means the same and give the words your application uses:
+
+```heex
+<.step_list id="checks" label="Site checks">
+  <:step title="Send a test email" state="error" state_text="Needs attention">
+    The mail server refused the message.
+  </:step>
+  <:step title="Renew the certificate" state="waiting" state_text="Waiting for attention" />
+  <:step title="Restore a backup" state="waiting" state_text="Not yet verified" />
+</.step_list>
+```
+
+A step with no `state` is an ordered stage and nothing more: no state words,
+no icon and no space kept for them, so its title runs to the end of the row,
+and it is never the current step. Leave out every step's state for a list
+that only orders stages. `state_text` needs a `state`.
+
+```heex
+<.step_list id="journey" label="How a site takes shape" numbered>
+  <:step title="Describe the work">What you do and where you do it.</:step>
+  <:step title="Shape the pages" />
+  <:step title="Publish" />
+</.step_list>
+```
+
 A `trace` draws its steps with the same markup, so the two never drift
-apart.
+apart. Its steps always have a state and use the trace's words.
 
 ### Traces
 

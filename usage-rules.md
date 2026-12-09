@@ -47,8 +47,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - Show the stages of a piece of work or a flow with `step_list`: a `label`
   and one `step` slot per stage with a `title` and a `state` ("waiting",
   "current", "running", "done" or "error"). Put why a step failed, or when
-  it changed, in the step's slot. Do not build a stepper from a list and
-  status badges.
+  it changed, in the step's slot. A step's `state_text` gives its state in
+  the application's own words; a step with no `state` is an ordered stage
+  with no state words. Do not build a stepper from a list and status badges.
 - For an upload, put `drop_zone` with `upload` set to the upload's config
   inside the form that has its `phx-change`, never a bare file input or a
   hand-built drop area. Say what it accepts in
