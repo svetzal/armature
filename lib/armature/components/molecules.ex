@@ -356,9 +356,15 @@ defmodule Armature.Components.Molecules do
 
   Use `field={@form[:name]}` or supply `id`, `name` and `value`. `label` is the
   legend that names the group. `options` are `{label, value}` pairs, or
-  keyword lists with `:key`, `:value` and `:disabled`, as Phoenix's
-  `options_for_select/2` takes them. The radio whose value matches `value` is
-  checked. The hint and errors describe the group, and every radio is invalid
+  keyword lists with `:key`, `:value`, `:disabled` and `:description`, as
+  Phoenix's `options_for_select/2` takes them. A `:description` is one line
+  under the label that explains the choice; it describes its radio. The
+  radio whose value matches `value` is checked.
+
+  `layout="cards"` draws each option as a card holding its radio, label and
+  description, in equal columns that stack on a narrow row; a click anywhere
+  on a card checks its radio. The default, `"list"`, stands one radio per
+  row. The hint and errors describe the group, and every radio is invalid
   while errors show. `translate_error` and `aria-describedby` work as in
   `field/1`; `disabled` on the group disables every radio.
 
@@ -371,6 +377,7 @@ defmodule Armature.Components.Molecules do
   attr(:value, :any, default: nil)
   attr(:label, :string, required: true)
   attr(:options, :list, required: true)
+  attr(:layout, :string, default: "list", values: ~w(list cards))
   attr(:hint, :string, default: nil)
   attr(:errors, :list, default: [])
   attr(:translate_error, :any, default: nil)
@@ -389,11 +396,18 @@ defmodule Armature.Components.Molecules do
     ~H"""
     <fieldset
       id={@id}
-      class={["armature-field", "armature-radio-group"]}
+      class={[
+        "armature-field",
+        "armature-radio-group",
+        @layout == "cards" && "armature-radio-cards"
+      ]}
       {@group_rest}
     >
       <legend class={["armature-label"]}>{@label}</legend>
-      <div :for={radio <- @radios} class={["armature-check"]}>
+      <div
+        :for={radio <- @radios}
+        class={["armature-check", @layout == "cards" && "armature-radio-card"]}
+      >
         <Atoms.input
           id={radio.id}
           name={@name}
@@ -401,9 +415,17 @@ defmodule Armature.Components.Molecules do
           type="radio"
           checked={radio.checked}
           disabled={radio.disabled}
+          aria-describedby={radio.description && radio.id <> "-description"}
           {@radio_rest}
         />
         <Atoms.label for={radio.id}>{radio.label}</Atoms.label>
+        <p
+          :if={radio.description}
+          id={radio.id <> "-description"}
+          class={["armature-radio-description"]}
+        >
+          {radio.description}
+        </p>
       </div>
       <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
       <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
@@ -424,13 +446,15 @@ defmodule Armature.Components.Molecules do
     end)
   end
 
-  defp radio_option({label, value}), do: %{label: label, value: value, disabled: false}
+  defp radio_option({label, value}),
+    do: %{label: label, value: value, disabled: false, description: nil}
 
   defp radio_option(option) when is_list(option),
     do: %{
       label: Keyword.fetch!(option, :key),
       value: Keyword.fetch!(option, :value),
-      disabled: Keyword.get(option, :disabled, false)
+      disabled: Keyword.get(option, :disabled, false),
+      description: Keyword.get(option, :description)
     }
 
   @doc """

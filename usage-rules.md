@@ -22,8 +22,9 @@ and register what you add. Full guides: `deps/armature/README.md` and
 - Forms: use `field` with `field={@form[:name]}` and a visible `label`. Use
   `type` for `select`, `textarea` and `checkbox`. For a setting that applies
   at once, with no Save, use `type="switch"`. For one choice among a few
-  options, use `radio_group` with a `label` and `options`; for many options,
-  use `type="select"`. Do not hand-build label, hint and error markup;
+  options, use `radio_group` with a `label` and `options`; give an option a
+  `:description` to explain it, and set `layout` to "cards" when the reader
+  compares the descriptions. For many options, use `type="select"`. Do not hand-build label, hint and error markup;
   `field` binds them with `aria-describedby` and `aria-invalid`. Pass
   `translate_error` to use the application's Gettext.
 - For a date in a form, use `date_picker` with `today` and a
