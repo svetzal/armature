@@ -65,7 +65,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
   def example(:empty_state),
     do: %{
       description:
-        "An empty panel with an action and an empty inspector; activation updates a local count.",
+        "An empty panel with an action, an empty inspector, and a panel whose empty state is one message with no title; activation updates a local count.",
       render: &empty_state_demo/1
     }
 
@@ -655,6 +655,11 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
           Select an item to see its details.
         </Molecules.empty_state>
       </Organisms.inspector>
+      <Organisms.panel id="example-empty-state-untitled-panel" heading="Example enquiries">
+        <Molecules.empty_state id="example-empty-state-untitled">
+          Enquiries appear here as they arrive.
+        </Molecules.empty_state>
+      </Organisms.panel>
     </Layouts.grid>
     <p role="status">Added {@state.count} items.</p>
     """

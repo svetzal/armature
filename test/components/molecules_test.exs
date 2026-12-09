@@ -818,6 +818,34 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "an empty state without a title" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.empty_state id="no-leads">
+            Enquiries from your website appear here as they arrive.
+          </Molecules.empty_state>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "says what the empty region means in its one message", %{doc: doc} do
+      assert text(doc, "#no-leads .armature-empty-state-description") ==
+               "Enquiries from your website appear here as they arrive."
+    end
+
+    test "renders no title", %{doc: doc} do
+      refute present?(doc, "#no-leads .armature-empty-state-title")
+    end
+
+    test "adds no heading", %{doc: doc} do
+      refute present?(doc, "#no-leads :is(h1, h2, h3, h4, h5, h6, [role=heading])")
+    end
+  end
+
   test "an empty state renders no actions region without actions" do
     doc =
       document(fn assigns ->
