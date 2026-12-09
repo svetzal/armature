@@ -155,7 +155,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Alert | `notice` | Has | Static guidance, or a reported result in a status or alert region. |
 | Alert Dialog | `confirm_dialog` | Has | APG Alert Dialog. |
 | Aspect Ratio | — | Equivalent | CSS `aspect-ratio` on the consumer's media. No component needed. |
-| Attachment | — | Missing | Fits as a general file row with upload state, not as a chat part. Molecule from `icon`, `progress`, `status` and `icon_button`. No APG pattern; progress is a `progress` with a polite status. Need: moderate; Bedrock hand-builds upload rows on its photos page, outside the conversation. |
+| Attachment | `attachments` | Has | An organism: a named group around a list of files, each ready, uploading or in error, with an optional link and remove button. It goes in a message's note or beside a form. No APG pattern; upload progress is a `progress`, and nothing is a live region. |
 | Avatar | — | Missing | Weak fit. An image with initials as fallback, an atom. No consumer shows a need. |
 | Badge | `status` | Has | Both libraries call it `status`. |
 | Breadcrumb | `breadcrumb` | Has | A navigation landmark with an ordered list of `link` atoms; the current page is plain text with `aria-current`. It wraps on a narrow screen instead of collapsing. |

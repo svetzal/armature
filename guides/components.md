@@ -24,8 +24,10 @@ moves through the combobox's options, and the [tree hook](#the-tree-hook)
 moves through, expands and selects a tree's nodes, and the
 [treegrid hook](#the-treegrid-hook) does the same for a treegrid's rows and
 cells, the [feed hook](#the-feed-hook) moves between a feed's articles
-and asks for more, and the [conversation hook](#the-conversation-hook)
-keeps a conversation's newest message in view. Without its hook each composite still
+and asks for more, the [conversation hook](#the-conversation-hook)
+keeps a conversation's newest message in view, and the
+[attachments hook](#the-attachments-hook) keeps focus in place when a file
+leaves. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -61,6 +63,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_grid` | Treegrid, single-select on rows | One Tab stop, on the row or cell focused last, else the selected row, else the first. On a row: Down and Up move between visible rows without wrapping; Home and End, and Ctrl+Home and Ctrl+End, go to the first and last; Right expands a collapsed parent, else enters the first cell; Left collapses an expanded parent, else moves to the parent row. In a cell: the grid's keys, without selecting; Left in the first cell returns to the row. Enter and Space select the row; on a sort header they sort. Selection never follows focus. |
 | `feed` | Feed | Not a composite: each article is a Tab stop, followed by the controls inside it. With focus on or in an article, Page Down and Page Up move to the next and previous article; past the last or first, when more can load, they ask for it and move focus when it arrives. Ctrl+End and Ctrl+Home move focus to the first focusable element after the feed and the last before it. A text area, text input, select or editable element inside an article keeps these keys. |
 | `conversation` | The `log` role on a scroll region | The log is one Tab stop; the controls inside messages follow it, then the jump control when it shows. With focus on the log, Up and Down scroll by a line, Page Up, Page Down, Space and Shift+Space by a page, and Home and End go to the oldest and newest message. Enter or Space on the jump control goes to the newest and moves focus to the log. |
+| `attachments` | None | Each file's link and remove button are Tab stops in page order; the group is not. Enter opens a file's link; Enter or Space on a remove button removes the file, and focus moves to the same control on the file in its place. |
 | `toolbar` | Toolbar | One Tab stop. Left and Right (Up and Down when vertical) move and wrap; Home and End go to the first and last control. |
 | `pagination` | Buttons | Enter and Space on Previous and Next. A button at a boundary is `aria-disabled`: it stays a Tab stop and keeps focus, and Enter and Space do nothing. |
 | `split` with a `resize_event` | Window Splitter | One Tab stop, between the regions. Left and Right move the separator one step toward the arrow, and stop at the minimum and maximum; Home and End go to the minimum and maximum. Up, Down, Page Up, Page Down and Enter do nothing. A drag moves it without moving focus. |
@@ -141,6 +144,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `tree_grid` | `button`, `icon` | A table whose rows form a tree, to expand, sort and select one row from. |
 | `feed` | `spinner` | A scrolling list of articles that loads more at either end as a person reads. |
 | `conversation` | `button`, `icon` | A log of messages that keeps the newest in view while the reader is at it. |
+| `attachments` | `icon`, `progress`, `link`, `icon_button` | Files that go with a message or a form, each with its state and controls. |
 | `tabs` | `tab` | A tab list with one panel per tab, the selected tab owned by the caller. |
 | `inspector` | — | A named complementary details landmark. |
 
@@ -391,13 +395,13 @@ always hidden from assistive technology and drawn in `currentColor`, 16px
 square (`--armature-text-large`). Keep the accessible name on the surrounding
 control. Supply only decorative, noninteractive SVG in the slot.
 
-The base set is 33 general-purpose glyphs vendored unchanged from
+The base set is 34 general-purpose glyphs vendored unchanged from
 [Lucide](https://lucide.dev) (`lucide-static` 1.58.0, ISC licence; the licence
 ships in `priv/icons/LICENSE.txt`). They keep Lucide's names:
 `arrow-down`, `arrow-up`, `arrow-up-down`, `check`, `chevron-down`,
 `chevron-left`, `chevron-right`, `chevron-up`, `circle-alert`, `circle-check`,
 `copy`, `download`, `ellipsis`, `ellipsis-vertical`, `external-link`, `eye`,
-`eye-off`, `funnel`, `info`, `menu`, `minus`, `monitor`, `moon`, `pencil`,
+`eye-off`, `file`, `funnel`, `info`, `menu`, `minus`, `monitor`, `moon`, `pencil`,
 `plus`, `refresh-cw`, `search`, `settings`, `sun`, `trash-2`,
 `triangle-alert`, `upload` and `x`. `Armature.Icons.names/0` returns them, so
 a consumer can enumerate the set; the catalogue's `icon` page shows each one.
@@ -856,6 +860,48 @@ others:
 import ArmatureConversation from "../../deps/armature/priv/static/armature-conversation.js"
 ```
 
+### Attachments
+
+`attachments` is an **organism** for files that go with a message, in its
+`note` slot, or with a form that sends them. It is a group named by `label`
+that holds a list of files, one `file` slot each. A file has an `id` and a
+`name`, and optionally its `kind` and `size` in your words. Its `state` is
+`"ready"` (the default), `"uploading"` or `"error"`:
+
+- A ready file with an `href` is a link that opens it.
+- An uploading file shows progress named "Uploading" and its name, filled to
+  `progress` percent, or a moving segment while `progress` is nil.
+- An error file shows its `error` words, which say what went wrong, and the
+  circle-alert icon.
+
+```heex
+<.attachments id="files" label="Files to send" remove_event="remove-file">
+  <:file :for={file <- @files} id={file.id} name={file.name} kind={file.kind}
+    size={file.size} state={file.state} href={file.url} progress={file.progress}
+    error={file.error} />
+</.attachments>
+```
+
+With `remove_event`, each file has a remove button named "Remove" and the
+file's name; it sends the event with `%{"id" => id}`. With no files the group
+says "No files attached." The words are `uploading_text`, `remove_text` and
+`empty_text`; the first two take the name in place of `%{name}`. Nothing
+here is a live region, as for `progress`: report how an upload ended
+yourself, such as with a toast. For a LiveView upload, map each entry's
+`progress` and errors to a file.
+
+### The attachments hook
+
+The `ArmatureAttachments` hook keeps focus in place when a file leaves.
+When focus was inside the file, it moves to the same control on the file
+now in its place, or on the file before it when the last one left; a file
+without that control gives focus to its first control. When no file is
+left, focus moves to the group. Register it beside the others:
+
+```javascript
+import ArmatureAttachments from "../../deps/armature/priv/static/armature-attachments.js"
+```
+
 ## Calendars and dates
 
 `calendar` is an **organism**: a month grid for choosing a day, under the
@@ -987,7 +1033,7 @@ import ArmatureDateTime from "../../deps/armature/priv/static/armature-date-time
 import ArmatureCombobox from "../../deps/armature/priv/static/armature-combobox.js"
 
 const liveSocket = new LiveSocket("/live", Socket, {
-  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation },
+  hooks: { ArmatureToolbar, ArmatureList, ArmatureGrid, ArmatureMenu, ArmatureDialog, ArmatureToasts, ArmatureTabs, ArmatureCalendar, ArmatureDatePicker, ArmatureDateTime, ArmatureCombobox, ArmatureTree, ArmatureTreegrid, ArmatureSearch, ArmatureSplitter, ArmatureSlider, ArmatureFeed, ArmatureConversation, ArmatureAttachments },
   params: { _csrf_token: csrfToken },
 })
 ```

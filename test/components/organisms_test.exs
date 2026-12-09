@@ -1771,6 +1771,83 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "attachments" do
+    test "a named group holding a list of files, a ready file with an href named by a link" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.attachments id="files" label="Files">
+            <:file id="f1" name="a.pdf" kind="PDF" size="2 MB" href="/files/a.pdf" />
+            <:file id="f2" name="b.pdf" />
+          </Organisms.attachments>
+          """
+        end)
+
+      assert attribute(doc, "#files[role=group][tabindex='-1']", "aria-label") == "Files"
+      assert attribute(doc, "#files", "phx-hook") == "ArmatureAttachments"
+      assert attribute(doc, "#files > ul > li#f1 a#f1-name", "href") == "/files/a.pdf"
+      assert text(doc, "#f1 .armature-attachment-details") =~ ~r/PDF\s+2 MB/
+      assert text(doc, "#f2 span#f2-name") == "b.pdf"
+      refute present?(doc, "#f2 a, #f2 .armature-attachment-details, #f1 button, #files-empty")
+      assert present?(doc, "#f1.armature-attachment-ready > .armature-icon")
+    end
+
+    test "an upload is progress named by the uploading words; an error has its words and the alert icon" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.attachments id="files" label="Files" uploading_text="Envoi de %{name}">
+            <:file id="up" name="photo.jpg" state="uploading" progress={40} href="/never" />
+            <:file id="busy" name="scan.pdf" state="uploading" />
+            <:file id="bad" name="big.xlsx" state="error" error="Too large." href="/never" />
+          </Organisms.attachments>
+          """
+        end)
+
+      assert text(doc, "#up-progress-label") == "Envoi de photo.jpg"
+      assert attribute(doc, "#up-progress-bar", "value") == "40"
+      refute present?(doc, "#up a, #up-name, #bad a")
+      refute present?(doc, "#busy-progress-bar[value]")
+      assert text(doc, "#bad-name") == "big.xlsx"
+      assert text(doc, "#bad .armature-attachment-error-words") == "Too large."
+      assert present?(doc, "#bad.armature-attachment-error")
+    end
+
+    test "a remove event gives every file a remove button named by its words" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.attachments
+            id="files"
+            label="Files"
+            remove_event="drop"
+            remove_text="Retirer %{name}"
+          >
+            <:file id="f1" name="a.pdf" href="/a" />
+          </Organisms.attachments>
+          """
+        end)
+
+      assert attribute(doc, "#f1-remove", "phx-click") == "drop"
+      assert attribute(doc, "#f1-remove", "phx-value-id") == "f1"
+      assert attribute(doc, "#f1-remove", "data-armature-attachment-control") == "remove"
+      assert attribute(doc, "#f1-name", "data-armature-attachment-control") == "open"
+      assert text(doc, "#f1-remove .armature-sr-only") == "Retirer a.pdf"
+    end
+
+    test "with no files the group shows its empty words and no list" do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.attachments id="files" label="Files" empty_text="Aucun fichier." />
+          """
+        end)
+
+      refute present?(doc, "#files ul")
+      assert text(doc, "#files > #files-empty") == "Aucun fichier."
+    end
+  end
+
   describe "conversation" do
     test "a focusable log named by its label, with each message in a row carrying its id" do
       doc =
