@@ -10,6 +10,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A `trace` molecule: the steps behind a reply, such as an agent's tool
+  calls and reasoning. A disclosure, collapsed by default, over an ordered
+  list of steps; each step is running, done or failed, in words as well as
+  an icon, and a step with details is a disclosure of its own. The
+  application owns what is open.
+
 - An `attachments` organism, with the `ArmatureAttachments` hook: files
   that go with a message or a form, as a named group around a list. Each
   file shows its name, kind and size, and is ready (a link when it has an

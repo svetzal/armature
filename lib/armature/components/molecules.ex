@@ -1005,6 +1005,94 @@ defmodule Armature.Components.Molecules do
     """
   end
 
+  @doc """
+  The steps behind a reply, such as the tools an agent called and its
+  reasoning: a disclosure, collapsed by default, that shows an ordered list
+  of steps.
+
+  `label` is the trace's words, which can say how far it has got, such as
+  "Worked through 3 steps". `open` shows the steps; Enter, Space or a click
+  on the button sends `event` with `%{"id" => id}`. The application owns
+  `open`, so a redraw never closes it.
+
+  Each `step` slot is one step, in the order given, with an `id`, a `title`
+  and a `state`: `"running"`, `"done"` or `"error"`. The state shows as an
+  icon (a turning ring while running) and words, `running_text`, `done_text`
+  and `error_text`; a running step's words are a polite status. A step with
+  content in its slot is a disclosure of its own: `open` on the step shows
+  its details, and its button sends `step_event` with `%{"id" => step_id}`.
+  A step without content is plain words.
+
+  Put a trace in a message's `note` slot to show what went into a reply.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:open, :boolean, default: false)
+  attr(:event, :any, required: true)
+  attr(:step_event, :any, default: nil)
+  attr(:running_text, :string, default: "Running")
+  attr(:done_text, :string, default: "Done")
+  attr(:error_text, :string, default: "Failed")
+  attr(:rest, :global)
+
+  slot :step do
+    attr(:id, :string, required: true)
+    attr(:title, :string, required: true)
+    attr(:state, :string, required: true, values: ~w(running done error))
+    attr(:open, :boolean)
+  end
+
+  def trace(assigns) do
+    ~H"""
+    <div id={@id} class={["armature-trace"]} {@rest}>
+      <Atoms.disclosure
+        id={@id <> "-button"}
+        expanded={@open}
+        controls={@id <> "-steps"}
+        phx-click={@event}
+        phx-value-id={@id}
+      >
+        {@label}
+      </Atoms.disclosure>
+      <ol :if={@open} id={@id <> "-steps"} class={["armature-trace-steps"]} role="list">
+        <li
+          :for={step <- @step}
+          id={step.id}
+          class={["armature-trace-step", "armature-trace-step-#{step.state}"]}
+        >
+          <div class={["armature-trace-row"]}>
+            <Atoms.disclosure
+              :if={step.inner_block}
+              id={step.id <> "-button"}
+              expanded={step[:open] == true}
+              controls={step.id <> "-details"}
+              phx-click={@step_event}
+              phx-value-id={step.id}
+            >
+              {step.title}
+            </Atoms.disclosure>
+            <span :if={!step.inner_block} class={["armature-trace-title"]}>{step.title}</span>
+            <span class={["armature-trace-state"]}>
+              <Atoms.spinner :if={step.state == "running"} label={@running_text} show_label />
+              <Atoms.icon :if={step.state == "done"} name="check" />
+              <Atoms.icon :if={step.state == "error"} name="circle-alert" />
+              <span :if={step.state == "done"}>{@done_text}</span>
+              <span :if={step.state == "error"}>{@error_text}</span>
+            </span>
+          </div>
+          <div
+            :if={step.inner_block && step[:open] == true}
+            id={step.id <> "-details"}
+            class={["armature-trace-details"]}
+          >
+            {render_slot(step)}
+          </div>
+        </li>
+      </ol>
+    </div>
+    """
+  end
+
   defp check_message!(%{from: from}) when from in [nil, ""],
     do: raise(ArgumentError, "a start or end message needs `from`, the speaker in words")
 
