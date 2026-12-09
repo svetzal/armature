@@ -11,7 +11,9 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    # Pinned to the image this suite is tested on, so a new ubuntu-latest
+    # cannot change the browser dependencies under it without a commit.
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v5
 
@@ -67,6 +69,25 @@ jobs:
 
       - name: Install locked browser tooling
         run: npm ci
+
+      # Image 20261207.648 shipped with no Ubuntu archive in its apt sources
+      # (only packages.microsoft.com), so Playwright's --with-deps could not
+      # find any browser dependency. Put the archive back if it is missing and
+      # refresh the package lists before Playwright installs from them.
+      - name: Make sure apt can reach the Ubuntu archive
+        run: |
+          if ! grep -rqsE 'archive\.ubuntu\.com|ports\.ubuntu\.com|apt-mirrors' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            echo "::warning::The runner image has no Ubuntu archive in its apt sources; adding archive.ubuntu.com"
+            codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+            printf '%s\n' \
+              "Types: deb" \
+              "URIs: http://archive.ubuntu.com/ubuntu" \
+              "Suites: ${codename} ${codename}-updates ${codename}-backports ${codename}-security" \
+              "Components: main restricted universe multiverse" \
+              "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg" \
+              | sudo tee /etc/apt/sources.list.d/ubuntu-archive.sources
+          fi
+          sudo apt-get update
 
       # WebKit runs the slider's right-to-left tests (the webkit-slider-rtl project).
       - name: Install Chromium and WebKit
