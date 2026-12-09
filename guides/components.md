@@ -28,8 +28,8 @@ and asks for more, the [conversation hook](#the-conversation-hook)
 keeps a conversation's newest message in view, the
 [composer hook](#the-composer-hook) makes Enter send, and the
 [attachments hook](#the-attachments-hook) keeps focus in place when a file
-leaves, and the [timestamp hook](#the-timestamp-hook) keeps relative words
-current. Without its hook each composite still
+leaves, the [timestamp hook](#the-timestamp-hook) keeps relative words
+current, and the [copy hook](#the-copy-hook) copies an identifier. Without its hook each composite still
 works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Pattern | Keys |
@@ -49,6 +49,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `meter` | Meter (native) | Not a Tab stop; no keys. |
 | `message` | None | Not a Tab stop; no keys. A control in its note is a Tab stop of its own. |
 | `timestamp` | None | Not a Tab stop; no keys. |
+| `identifier` | Button, for its copy button | Without copy, not a Tab stop. With copy, the button is one Tab stop; Enter and Space copy, and focus stays on the button. |
 | `trace` | Disclosure (Show/Hide), twice over | The trace's button is one Tab stop; while open, Tab moves on to each step's button, and into a step's details while it is open. Enter or Space shows or hides the steps or a step's details; focus stays on the button. No arrow keys. |
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
@@ -126,6 +127,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
 | `icon_button` | `button`, `icon` | A named square action or toggle showing only an icon. |
+| `identifier` | `button`, `icon` | A technical value shown exactly, wrapping anywhere, with an optional copy button. |
 | `list_row` | — | One selectable row of a list, as a listbox option. |
 | `toolbar` | — | A named group of controls with one tab stop and arrow-key movement. |
 | `pagination` | `label`, `button`, `select` | Named paging controls and an announced range. |
@@ -1723,6 +1725,34 @@ Register it beside the others:
 
 ```javascript
 import ArmatureTimestamp from "../../deps/armature/priv/static/armature-timestamp.js"
+```
+
+`identifier` is a **molecule** for a technical value shown exactly: a
+record ID, a commit SHA, a digest or an address. It is a `<code>` in
+`--armature-font-mono` at the size of the words around it, and it wraps
+anywhere, so a long value never widens the page.
+
+```heex
+<.identifier value={@record.id} />
+<.identifier id="release-sha" value={@release.sha} copy label="commit SHA" />
+```
+
+`copy` adds a copy button after it, an `icon_button` named "Copy" and
+`label`: "Copy commit SHA". It needs an `id`. A copy says "Copied" in a
+polite status after the button. When the clipboard is unavailable or
+refuses, it says "Could not copy. Select the text to copy it." and selects
+the value, so the reader can copy it another way. The words clear after 4
+seconds, and a redraw does not clear them early. The words are
+`copy_text` (with `%{label}`), `copied_text` and `failed_text`.
+
+### The copy hook
+
+The `ArmatureCopy` hook sits on an identifier with copy. It writes the
+value to the clipboard and says how that went. Register it beside the
+others:
+
+```javascript
+import ArmatureCopy from "../../deps/armature/priv/static/armature-copy.js"
 ```
 
 ## Density and facts

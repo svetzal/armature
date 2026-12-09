@@ -335,6 +335,15 @@ defmodule Armature.UI.Registry do
         uses: [:button, :icon]
       },
       %Node{
+        id: :identifier,
+        level: :molecule,
+        module: Molecules,
+        function: :identifier,
+        purpose:
+          "A technical value shown exactly, wrapping anywhere, with an optional copy button.",
+        uses: [:button, :icon]
+      },
+      %Node{
         id: :toolbar,
         level: :molecule,
         module: Molecules,

@@ -698,6 +698,22 @@ defmodule Armature.Components.Molecules do
 
   def icon_button(assigns) do
     ~H"""
+    <.square_icon_button
+      label={@label}
+      icon={@icon}
+      type={@type}
+      variant={@variant}
+      disabled={@disabled}
+      pressed={@pressed}
+      rest={@rest}
+      inner_block={@inner_block}
+    />
+    """
+  end
+
+  # The icon button's markup, shared with the copy button of identifier/1.
+  defp square_icon_button(assigns) do
+    ~H"""
     <Atoms.button
       type={@type}
       variant={@variant}
@@ -711,6 +727,77 @@ defmodule Armature.Components.Molecules do
       <Atoms.icon :if={!@icon}>{render_slot(@inner_block)}</Atoms.icon>
       <span class={["armature-sr-only"]}>{@label}</span>
     </Atoms.button>
+    """
+  end
+
+  @doc """
+  A technical value shown exactly, such as a record ID, a commit SHA, a
+  digest or an address, in the monospace face. It wraps anywhere, so it
+  never makes its container wider.
+
+  Set `copy` for a copy button after it, named `copy_text` with `label`, the
+  application's name for what it copies, in place of `%{label}`: "Copy
+  commit SHA". A copy needs an `id` and the `ArmatureCopy` hook. The hook
+  writes `value` to the clipboard and says "Copied" (`copied_text`) in a
+  polite status after the button. When the clipboard is unavailable or
+  refuses, it says `failed_text` ("Could not copy. Select the text to copy
+  it.") and selects the identifier's text. The words clear after 4 seconds.
+  """
+  attr(:value, :string, required: true)
+  attr(:copy, :boolean, default: false)
+  attr(:id, :string, default: nil)
+  attr(:label, :string, default: nil)
+  attr(:copy_text, :string, default: "Copy %{label}")
+  attr(:copied_text, :string, default: "Copied")
+  attr(:failed_text, :string, default: "Could not copy. Select the text to copy it.")
+  attr(:rest, :global)
+
+  def identifier(%{copy: false} = assigns) do
+    ~H"""
+    <code id={@id} class={["armature-identifier"]} {@rest}>{@value}</code>
+    """
+  end
+
+  def identifier(%{id: nil}),
+    do: raise(ArgumentError, "an identifier with copy needs an `id` for its hook")
+
+  def identifier(%{label: label}) when label in [nil, ""],
+    do: raise(ArgumentError, "an identifier with copy needs a `label` that says what it copies")
+
+  def identifier(assigns) do
+    assigns =
+      assign(assigns,
+        button: %{
+          label: String.replace(assigns.copy_text, "%{label}", assigns.label),
+          icon: "copy",
+          type: "button",
+          variant: "secondary",
+          disabled: false,
+          pressed: nil,
+          rest: %{id: assigns.id <> "-copy", "data-armature-copy": true},
+          inner_block: []
+        }
+      )
+
+    ~H"""
+    <span
+      id={@id}
+      class={["armature-identifier-copy"]}
+      phx-hook="ArmatureCopy"
+      data-copied={@copied_text}
+      data-failed={@failed_text}
+      {@rest}
+    >
+      <code class={["armature-identifier"]}>{@value}</code>
+      <.square_icon_button {@button} />
+      <span
+        id={@id <> "-status"}
+        class={["armature-identifier-status"]}
+        role="status"
+        aria-live="polite"
+        phx-update="ignore"
+      ></span>
+    </span>
     """
   end
 

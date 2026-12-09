@@ -1717,4 +1717,77 @@ defmodule Armature.Components.MoleculesTest do
       end
     end
   end
+
+  describe "identifier" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.identifier value="R-000142" data-role="plain" />
+          <Molecules.identifier id="sha" value="9f2c4e1a" copy label="commit SHA" />
+          <Molecules.identifier
+            id="fr"
+            value="9f2c4e1a"
+            copy
+            label="empreinte"
+            copy_text="Copier %{label}"
+            copied_text="Copié"
+            failed_text="Copie impossible."
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is code showing the value exactly", %{doc: doc} do
+      assert text(doc, "code[data-role=plain].armature-identifier") == "R-000142"
+    end
+
+    test "has no copy button by default", %{doc: doc} do
+      refute present?(doc, "code[data-role=plain] ~ button")
+      refute present?(doc, "[data-role=plain][phx-hook]")
+    end
+
+    test "with copy, a button follows it, named for what it copies", %{doc: doc} do
+      assert text(doc, "#sha > code") == "9f2c4e1a"
+      assert text(doc, "#sha-copy[type=button] .armature-sr-only") == "Copy commit SHA"
+      assert present?(doc, "#sha-copy .armature-icon[aria-hidden=true]")
+    end
+
+    test "with copy, an empty polite status follows the button and survives a redraw", %{doc: doc} do
+      assert present?(
+               doc,
+               "#sha-copy + #sha-status[role=status][aria-live=polite][phx-update=ignore]"
+             )
+
+      assert text(doc, "#sha-status") == ""
+    end
+
+    test "with copy, the hook carries the words it says", %{doc: doc} do
+      assert present?(doc, "#sha[phx-hook=ArmatureCopy]")
+      assert attribute(doc, "#sha", "data-copied") == "Copied"
+
+      assert attribute(doc, "#sha", "data-failed") ==
+               "Could not copy. Select the text to copy it."
+    end
+
+    test "every word is a parameter", %{doc: doc} do
+      assert text(doc, "#fr-copy .armature-sr-only") == "Copier empreinte"
+      assert attribute(doc, "#fr", "data-copied") == "Copié"
+      assert attribute(doc, "#fr", "data-failed") == "Copie impossible."
+    end
+
+    test "copy needs an id" do
+      assert_raise ArgumentError, ~r/needs an `id`/, fn ->
+        render_component(&Molecules.identifier/1, value: "x", copy: true, label: "ID")
+      end
+    end
+
+    test "copy needs a label that says what it copies" do
+      assert_raise ArgumentError, ~r/needs a `label`/, fn ->
+        render_component(&Molecules.identifier/1, value: "x", copy: true, id: "x")
+      end
+    end
+  end
 end

@@ -38,6 +38,11 @@ and register what you add. Full guides: `deps/armature/README.md` and
   `now` taken in the LiveView, and register the `ArmatureTimestamp` hook
   from `deps/armature/priv/static/armature-timestamp.js`. Never refresh a
   relative time from the server on a timer.
+- Show an ID, a SHA, a digest or an address with `identifier` and its
+  `value`, never a bare `<code>` that can widen the page. For a copy
+  button, set `copy` with an `id` and a `label` that says what it copies,
+  and register the `ArmatureCopy` hook from
+  `deps/armature/priv/static/armature-copy.js`.
 - Set `busy` on a `button` while the action it started runs, and clear it
   when the action ends. A quick action needs no busy state. Use `spinner`
   for a region that is loading.

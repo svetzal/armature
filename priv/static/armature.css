@@ -1393,6 +1393,18 @@
   .armature-timestamp { font-variant-numeric: tabular-nums; }
   .armature-timestamp-exact, .armature-timestamp-missing { color: var(--armature-muted); }
 
+  /* Identifier: a technical value in the monospace face, at the size and
+     colour around it, wrapping anywhere. With copy, the button follows it,
+     centred on it, then the status words, which take no room while empty
+     so the live region stays in place. */
+  .armature-identifier { font-family: var(--armature-font-mono); font-size: inherit; color: inherit; overflow-wrap: anywhere; }
+  .armature-identifier-copy { display: inline-flex; align-items: center; max-inline-size: 100%; vertical-align: middle; }
+  .armature-identifier-copy > .armature-identifier { min-inline-size: var(--armature-space-zero); }
+  .armature-identifier-copy > .armature-button { flex: none; margin-inline-start: var(--armature-space-1); }
+  .armature-identifier-status { flex: none; font-family: var(--armature-font-sans); font-size: var(--armature-text-small); color: var(--armature-muted); }
+  .armature-identifier-status:not(:empty) { margin-inline-start: var(--armature-space-1); }
+  .armature-identifier-status[data-failed] { flex: 0 1 auto; color: var(--armature-error-emphasis); }
+
   /* Attachments: a named group around a list of files. Each file is a
      row on paper: an icon, the words (a name or upload progress, then the
      kind and size), and a remove button at the inline end. */
