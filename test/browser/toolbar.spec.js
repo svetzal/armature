@@ -1,4 +1,4 @@
-const { test, expect } = require('./helpers');
+const { test, expect, visitLive } = require('./helpers');
 
 const stops = page => page.locator('#example-toolbar-actions [tabindex="0"]');
 
@@ -103,7 +103,8 @@ test('icon buttons are square and grow to 44px on a narrow viewport', async ({ p
 });
 
 test('a pressed icon button differs by shape, not only colour', async ({ page }) => {
-  await page.goto('/ui?node=icon_button');
+  // The click goes to the server, so the page must be connected first.
+  await visitLive(page, '/ui?node=icon_button');
   const toggle = page.locator('#example-icon-toggle');
   const shadow = () => toggle.evaluate(el => getComputedStyle(el).boxShadow);
   const before = await shadow();
