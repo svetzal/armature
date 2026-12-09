@@ -6,7 +6,9 @@ with the WAI-ARIA APG patterns (see [APG coverage](#apg-coverage)), and
 orders the missing components that fit the charter by their value to Bedrock,
 Roost and the Bedrock system template. It is one living document: update it
 when a component ships or a judgement changes. All ten are built;
-nothing after them is a commitment.
+nothing after them is a commitment. Since 2026-12-09 the candidates come from
+what the consumer applications build for themselves, not from shadcn (see
+[From the consumer applications](#from-the-consumer-applications)).
 
 Each new component also needs its entry in `UX-CONTRACT.md` and a matching
 component in armature-egui, so a row's cost counts both libraries.
@@ -72,6 +74,43 @@ Then, by Stacey's decision relayed by the coordinator on 2026-12-08, the
 them the coordinator asked for the next gaps worth having, one contract
 section at a time; the `composer` came first, because Bedrock has a
 working one and it completes the conversation components.
+
+### From the consumer applications
+
+On 2026-12-09 Stacey decided, relayed by the coordinator, that the next
+components come from what Armature's consumer applications already build for
+themselves, not from shadcn's list. Each one has its contract section first,
+so armature-egui can build to the same behaviour. In this order, all are
+built for 0.6.0:
+
+1. **`timestamp` atom**, from the times Bedrock, Roost and another consumer
+   format by hand. A relative time shows the exact moment beside it in muted
+   words, never on hover: the same reasoning that leaves Tooltip out. The
+   `ArmatureTimestamp` hook keeps the relative words current in the browser,
+   so no LiveView refreshes a time on a timer. `message` now renders its
+   time with it.
+2. **`identifier` molecule**, for record IDs, SHAs and digests, with an
+   optional copy button. It is a molecule because the copy button composes
+   `button` and `icon`. Bedrock's and Roost's own versions take their value
+   as a slot; Armature's takes `value`, and Roost's "as recorded" display of
+   a raw value is the application's own words, not a mode.
+3. **`step_list` molecule**, from Bedrock's progress steps and another
+   consumer's flow, each step waiting, current, running, done or failed in
+   words. `trace` is rebuilt on its step markup. A horizontal row layout,
+   which one consumer draws, is not built: in a row the state words do not
+   fit, and a step's state would rest on its icon alone. It waits for a
+   design that keeps the words.
+4. **`radio_group` descriptions and cards.** An option's one-line
+   description describes its radio, and a cards layout draws each option as
+   a card a click anywhere on checks. The radios stay native.
+5. **`drop_zone` organism**, for uploads, with a "Choose files" control that
+   is the native file input. It pairs with `attachments`, which lists the
+   files.
+6. **`reorderable_list` organism**, a list put in order by dragging a move
+   button or with the keys. The APG has no drag-and-drop pattern, so the
+   contract sets the keys: Space or Enter picks up, the arrow keys move,
+   Space or Enter drops, Escape puts it back, and each step is announced.
+   The application's redraw is the order.
 
 ### Bedrock's conversation and Armature's
 
@@ -152,10 +191,13 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Table | `data_table` | Has | A table that only shows data is a plain table with a scroll region. |
 | Tabs | `tabs` | Has | Manual activation. |
 | Toolbar | `toolbar` | Has | |
-| Tooltip | — | Left out | The native `title` only. Revisit only with a WCAG 1.4.13 design. |
+| Tooltip | — | Left out | The native `title` only. Revisit only with a WCAG 1.4.13 design. A relative `timestamp` shows its exact moment as words beside it for the same reason. |
 | Tree View | `tree_view` | Has | Single-select and multi-select, with children the application loads on expand. |
 | Treegrid | `tree_grid` | Has | Single-select on rows; rows and cells take focus; sorts within each parent. |
 | Window Splitter | `split` | Has | An optional separator between the two regions; the application keeps the position. |
+
+`reorderable_list` has no row: the APG has no drag-and-drop pattern. Each
+move button is an APG toggle Button, and the UX contract sets the keys.
 
 ## Inventory
 
@@ -177,7 +219,7 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Carousel | — | Missing | No fit. Hides content and moves on its own; no operator task needs it. |
 | Chart | — | Missing | No fit now. A chart is a business composition or a separate library; Armature's job is the frame around it. |
 | Checkbox | `field` with `type="checkbox"` | Has | Native checkbox with label, hint and errors. |
-| Code Block | — | Missing | Weak fit. A `pre` region with a copy button would fit; syntax highlighting would add a JavaScript dependency. Molecule from `icon_button`, with a focusable named scroll region and a status for "Copied". No APG pattern. Need: none shown; Bedrock has only the inline `code` atom and its owners are not technical. |
+| Code Block | — | Missing | Weak fit. A `pre` region with a copy button would fit; syntax highlighting would add a JavaScript dependency. Molecule from `icon_button`, with a focusable named scroll region and a status for "Copied", as `identifier` has for one value. No APG pattern. Need: none shown; Bedrock has only the inline `code` atom and its owners are not technical. |
 | Collapsible | `collapsible`, `disclosure` | Has | The application owns the open state, so a redraw never closes it. |
 | Combobox | `combobox` | Has | The APG Combobox with a listbox popup and list autocomplete with manual selection; the application filters on the server. An organism on `field`, with a hook. |
 | Command | — | Missing | Weak fit. A command palette is an application feature; it could compose Combobox later. |
@@ -227,3 +269,14 @@ build it, for the reason given; the other statuses read as in the inventory.
 | Tooltip | — | Missing | Deliberately left out: the native `title` only, as the component guide explains. Revisit only with a WCAG 1.4.13 design. |
 | Trace | `trace` | Has | A molecule from `disclosure`, `spinner` and `icon`: the APG Disclosure over an ordered list of steps, collapsed by default, each step running, done or failed in words, and a step with details a disclosure of its own. It goes in a message's note. |
 | Typography | tokens, `eyebrow`, `page_heading` | Equivalent | The type scale is in the tokens; the base stylesheet styles prose. |
+
+Components from the consumer applications have no shadcn row. They are:
+
+| Consumer need | Armature | Status | Notes |
+| --- | --- | --- | --- |
+| A moment in words | `timestamp` | Has | An atom: a `<time>` in UTC, absolute or relative, with the exact moment beside a relative time. The `ArmatureTimestamp` hook keeps relative words current. |
+| A technical value | `identifier` | Has | A molecule: the value in the monospace face, wrapping anywhere, with an optional copy button and a polite status for the outcome. |
+| The stages of work | `step_list` | Has | A molecule: an ordered list of steps, each waiting, current, running, done or failed in words. `trace` draws its steps with the same markup. A horizontal row layout is not built. |
+| Choices that need explaining | `radio_group` descriptions and cards | Has | A description per option, tied with `aria-describedby`, and a cards layout of native radios. |
+| An upload | `drop_zone` | Has | An organism: a named group with a "Choose files" control on the native file input. It pairs with `attachments`. |
+| An order a person sets | `reorderable_list` | Has | An organism: move buttons for pointer and keys, a polite status for each step, and the server's redraw as the order. No APG pattern. |
