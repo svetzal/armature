@@ -8,7 +8,25 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-08
+
+0.5.0 never reached Hex: its release run failed in the browser tests, so
+the publish step did not run. 0.5.1 is the first version on Hex with the
+0.5.0 changes. Read 0.5.0's "Upgrading from 0.4" below before you upgrade
+from 0.4.
+
+### Fixed
+
+- CI installs WebKit, which runs the slider's right-to-left tests.
+- Four browser tests that failed only on CI's Linux runner now test the
+  same behaviour there: the space before AM/PM is the locale's own, the
+  log's scroll keys are read after the scroll ends, the pressed icon button
+  is clicked after LiveView connects, and the font weight test has time
+  for every catalogue page.
+
 ## [0.5.0] - 2026-12-08
+
+Not published to Hex. 0.5.1 replaces it.
 
 Many new components, each with its entry in the UX contract shared with
 armature-egui, and nineteen new LiveView hooks. This minor release changes
@@ -1048,7 +1066,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/svetzal/armature/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/svetzal/armature/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/svetzal/armature/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/svetzal/armature/compare/v0.3.1...v0.3.2
