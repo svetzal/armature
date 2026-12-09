@@ -63,17 +63,20 @@ defmodule Armature.Components.Atoms do
       aria-disabled="true"
       class={button_classes(@variant, @tone)}
       {@rest}
-    >
-      <span class={["armature-button-words"]}>{render_slot(@inner_block)}</span>
-    </button>
+      phx-no-format
+    ><span class={["armature-button-words"]}>{render_slot(@inner_block)}</span></button>
     """
   end
 
   def button(assigns) do
     ~H"""
-    <button type={@type} disabled={@disabled} class={button_classes(@variant, @tone)} {@rest}>
-      {render_slot(@inner_block)}
-    </button>
+    <button
+      type={@type}
+      disabled={@disabled}
+      class={button_classes(@variant, @tone)}
+      {@rest}
+      phx-no-format
+    >{render_slot(@inner_block)}</button>
     """
   end
 
@@ -98,10 +101,7 @@ defmodule Armature.Components.Atoms do
 
   def spinner(assigns) do
     ~H"""
-    <span role="status" class={["armature-spinner"]} {@rest}>
-      <span class={["armature-spinner-ring"]} aria-hidden="true"></span>
-      <span class={[!@show_label && "armature-sr-only"]}>{@label}</span>
-    </span>
+    <span role="status" class={["armature-spinner"]} {@rest} phx-no-format><span class={["armature-spinner-ring"]} aria-hidden="true"></span><span class={[!@show_label && "armature-sr-only"]}>{@label}</span></span>
     """
   end
 
@@ -125,9 +125,8 @@ defmodule Armature.Components.Atoms do
       method={@method}
       class={["armature-link", @class]}
       {@rest}
-    >
-      {render_slot(@inner_block)}
-    </Phoenix.Component.link>
+      phx-no-format
+    >{render_slot(@inner_block)}</Phoenix.Component.link>
     """
   end
 
@@ -584,23 +583,38 @@ defmodule Armature.Components.Atoms do
         relative_words: timestamp_relative(moment, assigns)
       )
 
+    timestamp_markup(assigns)
+  end
+
+  # One clause per form, each a single line of markup, so a timestamp among
+  # words that keep their line breaks (a message, a marker) adds none.
+  defp timestamp_markup(%{moment: :missing} = assigns) do
     ~H"""
-    <%!-- phx-no-format: the words gain no spaces of their own --%>
-    <span
-      :if={@moment == :missing}
-      class={[@class, "armature-timestamp-missing"]}
-      {@rest}
-      phx-no-format
-    >{@missing_text}</span>
-    <span :if={match?({:recorded, _}, @moment)} class={@class} {@rest} phx-no-format>{timestamp_prefix(@label)}{elem(@moment, 1)}</span>
+    <span class={[@class, "armature-timestamp-missing"]} {@rest} phx-no-format>{@missing_text}</span>
+    """
+  end
+
+  defp timestamp_markup(%{moment: {:recorded, recorded}} = assigns) do
+    assigns = assign(assigns, :recorded, recorded)
+
+    ~H"""
+    <span class={@class} {@rest} phx-no-format>{timestamp_prefix(@label)}{@recorded}</span>
+    """
+  end
+
+  defp timestamp_markup(%{label: nil} = assigns) do
+    ~H"""
     <.timestamp_time
-      :if={@machine && !@label}
       rest={Map.put(@rest, :class, @class)}
       {timestamp_time_assigns(assigns)}
-    >
-      {render_slot(@inner_block)}
-    </.timestamp_time>
-    <span :if={@machine && @label} class={@class} {@rest} phx-no-format>{@label} <.timestamp_time rest={%{}} {timestamp_time_assigns(assigns)}>{render_slot(@inner_block)}</.timestamp_time></span>
+      phx-no-format
+    >{render_slot(@inner_block)}</.timestamp_time>
+    """
+  end
+
+  defp timestamp_markup(assigns) do
+    ~H"""
+    <span class={@class} {@rest} phx-no-format>{@label} <.timestamp_time rest={%{}} {timestamp_time_assigns(assigns)}>{render_slot(@inner_block)}</.timestamp_time></span>
     """
   end
 

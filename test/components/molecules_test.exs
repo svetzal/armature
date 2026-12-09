@@ -1939,4 +1939,20 @@ defmodule Armature.Components.MoleculesTest do
 
     refute present?(doc, "[aria-current]")
   end
+
+  # A message's words keep their own line breaks, so an identifier or an icon
+  # button written on one line among them must add none of its own.
+  describe "phrasing molecules among words that keep their line breaks" do
+    test "an identifier with a copy button" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Molecules.identifier id="sha" value="4f2a9c1" copy label="commit SHA" />|
+      end)
+    end
+
+    test "an icon button" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Molecules.icon_button icon="copy" label="Copy" />|
+      end)
+    end
+  end
 end

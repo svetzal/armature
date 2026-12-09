@@ -900,4 +900,69 @@ defmodule Armature.Components.AtomsTest do
       end
     end
   end
+
+  # A message's words and a marker keep their own line breaks (white-space:
+  # pre-line), so a phrasing atom written on one line among them must add no
+  # line breaks or spaces of its own around its words.
+  describe "phrasing atoms among words that keep their line breaks" do
+    test "an absolute timestamp" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Atoms.timestamp at={~U[2026-09-26 14:05:09Z]} />|
+      end)
+    end
+
+    test "a timestamp with the application's own words" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Atoms.timestamp at={~U[2026-09-26 14:05:09Z]}>10:42</Atoms.timestamp>|
+      end)
+    end
+
+    test "a labelled timestamp" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Atoms.timestamp at={~U[2026-09-26 14:05:09Z]} label="Observed" />|
+      end)
+    end
+
+    test "a relative timestamp" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Atoms.timestamp id="t" at={~U[2026-09-26 14:05:09Z]} relative now={~U[2026-09-26 14:10:30Z]} />|
+      end)
+    end
+
+    test "a recorded timestamp that is not a moment" do
+      assert_no_stray_whitespace(fn assigns -> ~H|<Atoms.timestamp at="at boot" />| end)
+    end
+
+    test "a missing timestamp" do
+      assert_no_stray_whitespace(fn assigns -> ~H|<Atoms.timestamp at={nil} />| end)
+    end
+
+    test "a link" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Atoms.link href="/agreement">the agreement</Atoms.link>|
+      end)
+    end
+
+    test "a button" do
+      assert_no_stray_whitespace(fn assigns -> ~H|<Atoms.button>Try again</Atoms.button>| end)
+    end
+
+    test "a busy button" do
+      assert_no_stray_whitespace(fn assigns ->
+        ~H|<Atoms.button busy>Try again</Atoms.button>|
+      end)
+    end
+
+    test "a spinner" do
+      assert_no_stray_whitespace(fn assigns -> ~H|<Atoms.spinner />| end)
+    end
+
+    test "a status" do
+      assert_no_stray_whitespace(fn assigns -> ~H|<Atoms.status label="Done" />| end)
+    end
+
+    test "a named icon" do
+      assert_no_stray_whitespace(fn assigns -> ~H|<Atoms.icon name="check" />| end)
+    end
+  end
 end

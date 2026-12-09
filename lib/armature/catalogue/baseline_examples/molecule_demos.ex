@@ -102,7 +102,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
   def example(:message),
     do: %{
       description:
-        "Someone else's messages sit at the start and the reader's at the end; each names its speaker in words. A marker is a quiet centred line. The words keep their line breaks, a long link wraps, and a failed message says so in words as well as colour.",
+        "Someone else's messages sit at the start and the reader's at the end; each names its speaker in words. A marker is a quiet centred line, and a time or a link in it stays on that line. The words keep their line breaks, a long link wraps, and a failed message says so in words as well as colour.",
       render: &message_demo/1
     }
 
@@ -952,7 +952,10 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
           <Atoms.button id="example-message-retry" variant="secondary">Try again</Atoms.button>
         </:note>
       </Molecules.message>
-      <Molecules.message id="example-message-photos" side="center" body="3 photos added to Our work" />
+      <%!-- phx-no-format: a marker's line breaks show, so its markup stays on one line --%>
+      <Molecules.message id="example-message-photos" side="center" phx-no-format>3 photos added to <Atoms.link href="#catalogue-usage">Our work</Atoms.link></Molecules.message>
+      <%!-- phx-no-format: a marker's line breaks show, so its markup stays on one line --%>
+      <Molecules.message id="example-message-joined" side="center" phx-no-format><Atoms.timestamp at="2026-12-08T10:50:00Z">10:50</Atoms.timestamp> Grace Hopper joined</Molecules.message>
     </Layouts.stack>
     """
   end
