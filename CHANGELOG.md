@@ -27,12 +27,23 @@ consumer applications, by Stacey's decision on 2026-12-09.
   clipboard and says "Copied", or that it could not copy, in a polite
   status. It is a molecule, not an atom, because its copy button composes
   `button` and `icon`.
+- `step_list` molecule: the stages of a piece of work or a flow, each
+  waiting, current, running, done or failed in words, with an optional
+  detail and optional numbers. The current step, or else the first running
+  one, carries `aria-current="step"`; a running step's words are a polite
+  status.
 
 ### Changed
 
 - `message` renders its time with `timestamp`. Its `datetime` must be an
   ISO 8601 date and time or date, and the `<time>` carries it in UTC, such
   as `2026-12-08T10:42:00Z` for `2026-12-08T05:42:00-05:00`.
+- `trace` draws its steps with `step_list`'s markup, so the two cannot
+  drift. Its keys, states, words and appearance are unchanged. Test
+  selectors change: `.armature-trace-row`, `.armature-trace-title` and
+  `.armature-trace-state` are now `.armature-step-row`,
+  `.armature-step-title` and `.armature-step-state`, and a step's
+  `.armature-trace-step-<state>` class is `.armature-step-<state>`.
 
 ## [0.5.1] - 2026-12-08
 

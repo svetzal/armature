@@ -1133,6 +1133,13 @@ defmodule Armature.Components.Molecules do
   end
 
   def trace(assigns) do
+    assigns =
+      assign(assigns, :words, %{
+        "running" => assigns.running_text,
+        "done" => assigns.done_text,
+        "error" => assigns.error_text
+      })
+
     ~H"""
     <div id={@id} class={["armature-trace"]} {@rest}>
       <Atoms.disclosure
@@ -1144,15 +1151,21 @@ defmodule Armature.Components.Molecules do
       >
         {@label}
       </Atoms.disclosure>
-      <ol :if={@open} id={@id <> "-steps"} class={["armature-trace-steps"]} role="list">
-        <li
+      <ol
+        :if={@open}
+        id={@id <> "-steps"}
+        class={["armature-step-list", "armature-trace-steps"]}
+        role="list"
+      >
+        <.step
           :for={step <- @step}
           id={step.id}
-          class={["armature-trace-step", "armature-trace-step-#{step.state}"]}
+          title={step.title}
+          state={step.state}
+          words={@words}
         >
-          <div class={["armature-trace-row"]}>
+          <:control :if={step.inner_block}>
             <Atoms.disclosure
-              :if={step.inner_block}
               id={step.id <> "-button"}
               expanded={step[:open] == true}
               controls={step.id <> "-details"}
@@ -1161,15 +1174,7 @@ defmodule Armature.Components.Molecules do
             >
               {step.title}
             </Atoms.disclosure>
-            <span :if={!step.inner_block} class={["armature-trace-title"]}>{step.title}</span>
-            <span class={["armature-trace-state"]}>
-              <Atoms.spinner :if={step.state == "running"} label={@running_text} show_label />
-              <Atoms.icon :if={step.state == "done"} name="check" />
-              <Atoms.icon :if={step.state == "error"} name="circle-alert" />
-              <span :if={step.state == "done"}>{@done_text}</span>
-              <span :if={step.state == "error"}>{@error_text}</span>
-            </span>
-          </div>
+          </:control>
           <div
             :if={step.inner_block && step[:open] == true}
             id={step.id <> "-details"}
@@ -1177,9 +1182,130 @@ defmodule Armature.Components.Molecules do
           >
             {render_slot(step)}
           </div>
-        </li>
+        </.step>
       </ol>
     </div>
+    """
+  end
+
+  @doc """
+  The stages of a piece of work, or of a flow a person moves through, as an
+  ordered list named by `label`, each stage with its state in words.
+
+  Each `step` slot has a `title` and a `state`:
+
+    * `"waiting"`: not started, in `waiting_text` ("Not started").
+    * `"current"`: the step the reader is on in a flow, its title
+      emphasised, in `current_text` ("Current").
+    * `"running"`: under way, with a turning ring, in `running_text`
+      ("Running"); the words are a polite status, so a step that starts is
+      announced.
+    * `"done"`: finished, with a check, in `done_text` ("Done").
+    * `"error"`: failed, with the circle-alert icon, in `error_text`
+      ("Failed").
+
+  The current step, or else the first running one, carries
+  `aria-current="step"`. Content in a step's slot is its detail, such as
+  why it failed or when it last changed. `numbered` shows each step's
+  number. A step's `id` is optional. `trace/1` draws its steps the same
+  way.
+  """
+  attr(:id, :string, default: nil)
+  attr(:label, :string, required: true)
+  attr(:numbered, :boolean, default: false)
+  attr(:waiting_text, :string, default: "Not started")
+  attr(:current_text, :string, default: "Current")
+  attr(:running_text, :string, default: "Running")
+  attr(:done_text, :string, default: "Done")
+  attr(:error_text, :string, default: "Failed")
+  attr(:rest, :global)
+
+  slot :step, required: true do
+    attr(:id, :string)
+    attr(:title, :string, required: true)
+    attr(:state, :string, required: true, values: ~w(waiting current running done error))
+  end
+
+  def step_list(assigns) do
+    assigns =
+      assign(assigns,
+        current: current_step(assigns.step),
+        words: %{
+          "waiting" => assigns.waiting_text,
+          "current" => assigns.current_text,
+          "running" => assigns.running_text,
+          "done" => assigns.done_text,
+          "error" => assigns.error_text
+        }
+      )
+
+    ~H"""
+    <ol
+      id={@id}
+      class={["armature-step-list", @numbered && "armature-step-list-numbered"]}
+      aria-label={@label}
+      role="list"
+      {@rest}
+    >
+      <.step
+        :for={{step, index} <- Enum.with_index(@step)}
+        id={step[:id]}
+        title={step.title}
+        state={step.state}
+        number={if @numbered, do: index + 1}
+        current={index == @current}
+        words={@words}
+      >
+        <div :if={step.inner_block} class={["armature-step-detail"]}>{render_slot(step)}</div>
+      </.step>
+    </ol>
+    """
+  end
+
+  # The current step: the one whose state is current, or else the first
+  # running one.
+  defp current_step(steps) do
+    Enum.find_index(steps, &(&1.state == "current")) ||
+      Enum.find_index(steps, &(&1.state == "running"))
+  end
+
+  # One step of step_list/1 and trace/1, so their rows, states, icons and
+  # words cannot drift apart. A `control`, such as a disclosure, stands in
+  # place of the title; the inner block follows the row.
+  attr(:id, :string, default: nil)
+  attr(:title, :string, required: true)
+  attr(:state, :string, required: true)
+  attr(:number, :integer, default: nil)
+  attr(:current, :boolean, default: false)
+  attr(:words, :map, required: true)
+  slot(:control)
+  slot(:inner_block)
+
+  defp step(assigns) do
+    ~H"""
+    <li
+      id={@id}
+      class={["armature-step", "armature-step-#{@state}"]}
+      aria-current={if @current, do: "step"}
+    >
+      <div class={["armature-step-row"]}>
+        <span :if={@number} class={["armature-step-number"]}>{@number}</span>
+        {render_slot(@control)}
+        <span :if={@control == []} class={["armature-step-title"]}>{@title}</span>
+        <span class={["armature-step-state"]}>
+          <Atoms.spinner :if={@state == "running"} label={@words["running"]} show_label />
+          <Atoms.icon :if={@state == "done"} name="check" />
+          <Atoms.icon :if={@state == "error"} name="circle-alert" />
+          <span
+            :if={@state in ~w(waiting current)}
+            class={["armature-step-icon-space"]}
+            aria-hidden="true"
+          ></span>
+          <span :if={@state != "running"}>{Map.fetch!(@words, @state)}</span>
+        </span>
+      </div>
+      {render_slot(@inner_block)}
+    </li>
     """
   end
 

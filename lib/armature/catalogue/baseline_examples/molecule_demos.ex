@@ -113,6 +113,13 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       render: &trace_demo/1
     }
 
+  def example(:step_list),
+    do: %{
+      description:
+        "A numbered launch in every state: done with a time in its detail, running and announced, waiting, and one that failed and says why. Advance moves the launch on a stage. Below it, a flow a person moves through, unnumbered, with the step they are on.",
+      render: &step_list_demo/1
+    }
+
   def example(:identifier),
     do: %{
       description:
@@ -141,6 +148,7 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
       brightness: "40",
       distance: "12",
       identifier_record: 142,
+      launch_stage: 1,
       working_steps: [
         %{id: "example-working-request", title: "Read the request", state: "done"},
         %{id: "example-working-customer", title: "Look up the customer", state: "running"}
@@ -212,6 +220,9 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
 
   def handle_event("example:trace-next", _params, state),
     do: %{state | working_steps: next_working_step(state.working_steps)}
+
+  def handle_event("example:launch-advance", _params, state),
+    do: %{state | launch_stage: rem(state.launch_stage + 1, 4)}
 
   def handle_event("example:next-record", _params, state),
     do: %{state | identifier_record: state.identifier_record + 1}
@@ -939,4 +950,62 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos do
     </Layouts.stack>
     """
   end
+
+  @launch_stages [
+    {"example-launch-copy", "Copy the system"},
+    {"example-launch-agent", "Start the agent"},
+    {"example-launch-check", "Check the address"},
+    {"example-launch-open", "Open to visitors"}
+  ]
+
+  defp step_list_demo(assigns) do
+    assigns =
+      assign(assigns,
+        stages:
+          @launch_stages
+          |> Enum.with_index()
+          |> Enum.map(fn {{id, title}, index} ->
+            %{id: id, title: title, state: launch_state(index, assigns.state.launch_stage)}
+          end)
+      )
+
+    ~H"""
+    <Layouts.stack>
+      <Molecules.step_list id="example-launch" label="Launch stages" numbered>
+        <:step :for={stage <- @stages} id={stage.id} title={stage.title} state={stage.state}>
+          <%= case stage.state do %>
+            <% "done" -> %>
+              Finished <Atoms.timestamp at={~U[2026-09-26 14:05:09Z]} />
+            <% "running" -> %>
+              Waiting for its first report.
+            <% "error" -> %>
+              The address did not answer within 30 seconds.
+            <% _ -> %>
+          <% end %>
+        </:step>
+      </Molecules.step_list>
+      <Layouts.cluster>
+        <Atoms.button
+          id="example-launch-advance"
+          variant="secondary"
+          phx-click="example:launch-advance"
+        >
+          Advance
+        </Atoms.button>
+      </Layouts.cluster>
+      <Molecules.step_list id="example-signup" label="Getting a number">
+        <:step id="example-signup-area" title="Choose an area" state="done" />
+        <:step id="example-signup-number" title="Pick a number" state="current" />
+        <:step id="example-signup-confirm" title="Confirm" state="waiting" />
+      </Molecules.step_list>
+    </Layouts.stack>
+    """
+  end
+
+  # Stages before the launch's place are done and the one at it runs; the
+  # third stage fails when the launch reaches it.
+  defp launch_state(index, stage) when index < stage, do: "done"
+  defp launch_state(2, 2), do: "error"
+  defp launch_state(index, index), do: "running"
+  defp launch_state(_index, _stage), do: "waiting"
 end

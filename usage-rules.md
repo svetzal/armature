@@ -43,6 +43,11 @@ and register what you add. Full guides: `deps/armature/README.md` and
   button, set `copy` with an `id` and a `label` that says what it copies,
   and register the `ArmatureCopy` hook from
   `deps/armature/priv/static/armature-copy.js`.
+- Show the stages of a piece of work or a flow with `step_list`: a `label`
+  and one `step` slot per stage with a `title` and a `state` ("waiting",
+  "current", "running", "done" or "error"). Put why a step failed, or when
+  it changed, in the step's slot. Do not build a stepper from a list and
+  status badges.
 - Set `busy` on a `button` while the action it started runs, and clear it
   when the action ends. A quick action needs no busy state. Use `spinner`
   for a region that is loading.

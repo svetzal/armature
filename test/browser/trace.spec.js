@@ -126,7 +126,7 @@ test.describe('behaviour', () => {
     await expect(page.locator('#example-working-customer')).toContainText('Done');
     for (let n = 0; n < 2; n++) await page.locator('#example-trace-next').click();
     await expect(button(page, 'working')).toHaveText('Worked through 4 steps');
-    const titles = await page.locator('#example-working-steps li .armature-trace-title').allTextContents();
+    const titles = await page.locator('#example-working-steps li .armature-step-title').allTextContents();
     expect(titles.map(t => t.trim())).toEqual(['Read the request', 'Look up the customer', 'Check the open invoices', 'Draft the reply']);
     await expect(page.locator('#example-working-steps').getByRole('status')).toHaveCount(0);
   });
@@ -153,7 +153,7 @@ test.describe('appearance', () => {
     expect(list.x).toBeCloseTo(traceWords, 0);
     const stepWords = await words(button(page, 'trace-invoices').locator('span'));
     const workingWords = await words(button(page, 'working').locator('span'));
-    const plainWords = await words(page.locator('#example-working-request .armature-trace-title'));
+    const plainWords = await words(page.locator('#example-working-request .armature-step-title'));
     expect(plainWords - workingWords).toBeCloseTo(stepWords - traceWords, 0);
   });
 
@@ -162,7 +162,7 @@ test.describe('appearance', () => {
     await open(page, 'working');
     const target = await px(trace(page), '--armature-target-size');
     for (const row of [step(page, 'quote'), page.locator('#example-working-request')]) {
-      expect((await row.locator('.armature-trace-row').boundingBox()).height).toBeGreaterThanOrEqual(target - 0.5);
+      expect((await row.locator('.armature-step-row').boundingBox()).height).toBeGreaterThanOrEqual(target - 0.5);
     }
     const s = await style(button(page, 'trace-quote'), 'font-weight', 'font-size', 'color', 'min-height');
     expect(s['font-weight']).toBe(await tokenValue(trace(page), 'font-weight', '--armature-weight-normal'));
@@ -176,17 +176,17 @@ test.describe('appearance', () => {
     await open(page, 'trace');
     const scope = step(page, 'quote');
     const [row, title, state, icon, stateWords] = await Promise.all([
-      scope.locator('.armature-trace-row').boundingBox(),
+      scope.locator('.armature-step-row').boundingBox(),
       button(page, 'trace-quote').boundingBox(),
-      scope.locator('.armature-trace-state').boundingBox(),
-      scope.locator('.armature-trace-state .armature-icon').boundingBox(),
-      scope.locator('.armature-trace-state > span:not(.armature-icon)').boundingBox(),
+      scope.locator('.armature-step-state').boundingBox(),
+      scope.locator('.armature-step-state .armature-icon').boundingBox(),
+      scope.locator('.armature-step-state > span:not(.armature-icon)').boundingBox(),
     ]);
     expect(state.x + state.width).toBeCloseTo(row.x + row.width, 0);
     expect(state.x - (title.x + title.width)).toBeCloseTo(await px(scope, '--armature-space-2'), 0);
     expect(stateWords.x - (icon.x + icon.width)).toBeCloseTo(await px(scope, '--armature-space-control'), 0);
     expect(icon.width).toBeCloseTo(await px(scope, '--armature-text-large'), 0);
-    const s = await style(scope.locator('.armature-trace-state'), 'font-size', 'color');
+    const s = await style(scope.locator('.armature-step-state'), 'font-size', 'color');
     expect(parseFloat(s['font-size'])).toBe(await px(scope, '--armature-text-small'));
     expect(s.color).toBe(await tokenValue(scope, 'color', '--armature-muted'));
   });
@@ -195,8 +195,8 @@ test.describe('appearance', () => {
     await open(page, 'trace');
     const scope = step(page, 'bank');
     const emphasis = await tokenValue(scope, 'color', '--armature-error-emphasis');
-    expect((await style(scope.locator('.armature-trace-state'), 'color')).color).toBe(emphasis);
-    expect((await style(scope.locator('.armature-trace-state .armature-icon'), 'color')).color).toBe(emphasis);
+    expect((await style(scope.locator('.armature-step-state'), 'color')).color).toBe(emphasis);
+    expect((await style(scope.locator('.armature-step-state .armature-icon'), 'color')).color).toBe(emphasis);
   });
 
   test('a running step shows a turning ring before its words, still with reduced motion', async ({ page }) => {
@@ -234,7 +234,7 @@ test.describe('appearance', () => {
   test('in a right-to-left page the state is on the left', async ({ page }) => {
     await open(page, 'trace');
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
-    const [title, state] = [await button(page, 'trace-quote').boundingBox(), await step(page, 'quote').locator('.armature-trace-state').boundingBox()];
+    const [title, state] = [await button(page, 'trace-quote').boundingBox(), await step(page, 'quote').locator('.armature-step-state').boundingBox()];
     expect(state.x).toBeLessThan(title.x);
   });
 });
