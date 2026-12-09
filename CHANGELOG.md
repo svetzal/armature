@@ -8,8 +8,95 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
-Planned as 0.6.0. The components in this release come from Armature's
-consumer applications, by Stacey's decision on 2026-12-09.
+## [0.6.0] - 2026-12-09
+
+Six components and a radio group layout that come from Armature's consumer
+applications, by Stacey's decision on 2026-12-09, and four new LiveView
+hooks. This minor release changes the public surface; read "Upgrading from
+0.5" first.
+
+### Upgrading from 0.5
+
+#### Test selectors
+
+- `trace` draws its steps with `step_list`'s markup. Replace
+  `.armature-trace-step` with `.armature-step`,
+  `.armature-trace-step-<state>` with `.armature-step-<state>` (for
+  example `.armature-step-done`), `.armature-trace-row` with
+  `.armature-step-row`, `.armature-trace-title` with `.armature-step-title`
+  and `.armature-trace-state` with `.armature-step-state`. The trace's own
+  `.armature-trace`, `.armature-trace-steps` and `.armature-trace-details`
+  classes stay, and its step ids, disclosure ids and words do not change.
+  The steps list also carries `.armature-step-list`.
+
+#### Message times
+
+- `message`'s `datetime` now goes through `timestamp`. The `<time>`
+  element's `datetime` attribute is the moment in UTC, not the string you
+  passed: `2026-12-08T05:42:00-05:00` renders as
+  `datetime="2026-12-08T10:42:00Z"`. A test that asserts the attribute
+  with your original offset must assert the UTC form.
+- A date and time without an offset (`2026-12-08T05:42:00`) is read as UTC.
+  Pass an offset, or `DateTime.to_iso8601/1` of a `DateTime`, if the time
+  is local.
+- A `datetime` that is not an ISO 8601 date and time or date no longer
+  reaches the page: the `<time>` keeps your `time` words and has no
+  `datetime` attribute. Give machines an ISO 8601 value.
+
+#### Hooks to register
+
+0.6.0 adds four hooks: `ArmatureTimestamp`, `ArmatureCopy`,
+`ArmatureDropZone` and `ArmatureReorderableList`. None imports another
+file. Register each one that your pages use, beside the hooks from 0.5:
+
+```javascript
+import ArmatureTimestamp from "../../deps/armature/priv/static/armature-timestamp.js";
+import ArmatureCopy from "../../deps/armature/priv/static/armature-copy.js";
+import ArmatureDropZone from "../../deps/armature/priv/static/armature-drop-zone.js";
+import ArmatureReorderableList from "../../deps/armature/priv/static/armature-reorderable-list.js";
+
+let liveSocket = new LiveSocket("/live", Socket, {
+  hooks: {
+    // ...the hooks you already register...
+    ArmatureTimestamp,
+    ArmatureCopy,
+    ArmatureDropZone,
+    ArmatureReorderableList
+  },
+  params: { _csrf_token: csrfToken },
+});
+```
+
+- `ArmatureTimestamp` keeps a `relative` timestamp's words current. Without
+  it, the words stay as the server drew them.
+- `ArmatureCopy` does the copying for an `identifier` with `copy`. Without
+  it, the copy button does nothing.
+- `ArmatureDropZone` shows the drop state while files are dragged over a
+  `drop_zone`. Without it, dropping still uploads and "Choose files" still
+  works, but the zone does not change while files are over it.
+- `ArmatureReorderableList` does all moving in a `reorderable_list`, by
+  pointer and by keyboard. Without it, the list cannot be reordered.
+
+#### New names in `use Armature.Components`
+
+`use Armature.Components` now also imports `timestamp/1`, `identifier/1`,
+`step_list/1`, `drop_zone/1` and `reorderable_list/1`. A module that uses
+Armature and defines or imports its own function with one of those names
+and arity fails to compile at the call. Rename your component, or move to
+Armature's.
+
+#### Moving your own components to Armature's
+
+- `identifier` takes the text as the required `value` attribute, not as a
+  slot: `<.identifier value={@sha} />`. A copy button needs `copy`, an `id`
+  and a `label` that says what it copies; `identifier` raises
+  `ArgumentError` without them.
+- `timestamp` takes the moment as `at` (a `DateTime`, `NaiveDateTime`,
+  `Date` or ISO 8601 string). A `relative` timestamp needs an `id` and
+  `now`, the moment it counts from, and it raises `ArgumentError` without
+  them or with a date and no time.
+- `drop_zone` takes the upload's `@uploads.<name>` entry and renders its
+  `live_file_input` for you. Remove your own file input for that upload.
 
 ### Added
 
@@ -1127,7 +1214,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/svetzal/armature/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/svetzal/armature/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/svetzal/armature/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/svetzal/armature/compare/v0.3.2...v0.4.0
