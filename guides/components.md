@@ -1667,7 +1667,9 @@ and pagination stay their own Tab stops. The header row is part of the grid.
   Space on a body cell select its row.
 - The focused cell scrolls into view. After a LiveView re-render, such as the
   one a selection or a sort causes, focus and the Tab stop stay on the same
-  cell, found by its row's id and its column.
+  cell, found by its row's id and its column. That holds when the re-render
+  replaces the row's element, as a stream streamed again with `reset: true`
+  does. Focus that a person moved out of the grid stays where they put it.
 
 The hook adds nothing to any live region. Without it, the sort buttons and
 row-label buttons are ordinary Tab stops. Register it beside the other hooks:

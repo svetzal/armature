@@ -36,6 +36,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 - The `ArmatureGrid` hook passes over hidden rows, such as a stream-fed
   table's marker row, when it moves focus or chooses the Tab stop.
+- The `ArmatureGrid` hook gives focus back to the same cell after a patch
+  that replaces the focused row's element, as a stream streamed again with
+  `reset: true` does. It now keeps whether focus is in the grid from focus
+  events, because such a patch removes the focused element before the hook
+  hears of the update. It gives focus back only when focus has fallen to
+  the page's body, so focus a person moved elsewhere stays there.
 - A striped table counts only the rows that show, so a hidden row does not
   shift its stripes. The stripe rule's specificity drops to that of
   `.armature-table-striped > tbody > tr`, below hover and selection, as
