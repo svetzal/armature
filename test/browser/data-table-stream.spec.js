@@ -112,3 +112,24 @@ test('stripes start from the first row that shows', async ({ page }) => {
   expect(await background('R-002')).toBe('rgba(0, 0, 0, 0)');
   expect(await background('R-003')).not.toBe('rgba(0, 0, 0, 0)');
 });
+
+// Streaming again with reset replaces every row's element, as an application
+// does when it re-streams on news from elsewhere. The script click sends the
+// sort without moving focus, so only the hook can keep it on the cell.
+test('rows streamed again keep focus on the same cell', async ({ page }) => {
+  await cell(page, 'R-003', 1).focus();
+  await header(page, 0).locator('button').evaluate(button => button.click());
+  await expect.poll(() => bodyIds(page)).toEqual(
+    ['R-005', 'R-004', 'R-003', 'R-002', 'R-001', 'R-006'].map(id => `example_stream_records-${id}`)
+  );
+  await expect(cell(page, 'R-003', 1)).toBeFocused();
+});
+
+test('focus a person moved out of the grid stays out when rows are streamed again', async ({ page }) => {
+  await cell(page, 'R-003', 1).focus();
+  await page.locator('#example-stream-remove').focus();
+  await page.locator('#example-stream-remove').evaluate(button => button.click());
+  await page.locator('#example-stream-restore').evaluate(button => button.click());
+  await expect(row(page, 'R-003')).toBeVisible();
+  await expect(page.locator('#example-stream-remove')).toBeFocused();
+});

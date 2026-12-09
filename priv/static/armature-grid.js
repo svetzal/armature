@@ -212,18 +212,37 @@ var ArmatureGrid = {
       }
     });
 
+    // Whether focus is in the grid, kept from focus events rather than read
+    // when a patch begins: a stream that resets removes the focused row
+    // during the patch, so focus has already fallen to the body by then.
+    // Focus leaves only when it goes somewhere else, or to the body from an
+    // element that is still on the page; a removed element does not count.
+    hook.el.addEventListener("focusin", function () {
+      hook.hadFocus = true;
+    });
+    hook.el.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && hook.el.contains(event.relatedTarget)) return;
+      var left = event.target;
+      queueMicrotask(function () {
+        if (left.isConnected) hook.hadFocus = false;
+      });
+    });
+
     rove(hook);
   },
 
   beforeUpdate: function () {
-    this.hadFocus = this.el.contains(document.activeElement);
+    if (this.el.contains(document.activeElement)) this.hadFocus = true;
   },
 
-  // A patch that moves the focused cell, such as rows reordered by a sort,
-  // takes focus away; the remembered position gives it back.
+  // A patch that moves or replaces the focused cell, such as rows reordered
+  // by a sort or a stream streamed again, takes focus away; the remembered
+  // position gives it back. Focus that a person moved elsewhere stays there.
   updated: function () {
     rove(this);
-    if (this.hadFocus && !this.el.contains(document.activeElement)) {
+    var active = document.activeElement;
+    var lost = !active || active === document.body;
+    if (this.hadFocus && lost) {
       var cell = cellAt(this.el, this.position);
       if (cell) focusTarget(cell).focus({ preventScroll: true });
     }
