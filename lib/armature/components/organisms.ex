@@ -1197,6 +1197,126 @@ defmodule Armature.Components.Organisms do
   def show_newest(js \\ %JS{}, id), do: JS.dispatch(js, "armature:show-newest", to: "#" <> id)
 
   @doc """
+  Files that go with a message, or with a form that sends them: a named
+  group that holds a list of files.
+
+  Each `file` slot is one file. `id` and `name` are required; `kind` and
+  `size` are the application's words, such as "PDF" and "2.4 MB". `state`
+  is `"ready"` (the default), `"uploading"` or `"error"`. A ready file with
+  an `href` names a link that opens it. An uploading file shows progress
+  named by `uploading_text`, with `progress` as the percentage done, or a
+  moving segment while `progress` is nil. An error file shows its `error`
+  words. `label` names the group.
+
+  With `remove_event`, every file has a remove button named by
+  `remove_text` that sends the event with `%{"id" => id}`. Register the
+  `ArmatureAttachments` hook: when a file leaves while focus is inside it,
+  focus moves to the same control on the file that takes its place, or the
+  file before it, and to the group when no file is left. With no files the
+  group shows `empty_text`.
+
+  `uploading_text` ("Uploading %{name}") and `remove_text`
+  ("Remove %{name}") take the file's name in place of `%{name}`. Nothing
+  here is a live region; report the outcome of an upload yourself, such as
+  with a toast.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:remove_event, :any, default: nil)
+  attr(:uploading_text, :string, default: "Uploading %{name}")
+  attr(:remove_text, :string, default: "Remove %{name}")
+  attr(:empty_text, :string, default: "No files attached.")
+  attr(:rest, :global)
+
+  slot :file do
+    attr(:id, :string, required: true)
+    attr(:name, :string, required: true)
+    attr(:kind, :string)
+    attr(:size, :string)
+    attr(:href, :string)
+    attr(:state, :string, values: ~w(ready uploading error))
+    attr(:progress, :any)
+    attr(:error, :string)
+  end
+
+  def attachments(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={["armature-attachments"]}
+      role="group"
+      aria-label={@label}
+      tabindex="-1"
+      phx-hook="ArmatureAttachments"
+      {@rest}
+    >
+      <ul :if={@file != []} class={["armature-attachment-list"]}>
+        <li
+          :for={file <- @file}
+          id={file.id}
+          class={["armature-attachment", "armature-attachment-#{attachment_state(file)}"]}
+        >
+          <Atoms.icon name={if attachment_state(file) == "error", do: "circle-alert", else: "file"} />
+          <div class={["armature-attachment-words"]}>
+            <Atoms.progress
+              :if={attachment_state(file) == "uploading"}
+              id={file.id <> "-progress"}
+              label={fill_name(@uploading_text, file.name)}
+              value={file[:progress]}
+            />
+            <Atoms.link
+              :if={attachment_state(file) == "ready" && file[:href]}
+              id={file.id <> "-name"}
+              href={file.href}
+              class="armature-attachment-name"
+              data-armature-attachment-control="open"
+            >
+              {file.name}
+            </Atoms.link>
+            <span
+              :if={
+                attachment_state(file) != "uploading" &&
+                  !(attachment_state(file) == "ready" && file[:href])
+              }
+              id={file.id <> "-name"}
+              class={["armature-attachment-name"]}
+            >
+              {file.name}
+            </span>
+            <span :if={file[:kind] || file[:size]} class={["armature-attachment-details"]}>
+              <span :if={file[:kind]}>{file.kind}</span>
+              <span :if={file[:size]}>{file.size}</span>
+            </span>
+            <span
+              :if={attachment_state(file) == "error" && file[:error]}
+              class={["armature-attachment-error-words"]}
+            >
+              {file.error}
+            </span>
+          </div>
+          <Molecules.icon_button
+            :if={@remove_event}
+            id={file.id <> "-remove"}
+            label={fill_name(@remove_text, file.name)}
+            icon="x"
+            phx-click={@remove_event}
+            phx-value-id={file.id}
+            data-armature-attachment-control="remove"
+          />
+        </li>
+      </ul>
+      <p :if={@file == []} id={@id <> "-empty"} class={["armature-attachments-empty"]}>
+        {@empty_text}
+      </p>
+    </div>
+    """
+  end
+
+  defp attachment_state(file), do: file[:state] || "ready"
+
+  defp fill_name(text, name), do: String.replace(text, "%{name}", name)
+
+  @doc """
   A date field: the native date input with a calendar button that opens a
   `calendar/1` in a dialog.
 

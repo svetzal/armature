@@ -1351,6 +1351,31 @@
     box-shadow: var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow);
   }
 
+  /* Attachments: a named group around a list of files. Each file is a
+     row on paper: an icon, the words (a name or upload progress, then the
+     kind and size), and a remove button at the inline end. */
+  .armature-attachments { display: grid; font-family: var(--armature-font-sans); line-height: var(--armature-line-height); color: var(--armature-ink); font-size: var(--armature-text-base); }
+  .armature-attachment-list { display: grid; gap: var(--armature-space-2); margin: var(--armature-space-zero); padding: var(--armature-space-zero); list-style: none; }
+  .armature-attachment {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--armature-space-2);
+    min-block-size: var(--armature-target-size);
+    padding: var(--armature-space-2) var(--armature-space-3);
+    background: var(--armature-paper);
+    border: var(--armature-border-width) solid var(--armature-line);
+    border-radius: var(--armature-radius-panel);
+  }
+  .armature-attachment > .armature-icon { flex: none; }
+  .armature-attachment-error > .armature-icon { color: var(--armature-error-emphasis); }
+  .armature-attachment-words { display: grid; flex: 1; min-inline-size: var(--armature-space-zero); }
+  .armature-attachment-name { overflow-wrap: anywhere; }
+  .armature-attachment-details { display: flex; flex-wrap: wrap; gap: var(--armature-space-2); font-size: var(--armature-text-small); color: var(--armature-muted); }
+  .armature-attachment-error-words { font-size: var(--armature-text-small); color: var(--armature-error-emphasis); overflow-wrap: anywhere; }
+  .armature-attachment > .armature-button { flex: none; }
+  .armature-attachments-empty { margin: var(--armature-space-zero); color: var(--armature-muted); }
+
   /* A radio group is an unframed fieldset. Its legend has the label's
      style above one radio per row, and each radio matches the checkbox. */
   .armature-radio-group { min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }

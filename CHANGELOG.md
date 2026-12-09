@@ -10,6 +10,16 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- An `attachments` organism, with the `ArmatureAttachments` hook: files
+  that go with a message or a form, as a named group around a list. Each
+  file shows its name, kind and size, and is ready (a link when it has an
+  `href`), uploading (progress named "Uploading" and its name) or in error
+  (its words and the circle-alert icon). With `remove_event` each file has
+  a remove button, and the hook keeps focus in place when a file leaves.
+  Register the hook in your LiveSocket.
+
+- A `file` icon in the base set, from Lucide 1.58.0.
+
 - A `message` molecule: one turn in a conversation. `side` is `"start"`
   for someone other than the reader, `"end"` for the reader, or
   `"center"` for a marker such as a day line. A start or end message is an

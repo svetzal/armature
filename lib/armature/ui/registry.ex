@@ -448,6 +448,14 @@ defmodule Armature.UI.Registry do
         uses: [:button, :icon]
       },
       %Node{
+        id: :attachments,
+        level: :organism,
+        module: Organisms,
+        function: :attachments,
+        purpose: "Files that go with a message or a form, each with its state and controls.",
+        uses: [:icon, :progress, :link, :icon_button]
+      },
+      %Node{
         id: :tabs,
         level: :organism,
         module: Organisms,

@@ -33,11 +33,11 @@ Load `armature.css` and your token overrides in that layout, just as for your
 other components. No additional JavaScript bundles are required. Register the
 `ArmatureToolbar`, `ArmatureList`, `ArmatureGrid`, `ArmatureMenu`,
 `ArmatureDialog`, `ArmatureToasts`, `ArmatureTabs`, `ArmatureCalendar`,
-`ArmatureDatePicker`, `ArmatureDateTime`, `ArmatureCombobox`, `ArmatureTree`, `ArmatureTreegrid`, `ArmatureSearch`, `ArmatureSplitter`, `ArmatureSlider`, `ArmatureFeed` and `ArmatureConversation` hooks in your
+`ArmatureDatePicker`, `ArmatureDateTime`, `ArmatureCombobox`, `ArmatureTree`, `ArmatureTreegrid`, `ArmatureSearch`, `ArmatureSplitter`, `ArmatureSlider`, `ArmatureFeed`, `ArmatureConversation` and `ArmatureAttachments` hooks in your
 LiveSocket, as the [component guide](components.md#the-toolbar-hook) shows,
 so the `toolbar`, `list_inspector`, `data_table`, `table_inspector`,
 `action_menu`, `confirm_dialog`, `toast_group`, `tabs`, `calendar`,
-`date_picker`, `combobox`, `tree_view`, `tree_grid`, `split`, `field` slider, `feed` and `conversation` examples have their
+`date_picker`, `combobox`, `tree_view`, `tree_grid`, `split`, `field` slider, `feed`, `conversation` and `attachments` examples have their
 full behaviour. Without them the
 examples still work with Tab, Enter selects a list option or a table row, and
 a click opens the menu or selects a tab; only the confirmation dialog needs
