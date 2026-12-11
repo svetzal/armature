@@ -21,12 +21,13 @@
  * {keys, selected}, and the server renders the result. Collapsed parents
  * render no rows, so every body row on the page is visible.
  *
- * It imports armature-roving.js, which ships beside it. It has no other
- * dependencies, no inline script, no eval and sets no inline styles, so it
- * runs under a strict content security policy.
+ * It imports armature-roving.js and armature-tree-row.js, which ship beside
+ * it. It has no other dependencies, no inline script, no eval and sets no
+ * inline styles, so it runs under a strict content security policy.
  */
 
-import { CONTROLS, setTabStop } from "./armature-roving.js";
+import { setTabStop, cells, cellOf, focusTarget } from "./armature-roving.js";
+import { isParent, isExpanded, onChevron } from "./armature-tree-row.js";
 
 function bodyRows(table) {
   return table.tBodies[0] ? Array.prototype.slice.call(table.tBodies[0].rows) : [];
@@ -36,38 +37,12 @@ function allRows(table) {
   return Array.prototype.slice.call(table.rows);
 }
 
-function cells(row) {
-  return Array.prototype.slice.call(row.cells);
-}
-
 function isBody(row) {
   return row.parentElement.tagName === "TBODY";
 }
 
 function level(row) {
   return Number(row.getAttribute("aria-level"));
-}
-
-function isParent(row) {
-  return row.hasAttribute("aria-expanded");
-}
-
-function isExpanded(row) {
-  return row.getAttribute("aria-expanded") === "true";
-}
-
-// A cell whose only content is one control is reached through that control.
-function focusTarget(cell) {
-  var controls = cell.querySelectorAll(CONTROLS);
-  if (controls.length === 1 && controls[0].textContent.trim() === cell.textContent.trim()) {
-    return controls[0];
-  }
-  return cell;
-}
-
-function cellOf(table, element) {
-  var cell = element && element.closest ? element.closest("th, td") : null;
-  return cell && cell.closest("table") === table ? cell : null;
 }
 
 // The row that holds row in its group: the nearest row above at one level up.
@@ -126,18 +101,6 @@ function rove(hook) {
     });
   });
   setTabStop(reached, stop);
-}
-
-function wordsOf(row) {
-  return row.querySelector(".armature-tree-words");
-}
-
-// A click from the cell's inline start to the words is on the chevron
-// column.
-function onChevron(row, event) {
-  var box = wordsOf(row).getBoundingClientRect();
-  var rtl = getComputedStyle(row).direction === "rtl";
-  return rtl ? event.clientX > box.right : event.clientX < box.left;
 }
 
 function chevronClick(table, event) {

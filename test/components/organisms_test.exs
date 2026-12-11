@@ -870,6 +870,21 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "button#owner-clear[hidden]")
       assert text(doc, "#owner-clear") == "Effacer"
     end
+
+    test "needs an id when no form field is given" do
+      assert_raise ArgumentError, ~r/combobox requires an id/, fn ->
+        document(fn assigns ->
+          ~H"""
+          <Organisms.combobox
+            name="customer_id"
+            label="Customer"
+            search_event="customer-search"
+            options={[]}
+          />
+          """
+        end)
+      end
+    end
   end
 
   describe "tree_view" do
@@ -1257,6 +1272,21 @@ defmodule Armature.Components.OrganismsTest do
 
     test "shows the application's month when it names one", %{doc: doc} do
       assert text(doc, "#start-calendar-heading") == "August 2027"
+    end
+
+    test "needs an id when no form field is given" do
+      assert_raise ArgumentError, ~r/date_picker requires an id/, fn ->
+        document(fn assigns ->
+          ~H"""
+          <Organisms.date_picker
+            name="due"
+            label="Due date"
+            today={~D[2027-03-18]}
+            navigate_event="due-month"
+          />
+          """
+        end)
+      end
     end
   end
 

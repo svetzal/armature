@@ -548,18 +548,12 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global, include: ~w(disabled form readonly required placeholder))
 
   def combobox(assigns) do
-    field = assigns.field
-    id = assigns.id || (field && field.id)
-    value = if is_nil(assigns.value) && field, do: field.value, else: assigns.value
+    assigns = Molecules.resolve_field(assigns, "combobox")
     count = length(assigns.options)
 
     assigns =
       assign(assigns,
-        id: id,
-        name: assigns.name || (field && field.name),
-        value: value,
-        field_errors: combobox_errors(assigns),
-        chosen?: value not in [nil, ""],
+        chosen?: assigns.value not in [nil, ""],
         options: Enum.with_index(assigns.options, &combobox_option/2),
         results: combobox_results(count, assigns)
       )
@@ -578,7 +572,7 @@ defmodule Armature.Components.Organisms do
         value={@selected_label}
         label={@label}
         hint={@hint}
-        errors={@field_errors}
+        errors={@errors}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded="false"
@@ -641,11 +635,6 @@ defmodule Armature.Components.Organisms do
 
   defp combobox_option({label, value, detail}, index),
     do: %{label: label, value: value, detail: detail, index: index}
-
-  defp combobox_errors(%{field: %Phoenix.HTML.FormField{} = field} = assigns),
-    do: Molecules.field_errors(field, assigns.translate_error)
-
-  defp combobox_errors(assigns), do: assigns.errors
 
   @doc """
   A tree of nodes that a person moves through and selects from: the APG Tree
@@ -731,35 +720,18 @@ defmodule Armature.Components.Organisms do
     <li
       id={@node_id}
       role="treeitem"
-      aria-labelledby={@node_id <> "-words"}
-      aria-describedby={tree_description(@node, @node_id)}
-      aria-level={@node.level}
-      aria-posinset={@node.position}
-      aria-setsize={@node.size}
-      aria-selected={to_string(@node.selected?)}
-      aria-expanded={@node.parent? && to_string(@node.expanded?)}
-      aria-busy={@node.busy? && "true"}
-      tabindex={if @node.key == @tab_stop, do: "0", else: "-1"}
-      data-key={@node.key}
-      phx-mounted={JS.ignore_attributes(["tabindex"])}
+      {tree_row_attributes(@node, @node_id, @tab_stop)}
     >
-      <div class={["armature-tree-row"]}>
-        <.tree_indent levels={@node.level - 1} />
-        <span class={["armature-tree-toggle"]} aria-hidden="true">
-          <span :if={@node.busy?} class={["armature-spinner-ring"]}></span>
-          <Atoms.icon
-            :if={@node.parent? && !@node.busy?}
-            name={if @node.expanded?, do: "chevron-down", else: "chevron-right"}
-          />
-        </span>
-        <span id={@node_id <> "-words"} class={["armature-tree-words"]}>{@node.label}</span>
-      </div>
-      <span :if={@node.busy?} id={@node_id <> "-loading"} hidden>{@loading_text}</span>
-      <p :if={@node.empty?} id={@node_id <> "-empty"} class={["armature-tree-empty"]}>
-        <.tree_indent levels={@node.level} />
-        <span class={["armature-tree-toggle"]} aria-hidden="true"></span>
-        <span>{@empty_text}</span>
-      </p>
+      <.tree_node_content
+        id={@node_id}
+        node={@node}
+        class="armature-tree-row"
+        empty_class={["armature-tree-empty"]}
+        loading_text={@loading_text}
+        empty_text={@empty_text}
+      >
+        {@node.label}
+      </.tree_node_content>
       <ul :if={@node.children != []} role="group">
         <.tree_item
           :for={child <- @node.children}
@@ -855,28 +827,15 @@ defmodule Armature.Components.Organisms do
         </caption>
         <thead>
           <tr>
-            <th
+            <.column_header
               :for={col <- @col}
-              scope="col"
-              class={[col[:numeric] && "armature-numeric"]}
-              tabindex={!(@sort_event && col[:sort_key]) && "-1"}
-              aria-sort={
-                if(@sort_event && col[:sort_key] && @sort_by == col[:sort_key],
-                  do: sort_description(@sort_direction)
-                )
-              }
-            >
-              <Atoms.button
-                :if={@sort_event && col[:sort_key]}
-                variant="secondary"
-                phx-click={@sort_event}
-                phx-value-key={col.sort_key}
-                aria-label={@sort_label.(col.label)}
-              >
-                {col.label}<Atoms.icon name={sort_icon(@sort_by == col.sort_key, @sort_direction)} />
-              </Atoms.button>
-              <span :if={!@sort_event || !col[:sort_key]}>{col.label}</span>
-            </th>
+              col={col}
+              grid={true}
+              sort_event={@sort_event}
+              sort_by={@sort_by}
+              sort_direction={@sort_direction}
+              sort_label={@sort_label}
+            />
           </tr>
         </thead>
         <tbody>
@@ -885,17 +844,7 @@ defmodule Armature.Components.Organisms do
             :key={row.key}
             id={"#{@id}-row-#{row.key}"}
             class={[row.selected? && "armature-row-selected"]}
-            aria-labelledby={"#{@id}-row-#{row.key}-words"}
-            aria-describedby={tree_description(row, "#{@id}-row-#{row.key}")}
-            aria-level={row.level}
-            aria-posinset={row.position}
-            aria-setsize={row.size}
-            aria-selected={to_string(row.selected?)}
-            aria-expanded={row.parent? && to_string(row.expanded?)}
-            aria-busy={row.busy? && "true"}
-            tabindex={if row.key == @tab_stop, do: "0", else: "-1"}
-            data-key={row.key}
-            phx-mounted={JS.ignore_attributes(["tabindex"])}
+            {tree_row_attributes(row, "#{@id}-row-#{row.key}", @tab_stop)}
           >
             <%= for {col, index} <- Enum.with_index(@col) do %>
               <th
@@ -905,31 +854,16 @@ defmodule Armature.Components.Organisms do
                 tabindex="-1"
                 phx-mounted={JS.ignore_attributes(["tabindex"])}
               >
-                <div class={["armature-treegrid-name"]}>
-                  <.tree_indent levels={row.level - 1} />
-                  <span class={["armature-tree-toggle"]} aria-hidden="true">
-                    <span :if={row.busy?} class={["armature-spinner-ring"]}></span>
-                    <Atoms.icon
-                      :if={row.parent? && !row.busy?}
-                      name={if row.expanded?, do: "chevron-down", else: "chevron-right"}
-                    />
-                  </span>
-                  <span id={"#{@id}-row-#{row.key}-words"} class={["armature-tree-words"]}>
-                    {render_slot(col, row.node)}
-                  </span>
-                </div>
-                <span :if={row.busy?} id={"#{@id}-row-#{row.key}-loading"} hidden>
-                  {@loading_text}
-                </span>
-                <p
-                  :if={row.empty?}
-                  id={"#{@id}-row-#{row.key}-empty"}
-                  class={["armature-treegrid-name", "armature-treegrid-empty"]}
+                <.tree_node_content
+                  id={"#{@id}-row-#{row.key}"}
+                  node={row}
+                  class="armature-treegrid-name"
+                  empty_class={["armature-treegrid-name", "armature-treegrid-empty"]}
+                  loading_text={@loading_text}
+                  empty_text={@empty_text}
                 >
-                  <.tree_indent levels={row.level} />
-                  <span class={["armature-tree-toggle"]} aria-hidden="true"></span>
-                  <span>{@empty_text}</span>
-                </p>
+                  {render_slot(col, row.node)}
+                </.tree_node_content>
               </th>
               <td
                 :if={index > 0}
@@ -945,6 +879,57 @@ defmodule Armature.Components.Organisms do
       </table>
     </div>
     """
+  end
+
+  attr(:id, :string, required: true, doc: "the row's id, which prefixes the ids made here")
+  attr(:node, :map, required: true)
+  attr(:class, :string, required: true)
+  attr(:empty_class, :list, required: true)
+  attr(:loading_text, :string, required: true)
+  attr(:empty_text, :string, required: true)
+  slot(:inner_block, required: true)
+
+  # What a tree item and a treegrid row's first cell share: the indent, the
+  # chevron or spinner, the words that name the row, the hidden loading words
+  # and the "Empty" line. `tree_row_attributes/3` points at their ids.
+  defp tree_node_content(assigns) do
+    ~H"""
+    <div class={[@class]}>
+      <.tree_indent levels={@node.level - 1} />
+      <span class={["armature-tree-toggle"]} aria-hidden="true">
+        <span :if={@node.busy?} class={["armature-spinner-ring"]}></span>
+        <Atoms.icon
+          :if={@node.parent? && !@node.busy?}
+          name={if @node.expanded?, do: "chevron-down", else: "chevron-right"}
+        />
+      </span>
+      <span id={@id <> "-words"} class={["armature-tree-words"]}>{render_slot(@inner_block)}</span>
+    </div>
+    <span :if={@node.busy?} id={@id <> "-loading"} hidden>{@loading_text}</span>
+    <p :if={@node.empty?} id={@id <> "-empty"} class={@empty_class}>
+      <.tree_indent levels={@node.level} />
+      <span class={["armature-tree-toggle"]} aria-hidden="true"></span>
+      <span>{@empty_text}</span>
+    </p>
+    """
+  end
+
+  # The tree state of a tree item or treegrid row, named by the words and
+  # described by the loading or empty words that `tree_node_content/1` renders.
+  defp tree_row_attributes(node, id, tab_stop) do
+    [
+      "aria-labelledby": id <> "-words",
+      "aria-describedby": tree_description(node, id),
+      "aria-level": node.level,
+      "aria-posinset": node.position,
+      "aria-setsize": node.size,
+      "aria-selected": to_string(node.selected?),
+      "aria-expanded": node.parent? && to_string(node.expanded?),
+      "aria-busy": node.busy? && "true",
+      tabindex: if(node.key == tab_stop, do: "0", else: "-1"),
+      "data-key": node.key,
+      "phx-mounted": JS.ignore_attributes(["tabindex"])
+    ]
   end
 
   attr(:levels, :integer, required: true)
@@ -1234,30 +1219,23 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global, include: ~w(autocomplete disabled maxlength placeholder required rows))
 
   def composer(assigns) do
-    box_id = assigns.id || (assigns.field && assigns.field.id)
-
-    unless box_id,
-      do: raise(ArgumentError, "composer requires an id when no FormField is supplied")
-
-    assigns = assign(assigns, :box_id, box_id)
+    assigns = Molecules.resolve_field(assigns, "composer")
 
     ~H"""
     <div class={["armature-composer"]}>
       <Molecules.field
-        field={@field}
-        id={@box_id}
+        id={@id}
         name={@name}
         value={@value}
         type="textarea"
         label={@label}
         hint={@hint_text}
         errors={@errors}
-        translate_error={@translate_error}
         phx-hook="ArmatureComposer"
         {@rest}
       />
       <div class={["armature-composer-actions"]}>
-        <Atoms.button id={@box_id <> "-send"} type="submit" disabled={@send_disabled}>
+        <Atoms.button id={@id <> "-send"} type="submit" disabled={@send_disabled}>
           {@send_text}
         </Atoms.button>
       </div>
@@ -1414,14 +1392,9 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global)
 
   def drop_zone(assigns) do
-    descriptions =
-      [assigns.hint && assigns.id <> "-hint", assigns.errors != [] && assigns.id <> "-errors"]
-      |> Enum.filter(& &1)
-      |> Enum.join(" ")
-
     assigns =
       assign(assigns,
-        describedby: if(descriptions == "", do: nil, else: descriptions),
+        describedby: Molecules.field_descriptions(assigns.id, assigns.hint, assigns.errors),
         invalid: if(assigns.errors != [], do: "true", else: nil)
       )
 
@@ -1448,6 +1421,8 @@ defmodule Armature.Components.Organisms do
           aria-invalid={@invalid}
         />
       </label>
+      <%!-- The same messages as Molecules.field_messages/1, which is private to
+           the molecules; sharing them across levels needs a registered atom. --%>
       <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
       <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
         <p :for={error <- @errors}>{error}</p>
@@ -1608,13 +1583,11 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global, include: ~w(disabled form readonly required))
 
   def date_picker(assigns) do
-    id = assigns.id || (assigns.field && assigns.field.id)
-    value = assigns.value || (assigns.field && assigns.field.value)
-    selected = parse_date(value)
+    assigns = Molecules.resolve_field(assigns, "date_picker")
+    selected = parse_date(assigns.value)
 
     assigns =
       assign(assigns,
-        picker_id: id,
         selected: selected,
         shown_month: assigns.month || selected || assigns.today,
         min_date: parse_date(assigns.min),
@@ -1622,9 +1595,8 @@ defmodule Armature.Components.Organisms do
       )
 
     ~H"""
-    <div id={@picker_id <> "-picker"} class={["armature-date-picker"]} phx-hook="ArmatureDatePicker">
+    <div id={@id <> "-picker"} class={["armature-date-picker"]} phx-hook="ArmatureDatePicker">
       <Molecules.field
-        field={@field}
         id={@id}
         name={@name}
         value={@value}
@@ -1632,24 +1604,23 @@ defmodule Armature.Components.Organisms do
         label={@label}
         hint={@hint}
         errors={@errors}
-        translate_error={@translate_error}
         min={@min}
         max={@max}
         {@rest}
       >
         <:trailing>
           <Molecules.icon_button
-            id={@picker_id <> "-open"}
+            id={@id <> "-open"}
             icon="calendar"
             label={@picker_label}
-            popovertarget={@picker_id <> "-dialog"}
+            popovertarget={@id <> "-dialog"}
             aria-haspopup="dialog"
             aria-expanded="false"
-            aria-controls={@picker_id <> "-dialog"}
+            aria-controls={@id <> "-dialog"}
             phx-mounted={JS.ignore_attributes(["aria-expanded"])}
           />
           <div
-            id={@picker_id <> "-dialog"}
+            id={@id <> "-dialog"}
             class={["armature-date-picker-dialog"]}
             phx-mounted={JS.ignore_attributes(["style"])}
             popover="auto"
@@ -1658,7 +1629,7 @@ defmodule Armature.Components.Organisms do
             aria-label={@picker_label}
           >
             <.calendar
-              id={@picker_id <> "-calendar"}
+              id={@id <> "-calendar"}
               month={@shown_month}
               today={@today}
               selected={@selected}
@@ -1813,28 +1784,15 @@ defmodule Armature.Components.Organisms do
         </caption>
         <thead>
           <tr>
-            <th
+            <.column_header
               :for={col <- @col}
-              scope="col"
-              class={[col[:numeric] && "armature-numeric"]}
-              tabindex={@grid && !(@sort_event && col[:sort_key]) && "-1"}
-              aria-sort={
-                if(@sort_event && col[:sort_key] && @sort_by == col[:sort_key],
-                  do: sort_description(@sort_direction)
-                )
-              }
-            >
-              <Atoms.button
-                :if={@sort_event && col[:sort_key]}
-                variant="secondary"
-                phx-click={@sort_event}
-                phx-value-key={col.sort_key}
-                aria-label={@sort_label.(col.label)}
-              >
-                {col.label}<Atoms.icon name={sort_icon(@sort_by == col.sort_key, @sort_direction)} />
-              </Atoms.button>
-              <span :if={!@sort_event || !col[:sort_key]}>{col.label}</span>
-            </th>
+              col={col}
+              grid={@grid}
+              sort_event={@sort_event}
+              sort_by={@sort_by}
+              sort_direction={@sort_direction}
+              sort_label={@sort_label}
+            />
           </tr>
         </thead>
         <tbody id={@stream? && @id <> "-rows"} phx-update={@stream? && "stream"}>
@@ -2108,6 +2066,42 @@ defmodule Armature.Components.Organisms do
     >
       {item.label}
     </Atoms.link>
+    """
+  end
+
+  attr(:col, :map, required: true, doc: "one `col` slot entry")
+  attr(:grid, :boolean, required: true)
+  attr(:sort_event, :string, required: true)
+  attr(:sort_by, :string, required: true)
+  attr(:sort_direction, :string, required: true)
+  attr(:sort_label, :any, required: true)
+
+  # The column heading of a table or treegrid: a sort button when the column
+  # sorts, its words otherwise. In a grid, a heading without a button takes
+  # focus itself.
+  defp column_header(assigns) do
+    ~H"""
+    <th
+      scope="col"
+      class={[@col[:numeric] && "armature-numeric"]}
+      tabindex={@grid && !(@sort_event && @col[:sort_key]) && "-1"}
+      aria-sort={
+        if(@sort_event && @col[:sort_key] && @sort_by == @col[:sort_key],
+          do: sort_description(@sort_direction)
+        )
+      }
+    >
+      <Atoms.button
+        :if={@sort_event && @col[:sort_key]}
+        variant="secondary"
+        phx-click={@sort_event}
+        phx-value-key={@col.sort_key}
+        aria-label={@sort_label.(@col.label)}
+      >
+        {@col.label}<Atoms.icon name={sort_icon(@sort_by == @col.sort_key, @sort_direction)} />
+      </Atoms.button>
+      <span :if={!@sort_event || !@col[:sort_key]}>{@col.label}</span>
+    </th>
     """
   end
 

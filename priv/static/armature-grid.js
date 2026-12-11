@@ -42,7 +42,7 @@
  * runs under a strict content security policy.
  */
 
-import { CONTROLS, setTabStop } from "./armature-roving.js";
+import { setTabStop, cells, cellOf, focusTarget } from "./armature-roving.js";
 
 // A hidden row, such as the marker a stream-fed table keeps in its body,
 // is not part of the grid.
@@ -52,26 +52,8 @@ function rows(table) {
   });
 }
 
-function cells(row) {
-  return Array.prototype.slice.call(row.cells);
-}
-
 function headerRow(row) {
   return row.parentElement.tagName === "THEAD";
-}
-
-// A cell whose only content is one control is reached through that control.
-function focusTarget(cell) {
-  var controls = cell.querySelectorAll(CONTROLS);
-  if (controls.length === 1 && controls[0].textContent.trim() === cell.textContent.trim()) {
-    return controls[0];
-  }
-  return cell;
-}
-
-function cellOf(table, element) {
-  var cell = element && element.closest ? element.closest("th, td") : null;
-  return cell && cell.closest("table") === table ? cell : null;
 }
 
 // A position names the cell by its row's id, so it survives a re-render
