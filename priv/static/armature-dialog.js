@@ -32,8 +32,11 @@
  * while focus is in the sheet, and closing returns focus only if it was in
  * the sheet.
  *
- * It has no dependencies, no inline script and no eval.
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script and no eval.
  */
+
+import { wrapTab } from "./armature-roving.js";
 
 var FOCUSABLE =
   "button:not([disabled]), [href], input:not([disabled]):not([type=hidden]), select:not([disabled]), " +
@@ -109,19 +112,7 @@ function onKeydown(hook, event) {
     return;
   }
 
-  if (event.key !== "Tab" || !modal(hook)) return;
-
-  var all = controls(hook);
-  var first = all[0];
-  var last = all[all.length - 1];
-
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
+  if (event.key === "Tab" && modal(hook)) wrapTab(controls(hook), event);
 }
 
 var ArmatureDialog = {

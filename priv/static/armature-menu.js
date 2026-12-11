@@ -29,11 +29,12 @@
  * trigger, or above it when there is no room below, aligned to the trigger's
  * start edge, or its end edge when there is no room. The hook sets that
  * position through the CSSOM, which a strict content security policy allows.
- * It imports armature-roving.js, which ships beside it. It has no other
- * dependencies, no inline script and no eval.
+ * It imports armature-roving.js and armature-popover.js, which ship beside
+ * it. It has no other dependencies, no inline script and no eval.
  */
 
 import { modified, step } from "./armature-roving.js";
+import { placeAt, repositioner, follow } from "./armature-popover.js";
 
 function trigger(hook) {
   return hook.el.querySelector("[aria-haspopup=menu]");
@@ -60,23 +61,7 @@ function words(item) {
 }
 
 function place(hook) {
-  var list = menu(hook);
-  var anchor = trigger(hook).getBoundingClientRect();
-  var room = list.getBoundingClientRect();
-  var below = window.innerHeight - anchor.bottom >= room.height || anchor.top < room.height;
-  var start = window.innerWidth - anchor.left >= room.width || anchor.right < room.width;
-
-  list.dataset.placement = below ? "below" : "above";
-  list.style.top = below ? anchor.bottom + "px" : "auto";
-  list.style.bottom = below ? "auto" : window.innerHeight - anchor.top + "px";
-  list.style.left = start ? anchor.left + "px" : "auto";
-  list.style.right = start ? "auto" : window.innerWidth - anchor.right + "px";
-}
-
-function follow(hook, on) {
-  var method = on ? "addEventListener" : "removeEventListener";
-  window[method]("resize", hook.reposition);
-  window[method]("scroll", hook.reposition, true);
+  placeAt(menu(hook), trigger(hook), { flip: true });
 }
 
 function focusItem(hook, which) {
@@ -161,13 +146,7 @@ var ArmatureMenu = {
 
     // While open, the menu follows its trigger when the page scrolls or
     // resizes.
-    hook.reposition = function () {
-      if (hook.el.isConnected && open(hook)) {
-        place(hook);
-      } else {
-        follow(hook, false);
-      }
-    };
+    hook.reposition = repositioner(hook, open, place);
 
     // Before a pointer shows the menu, place it below the trigger so it
     // never appears elsewhere first; the toggle event places it again once

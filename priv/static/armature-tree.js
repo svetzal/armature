@@ -22,12 +22,13 @@
  * server renders the result. Focus never waits for the server: it moves
  * between the nodes already on the page.
  *
- * It imports armature-roving.js, which ships beside it. It has no other
- * dependencies, no inline script, no eval and sets no inline styles, so it
- * runs under a strict content security policy.
+ * It imports armature-roving.js and armature-tree-row.js, which ship beside
+ * it. It has no other dependencies, no inline script, no eval and sets no
+ * inline styles, so it runs under a strict content security policy.
  */
 
 import { setTabStop } from "./armature-roving.js";
+import { isParent, isExpanded, words, onChevron } from "./armature-tree-row.js";
 
 var NODE = "[role=treeitem]";
 
@@ -39,18 +40,6 @@ function nodes(tree) {
 
 function key(node) {
   return node.getAttribute("data-key");
-}
-
-function words(node) {
-  return node.querySelector(".armature-tree-words");
-}
-
-function isParent(node) {
-  return node.hasAttribute("aria-expanded");
-}
-
-function isExpanded(node) {
-  return node.getAttribute("aria-expanded") === "true";
 }
 
 function isSelected(node) {
@@ -90,14 +79,6 @@ function focus(tree, node) {
   rove(tree, node);
   node.focus();
   node.scrollIntoView({ block: "nearest" });
-}
-
-// A click left of the words, in a left-to-right page, or right of them in a
-// right-to-left one, is on the chevron column.
-function onChevron(node, event) {
-  var box = words(node).getBoundingClientRect();
-  var rtl = getComputedStyle(node).direction === "rtl";
-  return rtl ? event.clientX > box.right : event.clientX < box.left;
 }
 
 function rowOf(tree, target) {

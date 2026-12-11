@@ -8,6 +8,32 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+### Changed
+
+- Two shared modules ship in `priv/static` beside the hooks:
+  `armature-popover.js`, which places the menu, combobox and date picker
+  popovers, and `armature-tree-row.js`, which holds what the tree and
+  treegrid hooks share. Neither is a hook, and neither has a default export.
+  `armature-roving.js` now also holds the grids' cell helpers and the Tab
+  wrap of the dialog and date picker. The dialog, date picker and combobox
+  hooks now import sibling modules, as the menu, tree and treegrid hooks do
+  more of. A bundler follows the imports; if you copy hook files by hand,
+  copy `armature-roving.js`, `armature-popover.js` and
+  `armature-tree-row.js` beside them.
+- `radio_group` without an id or a FormField now names `radio_group`, not
+  `field`, in the error it raises.
+
+### Fixed
+
+- On a right-to-left page, `action_menu` now aligns its menu to the
+  trigger's start edge, its right edge, as the guide says. It aligned to
+  the left edge before.
+- `combobox` and `date_picker` without an id or a FormField now raise an
+  `ArgumentError` that names the component and says an id is needed, in
+  place of a generic error.
+- `date_picker` takes its value from the FormField only when `value` is nil,
+  as `field` and `combobox` do.
+
 ## [0.7.0] - 2026-12-09
 
 Closes four gaps from Bedrock's use of Armature: stream-fed tables, notices

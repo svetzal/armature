@@ -25,8 +25,13 @@
  *
  * The button's aria-expanded follows the dialog, and a redraw keeps it and
  * the dialog's position. The hook sets the position through the CSSOM,
- * which a strict content security policy allows. It has no dependencies, no inline script and no eval.
+ * which a strict content security policy allows. It imports
+ * armature-popover.js and armature-roving.js, which ship beside it. It has
+ * no other dependencies, no inline script and no eval.
  */
+
+import { placeAt, repositioner, follow } from "./armature-popover.js";
+import { wrapTab } from "./armature-roving.js";
 
 var STOPS = "button:not([tabindex='-1']), [tabindex='0']";
 
@@ -51,19 +56,7 @@ function open(hook) {
 }
 
 function place(hook) {
-  var anchor = input(hook).getBoundingClientRect();
-  var panel = dialog(hook);
-  var rtl = getComputedStyle(hook.el).direction === "rtl";
-
-  panel.style.top = anchor.bottom + "px";
-  panel.style.left = rtl ? "auto" : anchor.left + "px";
-  panel.style.right = rtl ? window.innerWidth - anchor.right + "px" : "auto";
-}
-
-function follow(hook, on) {
-  var method = on ? "addEventListener" : "removeEventListener";
-  window[method]("resize", hook.reposition);
-  window[method]("scroll", hook.reposition, true);
+  placeAt(dialog(hook), input(hook));
 }
 
 function today(hook) {
@@ -87,20 +80,9 @@ function choose(hook, day) {
   dialog(hook).hidePopover();
 }
 
-function wrapTab(hook, event) {
-  var stops = Array.prototype.slice.call(dialog(hook).querySelectorAll(STOPS));
-  if (stops.length === 0) return;
-
-  var first = stops[0];
-  var last = stops[stops.length - 1];
-
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
+// The dialog's Tab stops: its buttons and the calendar's one focusable day.
+function stops(hook) {
+  return Array.prototype.slice.call(dialog(hook).querySelectorAll(STOPS));
 }
 
 var ArmatureDatePicker = {
@@ -108,13 +90,7 @@ var ArmatureDatePicker = {
     var hook = this;
     var panel = dialog(hook);
 
-    hook.reposition = function () {
-      if (hook.el.isConnected && open(hook)) {
-        place(hook);
-      } else {
-        follow(hook, false);
-      }
-    };
+    hook.reposition = repositioner(hook, open, place);
 
     panel.addEventListener("beforetoggle", function (event) {
       if (event.newState === "open") place(hook);
@@ -133,7 +109,7 @@ var ArmatureDatePicker = {
     });
 
     panel.addEventListener("keydown", function (event) {
-      if (event.key === "Tab") wrapTab(hook, event);
+      if (event.key === "Tab") wrapTab(stops(hook), event);
     });
   },
 };

@@ -29,23 +29,34 @@ defmodule PreviewLayout do
   # The playground's layout builds its LiveSocket from window.hooks, so every
   # hook shipped in priv/static joins that object before the socket's views
   # mount. A hook is a file whose module ends in `export default ArmatureX;`.
-  # The keyboard hooks import armature-roving.js; its source goes once into
-  # the outer function, without the export keywords, and each hook's import
-  # line is dropped. An application imports the modules in app.js instead;
-  # see guides/components.md.
-  @roving Path.expand("../priv/static/armature-roving.js", __DIR__)
-          |> File.read!()
-          |> String.replace(~r/^export /m, "")
+  # A shared module, such as armature-roving.js, exports names and has no
+  # default export; hooks import it from beside them. Each shared module's
+  # source goes once into the outer function, without its export keywords,
+  # and every hook's import lines from "./armature-*.js" are dropped. That
+  # holds while each import is one line with no `as`, and the top-level
+  # names are unique across the shared modules. An application imports the
+  # modules in app.js instead; see guides/components.md.
+  @static_scripts Enum.sort(Path.wildcard(Path.expand("../priv/static/armature-*.js", __DIR__)))
+  @local_import ~r/^import .* from "\.\/armature-[\w-]+\.js";\n/m
 
-  @hooks (for path <-
-                Enum.sort(Path.wildcard(Path.expand("../priv/static/armature-*.js", __DIR__))),
+  @shared (for path <- @static_scripts,
+               source = File.read!(path),
+               source =~ ~r/^export /m,
+               not (source =~ ~r/^export default /m),
+               into: "" do
+             source
+             |> String.replace(@local_import, "")
+             |> String.replace(~r/^export /m, "")
+           end)
+
+  @hooks (for path <- @static_scripts,
               source = File.read!(path),
               [_, hook] <- [Regex.run(~r/^export default (Armature\w+);$/m, source)],
-              reduce: "(function () {\n" <> @roving do
+              reduce: "(function () {\n" <> @shared do
             script ->
               source =
                 source
-                |> String.replace(~r/^import .* from "\.\/armature-roving\.js";\n/m, "")
+                |> String.replace(@local_import, "")
                 |> String.replace("export default #{hook};", "window.hooks.#{hook} = #{hook};")
 
               script <> "(function () {\n" <> source <> "\n})();\n"

@@ -81,6 +81,15 @@ test.describe('opening', () => {
     expect(list.y).toBeGreaterThanOrEqual(button.y + button.height);
     expect(Math.round(list.x)).toBe(Math.round(button.x));
   });
+
+  test('in a right-to-left page the menu aligns to its trigger\'s start edge', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await trigger(page).click();
+    await expect(menu(page)).toBeVisible();
+    const button = await trigger(page).boundingBox();
+    const list = await menu(page).boundingBox();
+    expect(Math.round(list.x + list.width)).toBe(Math.round(button.x + button.width));
+  });
 });
 
 test.describe('moving', () => {

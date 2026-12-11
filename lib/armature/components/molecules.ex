@@ -188,7 +188,7 @@ defmodule Armature.Components.Molecules do
   slot(:trailing)
 
   def field(assigns) do
-    assigns = prepare_field(assigns)
+    assigns = prepare_field(assigns, "field")
 
     ~H"""
     <div class={["armature-field"]}>
@@ -268,10 +268,7 @@ defmodule Armature.Components.Molecules do
             {render_slot(@trailing)}
           </div>
       <% end %>
-      <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
-      <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
-        <p :for={error <- @errors}>{error}</p>
-      </div>
+      <.field_messages id={@id} hint={@hint} errors={@errors} />
     </div>
     """
   end
@@ -384,7 +381,7 @@ defmodule Armature.Components.Molecules do
   attr(:rest, :global, include: ~w(disabled form required))
 
   def radio_group(assigns) do
-    assigns = assigns |> assign(:multiple, false) |> prepare_field()
+    assigns = prepare_field(assigns, "radio_group")
 
     assigns =
       assign(assigns,
@@ -427,10 +424,7 @@ defmodule Armature.Components.Molecules do
           {radio.description}
         </p>
       </div>
-      <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
-      <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
-        <p :for={error <- @errors}>{error}</p>
-      </div>
+      <.field_messages id={@id} hint={@hint} errors={@errors} />
     </fieldset>
     """
   end
@@ -982,49 +976,81 @@ defmodule Armature.Components.Molecules do
     """
   end
 
-  @doc false
-  # A FormField's errors once Phoenix considers the input used, as text.
-  def field_errors(%Phoenix.HTML.FormField{} = field, translate_error) do
-    translator = translate_error || fn {message, _options} -> message end
-    if used_input?(field), do: Enum.map(field.errors, translator), else: []
+  attr(:id, :string, required: true)
+  attr(:hint, :string, required: true)
+  attr(:errors, :list, required: true)
+
+  # The hint and validation messages under a control, at the ids that
+  # `field_descriptions/4` names.
+  defp field_messages(assigns) do
+    ~H"""
+    <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
+    <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
+      <p :for={error <- @errors}>{error}</p>
+    </div>
+    """
   end
 
-  defp prepare_field(%{field: %Phoenix.HTML.FormField{} = field} = assigns) do
-    errors = field_errors(field, assigns.translate_error)
-    name = field.name <> if(assigns.multiple, do: "[]", else: "")
+  @doc false
+  # A control's id, name, value and errors, taken from its FormField where
+  # the caller gave none. FormField errors show once Phoenix considers the
+  # input used. A multiple control's name ends in `[]`. `component` names
+  # the caller in the error raised when there is neither a FormField nor an id.
+  def resolve_field(%{field: %Phoenix.HTML.FormField{} = field} = assigns, component) do
+    suffix = if Map.get(assigns, :multiple, false), do: "[]", else: ""
 
     assigns
     |> assign(
       field: nil,
       id: assigns.id || field.id,
-      name: assigns.name || name,
+      name: assigns.name || field.name <> suffix,
       value: if(is_nil(assigns.value), do: field.value, else: assigns.value),
-      errors: errors
+      errors: field_errors(field, assigns.translate_error)
     )
-    |> prepare_field()
+    |> resolve_field(component)
   end
 
-  defp prepare_field(%{id: nil}) do
-    raise ArgumentError, "field requires an id when no FormField is supplied"
+  def resolve_field(%{id: nil}, component) do
+    raise ArgumentError, "#{component} requires an id when no FormField is supplied"
   end
 
-  defp prepare_field(assigns) do
+  def resolve_field(assigns, _component), do: assigns
+
+  @doc false
+  # The ids that describe a control: the caller's own `others`, then its hint
+  # and its errors, or nil when there are none.
+  def field_descriptions(id, hint, errors, others \\ nil) do
     descriptions =
-      [
-        assigns.rest[:"aria-describedby"],
-        assigns.hint && assigns.id <> "-hint",
-        assigns.errors != [] && assigns.id <> "-errors"
-      ]
+      [others, hint && id <> "-hint", errors != [] && id <> "-errors"]
       |> Enum.filter(& &1)
       |> Enum.flat_map(&String.split/1)
       |> Enum.uniq()
       |> Enum.join(" ")
 
+    if descriptions == "", do: nil, else: descriptions
+  end
+
+  defp field_errors(field, translate_error) do
+    translator = translate_error || fn {message, _options} -> message end
+    if used_input?(field), do: Enum.map(field.errors, translator), else: []
+  end
+
+  defp prepare_field(assigns, component) do
+    assigns = resolve_field(assigns, component)
+
+    descriptions =
+      field_descriptions(
+        assigns.id,
+        assigns.hint,
+        assigns.errors,
+        assigns.rest[:"aria-describedby"]
+      )
+
     rest =
       assigns.rest
       |> Map.delete(:"aria-invalid")
       |> Map.delete(:checked)
-      |> Map.put(:"aria-describedby", if(descriptions == "", do: nil, else: descriptions))
+      |> Map.put(:"aria-describedby", descriptions)
       |> Map.put(:"aria-invalid", if(assigns.errors != [], do: "true", else: nil))
 
     # A caller's explicit `checked` wins; otherwise the bound value decides.

@@ -516,8 +516,12 @@ focus as the tab stop while it is present and enabled, else the first.
 The hook is plain JavaScript in `priv/static/armature-toolbar.js`, an ES
 module whose default export is the hook. It imports
 `priv/static/armature-roving.js`, the arrow-key and tab-stop model that the
-toolbar, tabs, menu, list and grid hooks share. Import it in your `assets/js/app.js` and register it under the name the
-markup uses, `ArmatureToolbar`:
+keyboard hooks share, with the grids' cell helpers and the dialogs' Tab
+wrap. Two more shared modules ship beside it: `armature-popover.js` places
+the menu, combobox and date picker popovers, and `armature-tree-row.js`
+holds what the tree and treegrid hooks share. A shared module is not a
+hook and has no default export. Import the hook in your `assets/js/app.js`
+and register it under the name the markup uses, `ArmatureToolbar`:
 
 ```javascript
 import ArmatureToolbar from "../../deps/armature/priv/static/armature-toolbar.js"
@@ -532,8 +536,9 @@ The path is relative to `assets/js/`. Phoenix's esbuild configuration puts
 `deps` on `NODE_PATH`, so `"armature/priv/static/armature-toolbar.js"` also
 works. A vendored copy (`{:armature, path: "vendor/armature"}`) imports from
 `"../../vendor/armature/priv/static/armature-toolbar.js"`. Your bundler
-follows the import to `armature-roving.js` from either path; if you copy a
-hook file on its own, copy `armature-roving.js` beside it. If you already
+follows the imports to the shared modules from either path; if you copy
+hook files on their own, copy `armature-roving.js`, `armature-popover.js`
+and `armature-tree-row.js` beside them. If you already
 spread other hooks, add it beside them:
 `hooks: { ...colocatedHooks, ArmatureToolbar }`. Without the hook, LiveView
 logs that the hook is unknown and the toolbar keeps working with Tab. On a
@@ -617,8 +622,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
 ```
 
 The hook sets the menu's position through the CSSOM, which a strict content
-security policy allows. It imports `armature-roving.js`, which ships beside
-it, and has no other dependencies, no inline script and no `eval`.
+security policy allows. It imports `armature-roving.js` and
+`armature-popover.js`, which ship beside it, and has no other dependencies,
+no inline script and no `eval`.
 
 ## Tabs
 
@@ -747,7 +753,8 @@ Tab stop is reachable. Register it beside the others:
 import ArmatureTree from "../../deps/armature/priv/static/armature-tree.js"
 ```
 
-It imports `armature-roving.js`, which ships beside it.
+It imports `armature-roving.js` and `armature-tree-row.js`, which ship
+beside it.
 
 ### Treegrids
 
@@ -788,6 +795,9 @@ the others:
 ```javascript
 import ArmatureTreegrid from "../../deps/armature/priv/static/armature-treegrid.js"
 ```
+
+It imports `armature-roving.js` and `armature-tree-row.js`, which ship
+beside it.
 
 ### Feeds
 
@@ -1302,8 +1312,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 ```
 
-The calendar hook imports `armature-roving.js`, which ships beside it.
-None has other dependencies, inline script or `eval`.
+The calendar hook imports `armature-roving.js`, the combobox hook
+`armature-popover.js`, and the date picker hook both; they ship beside
+them. None has other dependencies, inline script or `eval`.
 
 ## Dialogs
 
@@ -1423,8 +1434,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
 })
 ```
 
-The hook has no dependencies, no inline script and no `eval`, and sets no
-inline styles.
+The hook imports `armature-roving.js`, which ships beside it. It has no
+other dependencies, no inline script and no `eval`, and sets no inline
+styles.
 
 ## Toasts
 

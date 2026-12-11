@@ -31,8 +31,11 @@
  * A polite status announces data-results each time the popup shows new
  * options. A redraw keeps the popup, its place and the visual focus. The
  * hook sets the position through the CSSOM, which a strict content security
- * policy allows. It has no dependencies, no inline script and no eval.
+ * policy allows. It imports armature-popover.js, which ships beside it. It
+ * has no other dependencies, no inline script and no eval.
  */
+
+import { placeAt, repositioner, follow } from "./armature-popover.js";
 
 function part(hook, suffix) {
   return hook.el.querySelector("#" + CSS.escape(hook.input.id + suffix));
@@ -55,19 +58,7 @@ function isOpen(hook) {
 }
 
 function place(hook) {
-  var anchor = hook.input.getBoundingClientRect();
-  var rtl = getComputedStyle(hook.el).direction === "rtl";
-
-  hook.popup.style.top = anchor.bottom + "px";
-  hook.popup.style.left = rtl ? "auto" : anchor.left + "px";
-  hook.popup.style.right = rtl ? window.innerWidth - anchor.right + "px" : "auto";
-  hook.popup.style.minWidth = anchor.width + "px";
-}
-
-function follow(hook, on) {
-  var method = on ? "addEventListener" : "removeEventListener";
-  window[method]("resize", hook.reposition);
-  window[method]("scroll", hook.reposition, true);
+  placeAt(hook.popup, hook.input, { matchWidth: true });
 }
 
 function announce(hook) {
@@ -224,13 +215,7 @@ var ArmatureCombobox = {
     hook.active = -1;
     hook.shown = signature(hook);
 
-    hook.reposition = function () {
-      if (hook.el.isConnected && isOpen(hook)) {
-        place(hook);
-      } else {
-        follow(hook, false);
-      }
-    };
+    hook.reposition = repositioner(hook, isOpen, place);
 
     hook.input.addEventListener("keydown", function (event) {
       keydown(hook, event);
