@@ -66,6 +66,9 @@ defmodule Armature.Components.TemplatesTest do
             pages={1}
             first={1}
             last={1}
+            search_debounce={250}
+            search_placeholder="Name or code"
+            search_maxlength={80}
             search_event="search"
             sort_event="sort"
             page_event="page"
@@ -85,6 +88,13 @@ defmodule Armature.Components.TemplatesTest do
         end)
 
       %{doc: doc}
+    end
+
+    test "passes search constraints to the native input", %{doc: doc} do
+      assert present?(
+               doc,
+               "#browser-toolbar-search[phx-debounce='250'][placeholder='Name or code'][maxlength='80']"
+             )
     end
 
     test "composes its workflow parts under its own id", %{doc: doc} do
@@ -386,6 +396,13 @@ defmodule Armature.Components.TemplatesTest do
       %{doc: list_document(%{selected_id: "R-2"})}
     end
 
+    test "passes search constraints to the native input", %{doc: doc} do
+      assert present?(
+               doc,
+               "#trees-toolbar-search[phx-debounce='250'][placeholder='Name or code'][maxlength='80']"
+             )
+    end
+
     test "names its listbox", %{doc: doc} do
       assert present?(doc, "#trees-list ul#trees-items[role=listbox][aria-label=Trees]")
     end
@@ -583,6 +600,9 @@ defmodule Armature.Components.TemplatesTest do
           items={@items}
           list_label="Trees"
           query={@query}
+          search_debounce={250}
+          search_placeholder="Name or code"
+          search_maxlength={80}
           search_event="search"
           select_event="select"
           item_id={@item_id}

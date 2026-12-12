@@ -82,6 +82,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `split` with a `resize_event` | Window Splitter | One Tab stop, between the regions. Left and Right move the separator one step toward the arrow, and stop at the minimum and maximum; Home and End go to the minimum and maximum. Up, Down, Page Up, Page Down and Enter do nothing. A drag moves it without moving focus. |
 | `list_row`, `list_inspector` | Listbox, single select | One Tab stop. Up and Down move, Home and End go to the ends, no wrap. Selection follows focus; Enter and Space select. |
 | `data_table` that sorts or selects, `table_inspector` | Data grid | One Tab stop. The arrow keys move cell by cell, no wrap; Home and End go along the row, Ctrl+Home and Ctrl+End to the first and last cell. Up and Down select the row in a selectable grid; Enter and Space select or sort. |
+| `table_frame`, `table_heading`, `table_detail` | Native table with optional disclosures | Arrows scroll the focused region. Tab and Shift+Tab visit controls in reading order. Enter follows links. Enter and Space sort or toggle a disclosure. Fields keep native editing keys. |
 | `data_table` that only shows data | Table | Not interactive. Its scroll region is a Tab stop, so the arrow keys scroll it. |
 | `inspector`, `table_inspector`, `list_inspector` skip link | Link target | The skip link moves focus to the inspector. |
 
@@ -133,6 +134,9 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `step_list` | `spinner`, `icon` | The stages of a piece of work or a flow, each with its state in words. |
 | `confirm_dialog` | `button` | A modal question that confirms or cancels an action. |
 | `empty_state` | — | What an empty region means, in words, with a way forward. |
+| `table_frame` | — | A captioned table with a named scroll region. |
+| `table_heading` | `button`, `icon` | A scoped column heading with optional sorting. |
+| `table_detail` | — | A full-width row for independently disclosed content. |
 | `table_toolbar` | `label`, `input`, `icon`, `button` | A labelled search and announced result count. |
 | `icon_button` | `button`, `icon` | A named square action or toggle showing only an icon. |
 | `identifier` | `button`, `icon` | A technical value shown exactly, wrapping anywhere, with an optional copy button. |
@@ -149,7 +153,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `grouped_nav` | `eyebrow`, `link`, `label`, `select`, `button` | Grouped navigation with a labelled narrow-screen picker. |
 | `top_bar` | `cluster` | A context band with actions. |
 | `side_nav` | `eyebrow`, `link` | Named section navigation with a brand and footnote. |
-| `data_table` | `button`, `icon` | A sortable native table with named record selection. |
+| `data_table` | `button`, `table_frame`, `table_heading` | A sortable native table with named record selection. |
 | `action_menu` | `button`, `icon`, `icon_button`, `menu_item` | A button that opens a short menu of actions. |
 | `dialog` | `icon_button` | A modal dialog for a short task. |
 | `sheet` | `icon_button` | A dialog at the inline-end edge for the details of one thing. |
@@ -158,7 +162,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `date_picker` | `field`, `icon_button`, `calendar` | A native date field with a calendar button that opens a calendar dialog. |
 | `combobox` | `field`, `icon_button` | A field that chooses one option from those the application filters as a person types. |
 | `tree_view` | `icon` | A tree of nodes to move through, expand and select, single or multi-select. |
-| `tree_grid` | `button`, `icon` | A table whose rows form a tree, to expand, sort and select one row from. |
+| `tree_grid` | `icon`, `table_heading` | A table whose rows form a tree, to expand, sort and select one row from. |
 | `feed` | `spinner` | A scrolling list of articles that loads more at either end as a person reads. |
 | `conversation` | `button`, `icon` | A log of messages that keeps the newest in view while the reader is at it. |
 | `composer` | `field`, `button` | Where the reader writes their next message: a text area where Enter sends, and a send button. |
@@ -1626,6 +1630,51 @@ unique ids, token contrast and complete workflow accessibility.
 
 ## Data browsing
 
+### Native tables with independent controls
+
+Use `table_frame` for rows with their own links, buttons or forms. It supplies
+a caption, scroll region and header row. Put `table_heading` components in
+`head` and one or more native table bodies in the default slot. The scroll
+region takes Tab and scrolls with the arrows. Tab and Shift+Tab visit the
+controls in order. Enter follows a link. Enter or Space on a sort button
+sends the same key as `data_table`. Sorting alone here keeps native table
+navigation. Use the grid in `data_table` for a single selection with arrow keys.
+
+```heex
+<.table_frame id="trees" caption="Trees">
+  <:head>
+    <.table_heading label="Name" sort_event="sort" sort_key="name"
+      sort_by={@sort_by} sort_direction={@direction} />
+    <.table_heading label="Notes" />
+  </:head>
+  <:empty :if={@trees == []}>No trees found.</:empty>
+  <tbody :for={tree <- @trees} :key={tree.id}>
+    <% open = MapSet.member?(@expanded, tree.id) %>
+    <tr>
+      <th scope="row"><.link href={tree.path}>{tree.name}</.link></th>
+      <td>
+        <.disclosure :if={tree.editable} controls={"notes-#{tree.id}"}
+          expanded={open} phx-click="toggle" phx-value-id={tree.id}>
+          Notes for {tree.name}
+        </.disclosure>
+      </td>
+    </tr>
+    <.table_detail :if={tree.editable} id={"notes-#{tree.id}"} expanded={open} colspan={2}>
+      <.note_form tree={tree} />
+    </.table_detail>
+  </tbody>
+</.table_frame>
+```
+
+Enter or Space toggles a disclosure without moving focus. `table_detail`
+leaves a hidden target when closed and renders its contents only when open.
+The caller supplies `note_form`, checks permissions on every event and keeps
+drafts by record id on change. Native editing keys work in the open form.
+Give a responsive heading and its cells the same class. Row headers share
+cell padding and borders. The detail wraps within the visible scroll region.
+
+### Data table
+
 `data_table` uses a native table with a required caption (visible by default;
 `caption_hidden` makes it screen-reader-only), scoped column headings and a
 keyboard-reachable named scroll region. An empty list renders `empty_label`
@@ -1756,6 +1805,11 @@ raises a clear error. Rows needing further actions must use a non-selectable
 table with explicit links or a details pattern instead. Row-label buttons
 inherit cell typography with emphasis weight, no border or fill, and a minimum
 24px target (44px on coarse pointers).
+
+`table_toolbar`, `table_inspector` and `list_inspector` accept
+`search_debounce={250}` (milliseconds, immediate by default),
+`search_placeholder` and `search_maxlength`. Keep a descriptive
+`search_label` even when a hint is present.
 
 `table_toolbar` renders a labelled search form sending `%{"query" => query}`
 to `search_event` on change or submit, an atomic polite result count from `total`,

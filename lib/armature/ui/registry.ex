@@ -328,6 +328,30 @@ defmodule Armature.UI.Registry do
         uses: []
       },
       %Node{
+        id: :table_detail,
+        level: :molecule,
+        module: Molecules,
+        function: :table_detail,
+        purpose: "A full-width row for independently disclosed content.",
+        uses: []
+      },
+      %Node{
+        id: :table_heading,
+        level: :molecule,
+        module: Molecules,
+        function: :table_heading,
+        purpose: "A scoped column heading with optional sorting.",
+        uses: [:button, :icon]
+      },
+      %Node{
+        id: :table_frame,
+        level: :molecule,
+        module: Molecules,
+        function: :table_frame,
+        purpose: "A captioned table with a named scroll region.",
+        uses: []
+      },
+      %Node{
         id: :table_toolbar,
         level: :molecule,
         module: Molecules,
@@ -390,7 +414,7 @@ defmodule Armature.UI.Registry do
         module: Organisms,
         function: :data_table,
         purpose: "A sortable native table with named record selection.",
-        uses: [:button, :icon]
+        uses: [:button, :table_frame, :table_heading]
       },
       %Node{
         id: :action_menu,
@@ -463,7 +487,7 @@ defmodule Armature.UI.Registry do
         module: Organisms,
         function: :tree_grid,
         purpose: "A table whose rows form a tree, to expand, sort and select one row from.",
-        uses: [:button, :icon]
+        uses: [:icon, :table_heading]
       },
       %Node{
         id: :feed,

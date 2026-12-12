@@ -660,6 +660,10 @@ defmodule Armature.Components.Molecules do
   search"), and `count_label` is a function from `total` to the count text
   (default "1,234 results"), so a translation controls the word order.
 
+  Set `search_debounce` in milliseconds to delay changes until typing pauses.
+  The default is immediate. The optional `search_placeholder` and
+  `search_maxlength` go on the native input.
+
   The clear button appears while `query` is not empty. Register the
   `ArmatureSearch` hook from `armature-search.js`: after a person presses
   the clear button, or another button whose `data-clears` names the search
@@ -683,7 +687,15 @@ defmodule Armature.Components.Molecules do
         <Atoms.label for={@id <> "-search"} visually_hidden>{@search_label}</Atoms.label>
         <div class={["armature-search"]}>
           <Atoms.icon name="search" />
-          <Atoms.input id={@id <> "-search"} type="search" name="query" value={@query} />
+          <Atoms.input
+            id={@id <> "-search"}
+            type="search"
+            name="query"
+            value={@query}
+            phx-debounce={@search_debounce}
+            placeholder={@search_placeholder}
+            maxlength={@search_maxlength}
+          />
           <Atoms.button
             :if={@query != ""}
             id={@id <> "-clear"}
@@ -1402,5 +1414,143 @@ defmodule Armature.Components.Molecules do
 
   defp format_count(count) do
     count |> Integer.to_string() |> String.replace(~r/\B(?=(\d{3})+(?!\d))/, ",")
+  end
+
+  @doc """
+  A captioned table in a named scroll region. Supply headings in `head`
+  and native tbody elements in the body. A present `empty` slot replaces
+  the table. For streams, `stream_empty` accompanies the marker row used
+  by `data_table`. Leave `grid` off for independent links and form fields.
+
+      <.table_frame id="trees" caption="Trees">
+        <:head><.table_heading label="Name" /></:head>
+        <tbody><tr><td>Alder</td></tr></tbody>
+      </.table_frame>
+  """
+  attr(:id, :string, required: true)
+  attr(:caption, :string, required: true)
+  attr(:caption_hidden, :boolean, default: false)
+  attr(:striped, :boolean, default: true)
+  attr(:density, :string, default: "default", values: ~w(default compact))
+  attr(:grid, :boolean, default: false)
+  slot(:head, required: true)
+  slot(:empty)
+  slot(:stream_empty)
+  slot(:inner_block, required: true)
+
+  def table_frame(assigns) do
+    ~H"""
+    <div
+      id={@id <> "-scroll"}
+      class={["armature-table-scroll"]}
+      tabindex={if !@grid, do: "0"}
+      role="region"
+      aria-label={@caption}
+    >
+      {render_slot(@empty)}
+      <div :if={@stream_empty != []} class={["armature-table-stream-empty"]}>
+        {render_slot(@stream_empty)}
+      </div>
+      <table
+        :if={@empty == []}
+        id={@id}
+        class={["armature-table", @striped && "armature-table-striped"]}
+        data-density={@density}
+        role={@grid && "grid"}
+        aria-labelledby={@grid && @id <> "-caption"}
+        phx-hook={@grid && "ArmatureGrid"}
+      >
+        <caption id={@id <> "-caption"} class={[@caption_hidden && "armature-sr-only"]}>
+          {@caption}
+        </caption>
+        <thead>
+          <tr>{render_slot(@head)}</tr>
+        </thead>
+        {render_slot(@inner_block)}
+      </table>
+    </div>
+    """
+  end
+
+  @doc """
+  A scoped column heading. Give both `sort_key` and `sort_event` for a
+  button sending the key. Match `class` on the corresponding body cells
+  when hiding a column. Grid headings participate in roving focus.
+  """
+  attr(:label, :string, required: true)
+  attr(:numeric, :boolean, default: false)
+  attr(:class, :any, default: nil)
+  attr(:grid, :boolean, default: false)
+  attr(:sort_event, :string, default: nil)
+  attr(:sort_key, :string, default: nil)
+  attr(:sort_by, :string, default: nil)
+  attr(:sort_direction, :string, default: "asc", values: ~w(asc desc))
+  attr(:sort_label, :any, default: nil)
+
+  def table_heading(assigns) do
+    assigns = assign(assigns, :sort_label, assigns.sort_label || (&default_sort_label/1))
+
+    ~H"""
+    <th
+      scope="col"
+      class={[@class, @numeric && "armature-numeric"]}
+      tabindex={@grid && !(@sort_event && @sort_key) && "-1"}
+      aria-sort={
+        if(@sort_event && @sort_key && @sort_by == @sort_key,
+          do: sort_description(@sort_direction)
+        )
+      }
+    >
+      <Atoms.button
+        :if={@sort_event && @sort_key}
+        variant="secondary"
+        phx-click={@sort_event}
+        phx-value-key={@sort_key}
+        aria-label={@sort_label.(@label)}
+      >
+        {@label}<Atoms.icon name={sort_icon(@sort_by == @sort_key, @sort_direction)} />
+      </Atoms.button>
+      <span :if={!@sort_event || !@sort_key}>{@label}</span>
+    </th>
+    """
+  end
+
+  defp default_sort_label(label), do: "Sort by #{label}"
+
+  defp sort_icon(false, _direction), do: "arrow-up-down"
+  defp sort_icon(true, "asc"), do: "arrow-up"
+  defp sort_icon(true, "desc"), do: "arrow-down"
+  defp sort_description("asc"), do: "ascending"
+  defp sort_description("desc"), do: "descending"
+
+  @doc """
+  A full-width detail row immediately after its record. Point a disclosure
+  at its id. A closed row remains a hidden target without rendering its
+  contents. Omit both elements for records without access.
+
+      <tr>
+        <th scope="row">{@name}</th>
+        <td>
+          <.disclosure controls={@detail_id} expanded={@open}
+            phx-click="toggle" phx-value-id={@id}>Notes for {@name}</.disclosure>
+        </td>
+      </tr>
+      <.table_detail id={@detail_id} colspan={2} expanded={@open}>
+        <.note_form record={@record} />
+      </.table_detail>
+  """
+  attr(:id, :string, required: true)
+  attr(:colspan, :integer, required: true)
+  attr(:expanded, :boolean, required: true)
+  slot(:inner_block, required: true)
+
+  def table_detail(assigns) do
+    ~H"""
+    <tr id={@id} hidden={!@expanded} class={["armature-table-detail"]}>
+      <td colspan={@colspan}>
+        <div :if={@expanded}>{render_slot(@inner_block)}</div>
+      </td>
+    </tr>
+    """
   end
 end
