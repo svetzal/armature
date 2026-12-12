@@ -8,6 +8,31 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
+### Upgrading from 0.7
+
+Existing `data_table`, `tree_grid` and `table_inspector` calls keep their
+selectors, attributes, stream behaviour and keyboard model. No existing
+selector or attribute needs migration. If you import all components, check
+for local functions named `table_frame`, `table_heading` or `table_detail`.
+
+Refresh the stylesheet for `.armature-table-detail` and scoped row headers
+(`.armature-table > tbody > tr > th[scope="row"]`). The new native composition
+uses no hook. The optional search attributes set `phx-debounce`,
+`placeholder` and `maxlength` on the search input. Keep the existing hooks
+for any grids and search toolbars you use, including in inspector templates.
+
+```javascript
+import ArmatureGrid from "../../deps/armature/priv/static/armature-grid.js"
+import ArmatureSearch from "../../deps/armature/priv/static/armature-search.js"
+import ArmatureTreegrid from "../../deps/armature/priv/static/armature-treegrid.js"
+```
+
+Register each applicable import under its own name in the LiveSocket
+`hooks` object. If you copy JavaScript by hand, refresh the hook files and
+their three shared modules listed under Changed.
+
 ### Added
 
 - Compose a native table with `table_frame`, `table_heading` and
@@ -1422,7 +1447,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/svetzal/armature/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/svetzal/armature/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/svetzal/armature/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/svetzal/armature/compare/v0.5.1...v0.6.0
