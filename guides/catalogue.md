@@ -7,6 +7,20 @@ text as usage and accessibility notes. Uses and Used by links come directly
 from `nodes/0`; do not maintain a second graph. Document accessibility behaviour
 in each component's `@doc`.
 
+## Static catalogue
+
+[Browse the baseline catalogue on GitHub Pages](https://vetzal.ca/armature/).
+Each component has a shareable page. The level links, mobile picker, token
+samples, theme switch and preview widths work without a server. Examples
+show their initial state. To try actions that need LiveView, run
+`elixir examples/preview.exs` from the repository root.
+
+On pushes to main, Playwright exports the browser host's initial catalogue
+HTML, follows the registry links and tests the result under the project path.
+After validation, GitHub Actions deploys only the contents of `tmp/pages`.
+To reproduce the export locally with the browser tooling installed, run
+`npx playwright test pages.spec.js`. Serve `tmp/pages` with any static HTTP server.
+
 ## Mounting
 
 Import the router macro, then mount it inside your existing browser scope:
