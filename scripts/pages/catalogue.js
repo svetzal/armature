@@ -25,7 +25,9 @@ if (width) {
 
   function syncTheme(frame) {
     const theme = document.documentElement.dataset.armatureTheme;
-    const root = frame.contentDocument.documentElement;
+    // A srcdoc navigation can be between documents until the frame fires load.
+    const root = frame.contentDocument?.documentElement;
+    if (!root) return;
     if (theme) root.dataset.armatureTheme = theme;
     else delete root.dataset.armatureTheme;
   }
