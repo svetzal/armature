@@ -159,11 +159,16 @@ defmodule Armature.Components.AtomsTest do
       assert present?(doc, "input#name[value=Example]")
     end
 
-    test "date, time and date and time inputs carry the hook that mutes them while empty",
-         %{doc: doc} do
-      assert present?(doc, "input#when[phx-hook=ArmatureDateTime]")
-      assert present?(doc, "input#at[phx-hook=ArmatureDateTime]")
-      assert present?(doc, "input#moment[phx-hook=ArmatureDateTime]")
+    for {id, type} <- [{"when", "date"}, {"at", "time"}, {"moment", "datetime-local"}] do
+      test "a #{type} input carries the hook that mutes it while empty", %{doc: doc} do
+        assert present?(
+                 doc,
+                 "input##{unquote(id)}[type=#{unquote(type)}][phx-hook=ArmatureDateTime]"
+               )
+      end
+    end
+
+    test "a text input carries no hook", %{doc: doc} do
       refute present?(doc, "input#name[phx-hook]")
     end
 
@@ -267,7 +272,7 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
-  test "an icon refuses both a name and an inline SVG" do
+  test "an icon with a name refuses an inline SVG" do
     assert_raise ArgumentError, ~r/not both/, fn ->
       document(fn assigns -> ~H|<Atoms.icon name="x"><svg /></Atoms.icon>| end)
     end
@@ -308,8 +313,12 @@ defmodule Armature.Components.AtomsTest do
       assert text(doc, "#summary") == "Summary"
     end
 
-    test "the selected tab is selected and the Tab stop", %{doc: doc} do
-      assert present?(doc, "#summary[aria-selected=true][tabindex='0']")
+    test "the selected tab is marked selected", %{doc: doc} do
+      assert present?(doc, "#summary[aria-selected=true]")
+    end
+
+    test "the selected tab is the Tab stop", %{doc: doc} do
+      assert present?(doc, "#summary[tabindex='0']")
     end
 
     test "an unselected tab is reached with the arrow keys only", %{doc: doc} do
@@ -345,8 +354,15 @@ defmodule Armature.Components.AtomsTest do
       assert present?(doc, "td[aria-selected=false] > [data-date='2027-03-18']")
     end
 
-    test "marks today as the current date and the Tab stop", %{doc: doc} do
-      assert present?(doc, "[data-date='2027-03-18'][aria-current=date][tabindex='0']")
+    test "marks today as the current date", %{doc: doc} do
+      assert present?(doc, "[data-date='2027-03-18'][aria-current=date]")
+    end
+
+    test "makes the tab_stop day the Tab stop", %{doc: doc} do
+      assert present?(doc, "[data-date='2027-03-18'][tabindex='0']")
+    end
+
+    test "forwards its action", %{doc: doc} do
       assert present?(doc, "[data-date='2027-03-18'][phx-click=choose]")
     end
 
@@ -359,8 +375,11 @@ defmodule Armature.Components.AtomsTest do
       refute present?(doc, "button[data-date='2027-03-04'][disabled]")
     end
 
-    test "shows an adjacent month's day as hidden text, not a button", %{doc: doc} do
+    test "an adjacent month's day is not a button", %{doc: doc} do
       refute present?(doc, "[data-date='2027-04-01']")
+    end
+
+    test "shows an adjacent month's day as hidden text", %{doc: doc} do
       assert text(doc, "td > span.armature-calendar-outside[aria-hidden=true]") == "1"
     end
   end
@@ -383,8 +402,11 @@ defmodule Armature.Components.AtomsTest do
       assert text(doc, "#more") == "More"
     end
 
-    test "reports collapsed and expanded", %{doc: doc} do
+    test "reports collapsed", %{doc: doc} do
       assert present?(doc, "#more[aria-expanded=false]")
+    end
+
+    test "reports expanded", %{doc: doc} do
       assert present?(doc, "#less[aria-expanded=true]")
     end
 
@@ -407,8 +429,15 @@ defmodule Armature.Components.AtomsTest do
       %{doc: doc}
     end
 
-    test "is busy and disabled for assistive technology, yet stays focusable", %{doc: doc} do
-      assert present?(doc, "button#export[aria-busy=true][aria-disabled=true]")
+    test "is busy for assistive technology", %{doc: doc} do
+      assert present?(doc, "button#export[aria-busy=true]")
+    end
+
+    test "is disabled for assistive technology", %{doc: doc} do
+      assert present?(doc, "button#export[aria-disabled=true]")
+    end
+
+    test "stays focusable", %{doc: doc} do
       refute present?(doc, "button#export[disabled]")
     end
 
@@ -416,9 +445,16 @@ defmodule Armature.Components.AtomsTest do
       assert text(doc, "#export .armature-button-words") == "Export"
     end
 
-    test "sends no event and submits no form", %{doc: doc} do
+    test "sends no event", %{doc: doc} do
       refute present?(doc, "#export[phx-click]")
-      assert present?(doc, "button#send[type=button].armature-button-secondary")
+    end
+
+    test "submits no form", %{doc: doc} do
+      assert present?(doc, "button#send[type=button]")
+    end
+
+    test "keeps its variant", %{doc: doc} do
+      assert present?(doc, "button#send.armature-button-secondary")
     end
 
     test "an idle button is not busy", %{doc: doc} do
@@ -482,23 +518,11 @@ defmodule Armature.Components.AtomsTest do
       Enum.find(~w(neutral good fair poor), &present?(doc, "#disk.armature-meter-#{&1}"))
     end
 
-    test "is a native meter named by its visible label, with its value and range" do
-      doc = meter_doc(%{value: 18, max: 64, low: 10, high: 30, optimum: 64})
-
-      assert present?(
-               doc,
-               "meter#disk-bar[aria-labelledby=disk-label][value='18'][min='0'][max='64'][low='10'][high='30'][optimum='64']"
-             )
-
-      assert text(doc, "#disk-label") == "Disk"
+    test "shows a value above the range as 100%" do
+      assert text(meter_doc(%{value: 140}), "#disk .armature-meter-value") == "100%"
     end
 
-    test "says the rounded percentage of the range by default, once for sight and once as value text" do
-      doc = meter_doc(%{value: 30, min: 20, max: 40})
-      assert present?(doc, "#disk-bar[aria-valuetext='50%']")
-      assert present?(doc, "#disk .armature-meter-value[aria-hidden=true]")
-      assert text(doc, "#disk .armature-meter-value") == "50%"
-      assert text(meter_doc(%{value: 140}), "#disk .armature-meter-value") == "100%"
+    test "shows 0% for a range with no width" do
       assert text(meter_doc(%{value: 5, min: 5, max: 5}), "#disk .armature-meter-value") == "0%"
     end
 
@@ -508,38 +532,101 @@ defmodule Armature.Components.AtomsTest do
       assert text(doc, "#disk .armature-meter-value") == "18 GB free, low"
     end
 
-    test "with no thresholds and no optimum it is neutral" do
+    test "is neutral without thresholds or an optimum" do
       assert tone(%{}) == "neutral"
     end
 
-    test "an optimum above high is good above high, fair between, poor below low" do
-      thresholds = %{max: 64, low: 10, high: 30, optimum: 64}
-      assert tone(Map.put(thresholds, :value, 40)) == "good"
-      assert tone(Map.put(thresholds, :value, 30)) == "fair"
-      assert tone(Map.put(thresholds, :value, 10)) == "fair"
-      assert tone(Map.put(thresholds, :value, 9)) == "poor"
+    for {place, value, tone} <- [
+          {"above high", 40, "good"},
+          {"at high", 30, "fair"},
+          {"at low", 10, "fair"},
+          {"below low", 9, "poor"}
+        ] do
+      test "an optimum above high makes a value #{place} #{tone}" do
+        thresholds = %{max: 64, low: 10, high: 30, optimum: 64}
+        assert tone(Map.put(thresholds, :value, unquote(value))) == unquote(tone)
+      end
     end
 
-    test "an optimum below low is good below low, fair between, poor above high" do
-      thresholds = %{max: 1000, low: 200, high: 500, optimum: 0}
-      assert tone(Map.put(thresholds, :value, 180)) == "good"
-      assert tone(Map.put(thresholds, :value, 200)) == "fair"
-      assert tone(Map.put(thresholds, :value, 500)) == "fair"
-      assert tone(Map.put(thresholds, :value, 501)) == "poor"
+    for {place, value, tone} <- [
+          {"below low", 180, "good"},
+          {"at low", 200, "fair"},
+          {"at high", 500, "fair"},
+          {"above high", 501, "poor"}
+        ] do
+      test "an optimum below low makes a value #{place} #{tone}" do
+        thresholds = %{max: 1000, low: 200, high: 500, optimum: 0}
+        assert tone(Map.put(thresholds, :value, unquote(value))) == unquote(tone)
+      end
     end
 
-    test "an optimum between the thresholds is good between them and fair outside" do
-      thresholds = %{low: 20, high: 80, optimum: 50}
-      assert tone(Map.put(thresholds, :value, 50)) == "good"
-      assert tone(Map.put(thresholds, :value, 10)) == "fair"
-      assert tone(Map.put(thresholds, :value, 90)) == "fair"
+    for {place, value, tone} <- [
+          {"between them", 50, "good"},
+          {"below low", 10, "fair"},
+          {"above high", 90, "fair"}
+        ] do
+      test "an optimum between the thresholds makes a value #{place} #{tone}" do
+        thresholds = %{low: 20, high: 80, optimum: 50}
+        assert tone(Map.put(thresholds, :value, unquote(value))) == unquote(tone)
+      end
     end
 
-    test "missing thresholds default to the ends and the optimum to the middle" do
+    # The missing high is the maximum, the missing optimum the middle.
+    test "with low alone a value above it is good" do
       assert tone(%{value: 90, low: 25}) == "good"
-      assert tone(%{value: 10, low: 25}) == "fair"
+    end
 
+    test "with low alone a value below it is fair" do
+      assert tone(%{value: 10, low: 25}) == "fair"
+    end
+
+    test "a missing low defaults to the minimum" do
       assert tone(%{value: 10, optimum: 100, high: 50}) == "fair"
+    end
+  end
+
+  describe "meter attributes" do
+    setup do
+      %{doc: meter_doc(%{value: 18, max: 64, low: 10, high: 30, optimum: 64})}
+    end
+
+    test "name a native meter by its visible label", %{doc: doc} do
+      assert present?(doc, "meter#disk-bar[aria-labelledby=disk-label]")
+      assert text(doc, "#disk-label") == "Disk"
+    end
+
+    test "carry the value", %{doc: doc} do
+      assert present?(doc, "meter#disk-bar[value='18']")
+    end
+
+    test "carry the range", %{doc: doc} do
+      assert present?(doc, "meter#disk-bar[min='0'][max='64']")
+    end
+
+    test "carry the thresholds", %{doc: doc} do
+      assert present?(doc, "meter#disk-bar[low='10'][high='30']")
+    end
+
+    test "carry the optimum", %{doc: doc} do
+      assert present?(doc, "meter#disk-bar[optimum='64']")
+    end
+  end
+
+  describe "meter value words by default" do
+    setup do
+      %{doc: meter_doc(%{value: 30, min: 20, max: 40})}
+    end
+
+    test "give the percentage of the range as value text", %{doc: doc} do
+      assert present?(doc, "#disk-bar[aria-valuetext='50%']")
+    end
+
+    test "show the percentage of the range", %{doc: doc} do
+      assert text(doc, "#disk .armature-meter-value") == "50%"
+    end
+
+    test "hide the shown percentage from assistive technology", %{doc: doc} do
+      assert present?(doc, "#disk .armature-meter-value[aria-hidden=true]")
     end
   end
 
@@ -566,11 +653,16 @@ defmodule Armature.Components.AtomsTest do
       assert text(doc, "#import-label") == "Import"
     end
 
-    test "says the rounded percentage by default, once for sight and once as value text",
-         %{doc: doc} do
+    test "gives the rounded percentage as value text by default", %{doc: doc} do
       assert present?(doc, "#import-bar[aria-valuetext='33%']")
-      assert present?(doc, "#import .armature-progress-value[aria-hidden=true]")
+    end
+
+    test "shows the rounded percentage by default", %{doc: doc} do
       assert text(doc, "#import .armature-progress-value") == "33%"
+    end
+
+    test "hides the shown percentage from assistive technology", %{doc: doc} do
+      assert present?(doc, "#import .armature-progress-value[aria-hidden=true]")
     end
 
     test "uses the application's own value words", %{doc: doc} do
@@ -578,9 +670,15 @@ defmodule Armature.Components.AtomsTest do
       assert text(doc, "#storage .armature-progress-value") == "3.2 of 8 GB"
     end
 
-    test "without a value is indeterminate and shows no value words", %{doc: doc} do
+    test "without a value is indeterminate", %{doc: doc} do
       refute present?(doc, "#export-bar[value]")
+    end
+
+    test "without a value gives no value text", %{doc: doc} do
       refute present?(doc, "#export-bar[aria-valuetext]")
+    end
+
+    test "without a value shows no value words", %{doc: doc} do
       refute present?(doc, "#export .armature-progress-value")
     end
 
@@ -706,12 +804,15 @@ defmodule Armature.Components.AtomsTest do
       assert attribute(doc, "time#offset", "datetime") == "2026-09-26T14:05:09Z"
     end
 
-    test "a day shows only its date and carries a date", %{doc: doc} do
+    test "a day shows only its date", %{doc: doc} do
       assert text(doc, "time#day") == "September 26, 2026"
+    end
+
+    test "a day carries a date in datetime", %{doc: doc} do
       assert attribute(doc, "time#day", "datetime") == "2026-09-26"
     end
 
-    test "the month names and the zone are words the application can replace", %{doc: doc} do
+    test "the words of an absolute form are parameters", %{doc: doc} do
       assert text(doc, "time#french") == "septembre 26, 2026, 14:05 TU"
     end
 
@@ -737,8 +838,11 @@ defmodule Armature.Components.AtomsTest do
       %{doc: doc}
     end
 
-    test "a label comes before the words, outside the time", %{doc: doc} do
+    test "a label comes before the words", %{doc: doc} do
       assert text(doc, "[data-role=seen]") == "Observed September 26, 2026, 14:05 UTC"
+    end
+
+    test "a label stays outside the time", %{doc: doc} do
       assert text(doc, "[data-role=seen] time#labelled") == "September 26, 2026, 14:05 UTC"
     end
 
@@ -751,12 +855,15 @@ defmodule Armature.Components.AtomsTest do
       assert present?(doc, "time#own.armature-timestamp.consumer-time")
     end
 
-    test "recorded words that are not a moment show as recorded, not as a time", %{doc: doc} do
+    test "recorded words that are not a moment show as recorded", %{doc: doc} do
       assert text(doc, "[data-role=recorded]") == "Observed at boot"
+    end
+
+    test "recorded words that are not a moment render no time element", %{doc: doc} do
       refute present?(doc, "[data-role=recorded] time, time[data-role=recorded]")
     end
 
-    test "with no moment it says so in words, without the label", %{doc: doc} do
+    test "a labelled timestamp with no moment says only that none is recorded", %{doc: doc} do
       assert text(doc, "span[data-role=missing].armature-timestamp-missing") == "Not recorded"
     end
 
@@ -788,20 +895,47 @@ defmodule Armature.Components.AtomsTest do
       %{doc: doc}
     end
 
-    test "says how long ago, then the exact moment in parentheses", %{doc: doc} do
+    test "says how long ago", %{doc: doc} do
       assert text(doc, "time#ago .armature-timestamp-relative") == "5 minutes ago"
+    end
+
+    test "says the exact moment in parentheses", %{doc: doc} do
       assert text(doc, "time#ago .armature-timestamp-exact") == "(September 26, 2026, 14:05 UTC)"
+    end
+
+    test "puts the exact moment after how long ago", %{doc: doc} do
       assert text(doc, "time#ago") == "5 minutes ago (September 26, 2026, 14:05 UTC)"
     end
 
-    test "says how far ahead, with the exact moment in the chosen form", %{doc: doc} do
+    test "says how far ahead", %{doc: doc} do
+      assert text(doc, "time#ahead .armature-timestamp-relative") == "in 2 hours"
+    end
+
+    test "says the exact moment in the chosen form", %{doc: doc} do
+      assert text(doc, "time#ahead .armature-timestamp-exact") == "(September 26, 2026)"
+    end
+
+    test "puts the exact moment after how far ahead", %{doc: doc} do
       assert text(doc, "time#ahead") == "in 2 hours (September 26, 2026)"
     end
 
-    test "carries the hook and what it needs to keep the words current", %{doc: doc} do
-      assert present?(doc, "time#ago[phx-hook=ArmatureTimestamp][phx-update=ignore]")
+    test "attaches the hook that keeps the words current", %{doc: doc} do
+      assert present?(doc, "time#ago[phx-hook=ArmatureTimestamp]")
+    end
+
+    test "keeps the hook's words through a redraw", %{doc: doc} do
+      assert present?(doc, "time#ago[phx-update=ignore]")
+    end
+
+    test "gives the hook the moment", %{doc: doc} do
       assert attribute(doc, "time#ago", "data-at") == "2026-09-26T14:05:09Z"
+    end
+
+    test "gives the hook the exact moment's words", %{doc: doc} do
       assert attribute(doc, "time#ago", "data-exact") == "(September 26, 2026, 14:05 UTC)"
+    end
+
+    test "gives the hook the pattern for its relative words", %{doc: doc} do
       assert attribute(doc, "time#ago", "data-minutes") == "%{count} minutes"
     end
   end

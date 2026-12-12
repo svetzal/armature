@@ -19,10 +19,16 @@ async function focusOn(page, locator, ...keys) {
 
 
 test.describe('semantics', () => {
-  test('a named tab list of tabs, each controlling its panel', async ({ page }) => {
+  test('the tab list is named', async ({ page }) => {
     await expect(page.getByRole('tablist', { name: 'Example record' })).toBeVisible();
+  });
+
+  test('each tab reports whether it is selected', async ({ page }) => {
     await expect(page.getByRole('tab', { name: 'Overview', selected: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Growth', selected: false })).toBeVisible();
+  });
+
+  test('a tab panel is named by its tab', async ({ page }) => {
     await expect(page.getByRole('tabpanel', { name: 'Overview' })).toBeVisible();
   });
 
@@ -34,7 +40,7 @@ test.describe('semantics', () => {
 });
 
 test.describe('Tab', () => {
-  test('the tab list is one Tab stop, on the selected tab', async ({ page }) => {
+  test('Tab enters the tab list on the selected tab', async ({ page }) => {
     await focusOn(page, refresh(page), 'Tab');
     await expect(tab(page, 'overview')).toBeFocused();
   });
@@ -44,7 +50,7 @@ test.describe('Tab', () => {
     await expect(panel(page, 'overview')).toBeFocused();
   });
 
-  test('Tab from a tab that is focused, not selected, moves into the panel', async ({ page }) => {
+  test('Tab from a focused tab that is not selected moves into the panel', async ({ page }) => {
     await focusOn(page, tab(page, 'overview'), 'ArrowRight', 'Tab');
     await expect(panel(page, 'overview')).toBeFocused();
   });
@@ -83,12 +89,19 @@ test.describe('arrow keys', () => {
     await expect(tab(page, 'notes')).toBeFocused();
   });
 
-  test('Up and Down do nothing in a horizontal tab list', async ({ page }) => {
-    await focusOn(page, tab(page, 'overview'), 'ArrowDown', 'ArrowUp');
-    await expect(tab(page, 'overview')).toBeFocused();
+  for (const key of ['ArrowUp', 'ArrowDown']) {
+    test(`${key} does nothing in a horizontal tab list`, async ({ page }) => {
+      await focusOn(page, tab(page, 'overview'), key);
+      await expect(tab(page, 'overview')).toBeFocused();
+    });
+  }
+
+  test('End goes to the last tab', async ({ page }) => {
+    await focusOn(page, tab(page, 'overview'), 'End');
+    await expect(tab(page, 'notes')).toBeFocused();
   });
 
-  test('Home and End go to the first and last tab', async ({ page }) => {
+  test('Home goes to the first tab', async ({ page }) => {
     await focusOn(page, tab(page, 'overview'), 'End');
     await expect(tab(page, 'notes')).toBeFocused();
     await page.keyboard.press('Home');
@@ -102,13 +115,28 @@ test.describe('arrow keys', () => {
 });
 
 test.describe('activation', () => {
-  test('Enter selects the focused tab and shows its panel', async ({ page }) => {
-    await focusOn(page, tab(page, 'overview'), 'ArrowRight', 'Enter');
-    await expect(tab(page, 'growth')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab(page, 'overview')).toHaveAttribute('aria-selected', 'false');
-    await expect(panel(page, 'growth')).toBeVisible();
-    await expect(panel(page, 'overview')).toBeHidden();
-    await expect(tab(page, 'growth')).toBeFocused();
+  test.describe('Enter on a focused tab', () => {
+    test.beforeEach(async ({ page }) => {
+      await focusOn(page, tab(page, 'overview'), 'ArrowRight');
+    });
+
+    test('selects the tab', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(tab(page, 'growth')).toHaveAttribute('aria-selected', 'true');
+      await expect(tab(page, 'overview')).toHaveAttribute('aria-selected', 'false');
+    });
+
+    test("shows the tab's panel in place of the last one", async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(panel(page, 'growth')).toBeVisible();
+      await expect(panel(page, 'overview')).toBeHidden();
+    });
+
+    test('keeps focus on the tab', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(panel(page, 'growth')).toBeVisible();
+      await expect(tab(page, 'growth')).toBeFocused();
+    });
   });
 
   test('Space selects the focused tab', async ({ page }) => {
@@ -118,15 +146,28 @@ test.describe('activation', () => {
     await expect(tab(page, 'notes')).toBeFocused();
   });
 
-  test('the newly selected tab is the Tab stop, and Tab reaches its panel and content', async ({ page }) => {
-    await focusOn(page, tab(page, 'overview'), 'ArrowRight', 'Enter');
-    await expect(panel(page, 'growth')).toBeVisible();
-    await page.keyboard.press('Tab');
-    await expect(panel(page, 'growth')).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Read about growth' })).toBeFocused();
-    await focusOn(page, refresh(page), 'Tab');
-    await expect(tab(page, 'growth')).toBeFocused();
+  test.describe('Tab after a new selection', () => {
+    test.beforeEach(async ({ page }) => {
+      await focusOn(page, tab(page, 'overview'), 'ArrowRight', 'Enter');
+      await expect(panel(page, 'growth')).toBeVisible();
+    });
+
+    test('moves from the selected tab into its panel', async ({ page }) => {
+      await page.keyboard.press('Tab');
+      await expect(panel(page, 'growth')).toBeFocused();
+    });
+
+    test("moves from the panel to the panel's content", async ({ page }) => {
+      await page.keyboard.press('Tab');
+      await expect(panel(page, 'growth')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Read about growth' })).toBeFocused();
+    });
+
+    test('enters the tab list on the newly selected tab', async ({ page }) => {
+      await focusOn(page, refresh(page), 'Tab');
+      await expect(tab(page, 'growth')).toBeFocused();
+    });
   });
 
   test('a click selects a tab', async ({ page }) => {
@@ -160,20 +201,32 @@ test('a redraw while focus is elsewhere keeps the selected tab as the Tab stop',
 });
 
 test.describe('vertical', () => {
-  test('Down and Up move focus and wrap', async ({ page }) => {
+  test('Down moves focus to the next tab', async ({ page }) => {
     await focusOn(page, treeTab(page, 'alder'), 'ArrowDown');
     await expect(treeTab(page, 'birch')).toBeFocused();
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowUp');
+  });
+
+  test('Up moves focus to the previous tab', async ({ page }) => {
+    await focusOn(page, treeTab(page, 'alder'), 'ArrowDown', 'ArrowDown', 'ArrowUp');
+    await expect(treeTab(page, 'birch')).toBeFocused();
+  });
+
+  test('Up wraps from the first tab to the last', async ({ page }) => {
+    await focusOn(page, treeTab(page, 'alder'), 'ArrowUp');
     await expect(treeTab(page, 'cedar')).toBeFocused();
-    await page.keyboard.press('ArrowDown');
+  });
+
+  test('Down wraps from the last tab to the first', async ({ page }) => {
+    await focusOn(page, treeTab(page, 'alder'), 'ArrowUp', 'ArrowDown');
     await expect(treeTab(page, 'alder')).toBeFocused();
   });
 
-  test('Left and Right do nothing', async ({ page }) => {
-    await focusOn(page, treeTab(page, 'alder'), 'ArrowRight', 'ArrowLeft');
-    await expect(treeTab(page, 'alder')).toBeFocused();
-  });
+  for (const key of ['ArrowLeft', 'ArrowRight']) {
+    test(`${key} does nothing in a vertical tab list`, async ({ page }) => {
+      await focusOn(page, treeTab(page, 'alder'), key);
+      await expect(treeTab(page, 'alder')).toBeFocused();
+    });
+  }
 
   test('the tab list stands at the panel inline start', async ({ page }) => {
     const list = await page.getByRole('tablist', { name: 'Trees' }).boundingBox();
@@ -183,31 +236,41 @@ test.describe('vertical', () => {
 });
 
 test.describe('appearance', () => {
-  test('the selected tab has ink words and a selected-cue bar; the others are muted', async ({ page }) => {
-    const ink = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-ink');
-    const muted = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-muted');
-    const cue = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-selected-cue');
-    const style = await page.evaluate(() => {
-      const selected = document.querySelector('#example-tabs-tab-overview');
-      const other = document.querySelector('#example-tabs-tab-growth');
-      const bar = getComputedStyle(selected, '::after');
-      const box = selected.getBoundingClientRect();
+  // Overview is the selected tab and Growth another one.
+  async function look(page, key) {
+    return tab(page, key).evaluate(element => {
+      const bar = getComputedStyle(element, '::after');
       return {
-        selected: getComputedStyle(selected).color,
-        other: getComputedStyle(other).color,
-        bar: bar.backgroundColor,
+        words: getComputedStyle(element).color,
+        bar: bar.content,
+        barColour: bar.backgroundColor,
         barHeight: bar.height,
         barWidth: parseFloat(bar.width),
-        tabWidth: box.width,
-        otherBar: getComputedStyle(other, '::after').content,
+        tabWidth: element.getBoundingClientRect().width,
       };
     });
-    expect(style.selected).toBe(ink);
-    expect(style.other).toBe(muted);
-    expect(style.bar).toBe(cue);
-    expect(style.barHeight).toBe('3px');
-    expect(style.barWidth).toBeCloseTo(style.tabWidth, 0);
-    expect(style.otherBar).toBe('none');
+  }
+
+  test('the selected tab has ink words', async ({ page }) => {
+    const ink = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-ink');
+    expect((await look(page, 'overview')).words).toBe(ink);
+  });
+
+  test('the selected tab has a selected-cue bar across its width', async ({ page }) => {
+    const cue = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-selected-cue');
+    const selected = await look(page, 'overview');
+    expect(selected.barColour).toBe(cue);
+    expect(selected.barHeight).toBe('3px');
+    expect(selected.barWidth).toBeCloseTo(selected.tabWidth, 0);
+  });
+
+  test('an unselected tab has muted words', async ({ page }) => {
+    const muted = await tokenValue(page.locator('#example-tabs'), 'color', '--armature-muted');
+    expect((await look(page, 'growth')).words).toBe(muted);
+  });
+
+  test('an unselected tab has no bar', async ({ page }) => {
+    expect((await look(page, 'growth')).bar).toBe('none');
   });
 
   test('a vertical tab list puts the bar along the inline-end edge', async ({ page }) => {

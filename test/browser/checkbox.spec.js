@@ -14,7 +14,13 @@ test('Tab reaches the checkbox', async ({ page }) => {
   await expect(box(page)).toBeFocused();
 });
 
-test('Space checks and unchecks the box', async ({ page }) => {
+test('Space checks the box', async ({ page }) => {
+  await box(page).focus();
+  await page.keyboard.press('Space');
+  await expect(box(page)).toBeChecked();
+});
+
+test('Space unchecks a checked box', async ({ page }) => {
   await box(page).focus();
   await page.keyboard.press('Space');
   await expect(box(page)).toBeChecked();

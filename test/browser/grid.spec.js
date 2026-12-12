@@ -149,7 +149,12 @@ test.describe('movement', () => {
     await expect(cell(page, 'R-065', 0)).toBeFocused();
   });
 
-  test('End and Home go to the last and first cells in the row', async ({ page }) => {
+  test('End goes to the last cell in the row', async ({ page }) => {
+    await page.keyboard.press('End');
+    await expect(cell(page, 'R-173', 2)).toBeFocused();
+  });
+
+  test('Home goes to the first cell in the row', async ({ page }) => {
     await page.keyboard.press('End');
     await expect(cell(page, 'R-173', 2)).toBeFocused();
     await page.keyboard.press('Home');
@@ -209,19 +214,20 @@ test.describe('selection', () => {
     await expect(row(page, 'R-173')).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('Left and Right leave the selection alone', async ({ page }) => {
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowLeft');
-    await expect(row(page, 'R-173')).toHaveAttribute('aria-selected', 'false');
-    await expect(selection(page)).toHaveText('Selected R-200, Example 000.');
-  });
-
-  test('Home and End leave the selection alone', async ({ page }) => {
-    await page.keyboard.press('End');
-    await page.keyboard.press('Home');
-    await expect(row(page, 'R-173')).toHaveAttribute('aria-selected', 'false');
-  });
+  // Each key is pressed last, and lands focus on the column given.
+  for (const [key, presses, column] of [
+    ['Right', ['ArrowRight', 'ArrowRight'], 2],
+    ['Left', ['ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft'], 0],
+    ['End', ['End'], 2],
+    ['Home', ['End', 'Home'], 0],
+  ]) {
+    test(`${key} leaves the selection alone`, async ({ page }) => {
+      for (const press of presses) await page.keyboard.press(press);
+      await expect(cell(page, 'R-173', column)).toBeFocused();
+      await expect(row(page, 'R-173')).toHaveAttribute('aria-selected', 'false');
+      await expect(selection(page)).toHaveText('Selected R-200, Example 000.');
+    });
+  }
 
   test('Ctrl+End selects the last row', async ({ page }) => {
     await page.keyboard.press('Control+End');
@@ -259,7 +265,7 @@ test.describe('selection', () => {
     await expect(cell(page, 'R-065', 0)).toHaveAttribute('tabindex', '0');
   });
 
-  test('rapid arrows end with focus and selection on the same row', async ({ page }) => {
+  test('rapid arrows leave only the focused row selected', async ({ page }) => {
     for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowDown');
     await expect(cell(page, 'R-049', 0)).toBeFocused();
     await expect(row(page, 'R-049')).toHaveAttribute('aria-selected', 'true');
@@ -282,13 +288,24 @@ test.describe('sorting from the header row', () => {
     await expect(sortButton(page, 1)).toBeFocused();
   });
 
-  test('Enter sorts and keeps focus on the header', async ({ page }) => {
+  test('Enter sorts by the column of the header', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect(header(page, 1)).toHaveAttribute('aria-sort', 'descending');
+  });
+
+  test('Enter keeps focus on the header it sorts by', async ({ page }) => {
     await page.keyboard.press('Enter');
     await expect(header(page, 1)).toHaveAttribute('aria-sort', 'descending');
     await expect(sortButton(page, 1)).toBeFocused();
   });
 
-  test('Space sorts and keeps focus on the header', async ({ page }) => {
+  test('Space sorts by the column of the header', async ({ page }) => {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Space');
+    await expect(header(page, 2)).toHaveAttribute('aria-sort', 'ascending');
+  });
+
+  test('Space keeps focus on the header it sorts by', async ({ page }) => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Space');
     await expect(header(page, 2)).toHaveAttribute('aria-sort', 'ascending');

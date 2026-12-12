@@ -25,11 +25,19 @@ async function look(locator) {
   });
 }
 
-test('Enter on the button starts the action and the button turns busy, keeping focus', async ({ page }) => {
+test('Enter on the button starts the action', async ({ page }) => {
+  await startExport(page);
+  await expect(status(page)).toHaveText('Exporting… Exports started: 1.');
+});
+
+test('a busy button is marked disabled', async ({ page }) => {
   await startExport(page);
   await expect(exportButton(page)).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('a button that turns busy keeps focus', async ({ page }) => {
+  await startExport(page);
   await expect(exportButton(page)).toBeFocused();
-  await expect(status(page)).toHaveText('Exporting… Exports started: 1.');
 });
 
 test('Space on the button starts the action too', async ({ page }) => {
@@ -39,59 +47,84 @@ test('Space on the button starts the action too', async ({ page }) => {
   await expect(exportButton(page)).toBeFocused();
 });
 
-test('a busy button keeps its name, its size and its variant colours', async ({ page }) => {
-  const before = await look(exportButton(page));
-  const beforeSecondary = await look(secondary(page));
+test('a busy button keeps its name', async ({ page }) => {
   await startExport(page);
   await expect(exportButton(page)).toHaveAccessibleName('Export records');
   await expect(secondary(page)).toHaveAccessibleName('Export as CSV');
+});
+
+test('a busy button keeps its size', async ({ page }) => {
+  const before = await look(exportButton(page));
+  const beforeSecondary = await look(secondary(page));
+  await startExport(page);
   const after = await look(exportButton(page));
   const afterSecondary = await look(secondary(page));
   expect(after.width).toBeCloseTo(before.width, 0);
   expect(after.height).toBeCloseTo(before.height, 0);
-  expect(after).toMatchObject({ background: before.background, color: before.color, border: 'solid' });
-  expect(afterSecondary).toMatchObject({ background: beforeSecondary.background, color: beforeSecondary.color });
   expect(afterSecondary.width).toBeCloseTo(beforeSecondary.width, 0);
 });
 
-test('a busy button hides its words and turns a spinner over them', async ({ page }) => {
+test('a busy button keeps its variant colours', async ({ page }) => {
+  const before = await look(exportButton(page));
+  const beforeSecondary = await look(secondary(page));
+  await startExport(page);
+  const after = await look(exportButton(page));
+  const afterSecondary = await look(secondary(page));
+  expect(after).toMatchObject({ background: before.background, color: before.color, border: 'solid' });
+  expect(afterSecondary).toMatchObject({ background: beforeSecondary.background, color: beforeSecondary.color });
+});
+
+test('a busy button hides its words without giving up their space', async ({ page }) => {
   await startExport(page);
   const drawn = await exportButton(page).evaluate(el => {
     const words = el.querySelector('.armature-button-words');
-    const ring = getComputedStyle(el, '::after');
-    const box = el.getBoundingClientRect();
-    return {
-      opacity: getComputedStyle(words).opacity,
-      wordsWidth: words.getBoundingClientRect().width,
-      content: ring.content,
-      ringSize: parseFloat(ring.width),
-      animation: ring.animationName,
-      duration: ring.animationDuration,
-      cursor: getComputedStyle(el).cursor,
-      ringColour: ring.borderTopColor,
-      colour: getComputedStyle(el).color
-    };
+    return { opacity: getComputedStyle(words).opacity, wordsWidth: words.getBoundingClientRect().width };
   });
   expect(drawn.opacity).toBe('0');
   expect(drawn.wordsWidth).toBeGreaterThan(0);
+});
+
+test('a busy button turns a spinner once a second', async ({ page }) => {
+  await startExport(page);
+  const drawn = await exportButton(page).evaluate(el => {
+    const ring = getComputedStyle(el, '::after');
+    return { content: ring.content, animation: ring.animationName, duration: ring.animationDuration };
+  });
   expect(drawn.content).toBe('""');
   expect(drawn.animation).toBe('armature-spin');
   expect(drawn.duration).toBe('1s');
-  expect(drawn.cursor).toBe('not-allowed');
+});
+
+test('a busy button draws its spinner in its own colour', async ({ page }) => {
+  await startExport(page);
+  const drawn = await exportButton(page).evaluate(el => ({
+    ringColour: getComputedStyle(el, '::after').borderTopColor,
+    colour: getComputedStyle(el).color
+  }));
   expect(drawn.ringColour).toBe(drawn.colour);
 });
 
-test('Enter, Space and a click on a busy button do nothing', async ({ page }) => {
+test('a busy button shows the not-allowed cursor', async ({ page }) => {
   await startExport(page);
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Space');
-  await exportButton(page).click({ force: true });
-  await expect(exportButton(page)).toHaveAttribute('aria-busy', 'true');
-  await expect(exportButton(page)).toBeFocused();
-  await expect(status(page)).toHaveText('Exporting… Exports started: 1.');
-  await finish(page).click();
-  await expect(status(page)).toHaveText('Exports finished: 1.');
+  const cursor = await exportButton(page).evaluate(el => getComputedStyle(el).cursor);
+  expect(cursor).toBe('not-allowed');
 });
+
+for (const [action, act] of [
+  ['Enter', page => page.keyboard.press('Enter')],
+  ['Space', page => page.keyboard.press('Space')],
+  ['a click', page => exportButton(page).click({ force: true })],
+]) {
+  test(`${action} on a busy button does nothing`, async ({ page }) => {
+    await startExport(page);
+    await act(page);
+    await expect(exportButton(page)).toHaveAttribute('aria-busy', 'true');
+    await expect(exportButton(page)).toBeFocused();
+    await expect(status(page)).toHaveText('Exporting… Exports started: 1.');
+    await finish(page).click();
+    await expect(status(page)).toHaveText('Exports finished: 1.');
+  });
+}
 
 test('a busy button stays a Tab stop', async ({ page }) => {
   await startExport(page);
@@ -131,17 +164,23 @@ test.describe('spinner', () => {
     await visitLive(page, '/ui?node=spinner');
   });
 
-  test('is a polite status that says Loading, hidden visually', async ({ page }) => {
+  test('is a status that says Loading', async ({ page }) => {
     const spinner = page.locator('#example-spinner');
     await expect(spinner).toHaveRole('status');
     await expect(spinner).toHaveText('Loading');
-    const hidden = await spinner.locator('.armature-sr-only').evaluate(el => el.getBoundingClientRect().width <= 1);
+  });
+
+  test('hides its words visually', async ({ page }) => {
+    const hidden = await page.locator('#example-spinner .armature-sr-only').evaluate(el => el.getBoundingClientRect().width <= 1);
     expect(hidden).toBe(true);
+  });
+
+  test('can show its words', async ({ page }) => {
     await expect(page.locator('#example-spinner-shown')).toHaveText('Loading records');
     await expect(page.locator('#example-spinner-shown').getByText('Loading records')).toBeVisible();
   });
 
-  test('is a ring the icon size that turns once a second and is not a Tab stop', async ({ page }) => {
+  test('is a ring the icon size', async ({ page }) => {
     const ring = await page.locator('#example-spinner .armature-spinner-ring').evaluate(el => {
       const probe = document.createElement('span');
       probe.style.display = 'block';
@@ -149,13 +188,22 @@ test.describe('spinner', () => {
       el.parentElement.appendChild(probe);
       const size = probe.getBoundingClientRect().width;
       probe.remove();
-      const style = getComputedStyle(el);
       // The ring turns, so its layout size is read rather than its drawn box.
-      return { width: el.offsetWidth, height: el.offsetHeight, size, animation: style.animationName, duration: style.animationDuration, iterations: style.animationIterationCount };
+      return { width: el.offsetWidth, height: el.offsetHeight, size };
     });
     expect(ring.width).toBeCloseTo(ring.size, 0);
     expect(ring.height).toBeCloseTo(ring.size, 0);
+  });
+
+  test('turns once a second', async ({ page }) => {
+    const ring = await page.locator('#example-spinner .armature-spinner-ring').evaluate(el => {
+      const style = getComputedStyle(el);
+      return { animation: style.animationName, duration: style.animationDuration, iterations: style.animationIterationCount };
+    });
     expect(ring).toMatchObject({ animation: 'armature-spin', duration: '1s', iterations: 'infinite' });
+  });
+
+  test('is not a Tab stop', async ({ page }) => {
     await expect(page.locator('#example-spinner [tabindex]')).toHaveCount(0);
   });
 

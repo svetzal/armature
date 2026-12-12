@@ -34,23 +34,36 @@ test.describe('semantics', () => {
     await expect(file(page, 'schedule').getByRole('link')).toHaveCount(0);
   });
 
-  test('each file reads its name or progress, kind, size, error and remove button in order', async ({ page }) => {
+  test('a failed file reads from its name to its remove button in order', async ({ page }) => {
     expect(await file(page, 'schedule').textContent()).toMatch(/panel-schedule\.xlsx\s+Spreadsheet\s+18 MB\s+Not uploaded\. A file can be up to 10 MB\.\s+Remove panel-schedule\.xlsx/);
+  });
+
+  test('an uploading file reads from its progress to its remove button in order', async ({ page }) => {
     expect(await file(page, 'photos').textContent()).toMatch(/Uploading north-wall-before-the-panel-upgrade-site-photos-batch-one\.jpg[\s\S]*JPEG\s+4\.1 MB\s+Remove north-wall/);
   });
 
-  test('an upload is progress named Uploading and the file name, with the percentage', async ({ page }) => {
-    const bar = page.getByRole('progressbar', { name: 'Uploading north-wall-before-the-panel-upgrade-site-photos-batch-one.jpg' });
+  test('an upload is progress named for the file it uploads', async ({ page }) => {
+    await expect(page.getByRole('progressbar', { name: 'Uploading north-wall-before-the-panel-upgrade-site-photos-batch-one.jpg' })).toBeVisible();
+  });
+
+  test('upload progress gives its percentage', async ({ page }) => {
+    const bar = file(page, 'photos').getByRole('progressbar');
     await expect(bar).toHaveAttribute('value', '40');
     await expect(bar).toHaveAttribute('aria-valuetext', '40%');
   });
 
-  test('remove buttons are named Remove and the file name; icons are hidden', async ({ page }) => {
+  test('each remove button is named for its file', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Remove march-invoice.pdf' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(3);
+  });
+
+  test('icons are hidden from assistive technology', async ({ page }) => {
     for (const icon of await group(page).locator('.armature-icon').all()) {
       await expect(icon).toHaveAttribute('aria-hidden', 'true');
     }
+  });
+
+  test('files in a message have no remove buttons', async ({ page }) => {
     await expect(page.locator('#example-message-files').getByRole('button')).toHaveCount(0);
   });
 
@@ -61,21 +74,33 @@ test.describe('semantics', () => {
 });
 
 test.describe('keys', () => {
-  test('links and remove buttons are Tab stops in page order; the group is not', async ({ page }) => {
+  test('the group is not a Tab stop', async ({ page }) => {
     await expect(group(page)).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('Tab moves from a link through the remove buttons in page order', async ({ page }) => {
     await page.getByRole('link', { name: 'march-invoice.pdf' }).focus();
     for (const id of ['invoice', 'photos', 'schedule']) {
       await page.keyboard.press('Tab');
       await expect(remove(page, id)).toBeFocused();
     }
+  });
+
+  test('Shift+Tab moves back to the remove button before', async ({ page }) => {
+    await remove(page, 'schedule').focus();
     await page.keyboard.press('Shift+Tab');
     await expect(remove(page, 'photos')).toBeFocused();
   });
 
-  test('Enter on a remove button removes the file and focus moves to the same button on the file in its place', async ({ page }) => {
+  test('Enter on a remove button removes the file', async ({ page }) => {
     await remove(page, 'invoice').focus();
     await page.keyboard.press('Enter');
     await expect(file(page, 'invoice')).toHaveCount(0);
+  });
+
+  test('Enter on a remove button moves focus to the same button on the file in its place', async ({ page }) => {
+    await remove(page, 'invoice').focus();
+    await page.keyboard.press('Enter');
     await expect(remove(page, 'photos')).toBeFocused();
   });
 
@@ -88,10 +113,15 @@ test.describe('keys', () => {
     await expect(remove(page, 'photos')).toBeFocused();
   });
 
-  test('Space on the last file removes it and focus moves to the file before it', async ({ page }) => {
+  test('Space on a remove button removes the file', async ({ page }) => {
     await remove(page, 'schedule').focus();
     await page.keyboard.press('Space');
     await expect(file(page, 'schedule')).toHaveCount(0);
+  });
+
+  test('removing the last file moves focus to the file before it', async ({ page }) => {
+    await remove(page, 'schedule').focus();
+    await page.keyboard.press('Space');
     await expect(remove(page, 'photos')).toBeFocused();
   });
 
@@ -105,21 +135,37 @@ test.describe('keys', () => {
     await expect(remove(page, 'photos')).toBeFocused();
   });
 
-  test('when no file is left, focus moves to the group, which says No files attached', async ({ page }) => {
-    for (const id of ['invoice', 'photos', 'schedule']) {
-      await remove(page, id).focus();
-      await page.keyboard.press('Enter');
-      await expect(file(page, id)).toHaveCount(0);
-    }
-    await expect(group(page)).toBeFocused();
-    await expect(page.locator('#example-attachments-empty')).toHaveText('No files attached.');
-    await expect(page.getByRole('group', { name: 'Files to send' })).toContainText('No files attached.');
-    expect(await group(page).evaluate(el => el.matches(':focus-visible'))).toBe(true);
+  test.describe('when no file is left', () => {
+    test.beforeEach(async ({ page }) => {
+      for (const id of ['invoice', 'photos', 'schedule']) {
+        await remove(page, id).focus();
+        await page.keyboard.press('Enter');
+        await expect(file(page, id)).toHaveCount(0);
+      }
+    });
+
+    test('focus moves to the group', async ({ page }) => {
+      await expect(group(page)).toBeFocused();
+    });
+
+    test('the focused group counts as visibly focused', async ({ page }) => {
+      await expect(group(page)).toBeFocused();
+      expect(await group(page).evaluate(el => el.matches(':focus-visible'))).toBe(true);
+    });
+
+    test('the group says No files attached', async ({ page }) => {
+      await expect(page.locator('#example-attachments-empty')).toHaveText('No files attached.');
+      await expect(page.getByRole('group', { name: 'Files to send' })).toContainText('No files attached.');
+    });
   });
 
-  test('a click on a remove button removes the file and keeps focus in the list', async ({ page }) => {
+  test('a click on a remove button removes the file', async ({ page }) => {
     await remove(page, 'photos').click();
     await expect(file(page, 'photos')).toHaveCount(0);
+  });
+
+  test('a click on a remove button keeps focus in the list', async ({ page }) => {
+    await remove(page, 'photos').click();
     await expect(remove(page, 'schedule')).toBeFocused();
   });
 
@@ -132,17 +178,29 @@ test.describe('keys', () => {
 });
 
 test.describe('states', () => {
-  test('a new upload with no known amount has no value, then fills, then becomes a ready file that opens', async ({ page }) => {
-    await page.locator('#example-attachment-add').click();
-    const added = page.locator('#example-attached-new-1');
-    const bar = added.getByRole('progressbar', { name: 'Uploading scan-1.pdf' });
-    await expect(bar).toBeVisible();
-    expect(await bar.evaluate(el => el.hasAttribute('value'))).toBe(false);
-    await page.locator('#example-attachment-continue').click();
-    await expect(bar).toHaveAttribute('aria-valuetext', '30%');
-    for (let n = 0; n < 3; n++) await page.locator('#example-attachment-continue').click();
-    await expect(added.getByRole('link', { name: 'scan-1.pdf' })).toBeVisible();
-    await expect(added.getByRole('progressbar')).toHaveCount(0);
+  test.describe('a new upload', () => {
+    const added = page => page.locator('#example-attached-new-1');
+    const bar = page => added(page).getByRole('progressbar', { name: 'Uploading scan-1.pdf' });
+
+    test.beforeEach(async ({ page }) => {
+      await page.locator('#example-attachment-add').click();
+      await expect(bar(page)).toBeVisible();
+    });
+
+    test('has no value while its amount is unknown', async ({ page }) => {
+      expect(await bar(page).evaluate(el => el.hasAttribute('value'))).toBe(false);
+    });
+
+    test('fills once its amount is known', async ({ page }) => {
+      await page.locator('#example-attachment-continue').click();
+      await expect(bar(page)).toHaveAttribute('aria-valuetext', '30%');
+    });
+
+    test('becomes a ready file that opens', async ({ page }) => {
+      for (let n = 0; n < 4; n++) await page.locator('#example-attachment-continue').click();
+      await expect(added(page).getByRole('link', { name: 'scan-1.pdf' })).toBeVisible();
+      await expect(added(page).getByRole('progressbar')).toHaveCount(0);
+    });
   });
 
   test('a long name wraps instead of widening the list', async ({ page }) => {
@@ -154,53 +212,101 @@ test.describe('states', () => {
 });
 
 test.describe('appearance', () => {
-  test('files stack space-2 apart as rows on paper with a line border, panel corners and space-2 by space-3 padding', async ({ page }) => {
+  test('a file sits on paper', async ({ page }) => {
     const scope = file(page, 'invoice');
-    const s = await style(scope, 'background-color', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'padding-top', 'padding-left');
+    const s = await style(scope, 'background-color');
     expect(s['background-color']).toBe(await tokenValue(scope, 'background-color', '--armature-paper'));
+  });
+
+  test('a file has a line border', async ({ page }) => {
+    const scope = file(page, 'invoice');
+    const s = await style(scope, 'border-top-width', 'border-top-style', 'border-top-color');
     expect(parseFloat(s['border-top-width'])).toBe(await px(scope, '--armature-border-width'));
     expect(s['border-top-style']).toBe('solid');
     expect(s['border-top-color']).toBe(await tokenValue(scope, 'color', '--armature-line'));
+  });
+
+  test('a file has panel corners', async ({ page }) => {
+    const scope = file(page, 'invoice');
+    const s = await style(scope, 'border-top-left-radius');
     expect(parseFloat(s['border-top-left-radius'])).toBe(await px(scope, '--armature-radius-panel'));
+  });
+
+  test('a file is padded space-2 by space-3', async ({ page }) => {
+    const scope = file(page, 'invoice');
+    const s = await style(scope, 'padding-top', 'padding-left');
     expect(parseFloat(s['padding-top'])).toBe(await px(scope, '--armature-space-2'));
     expect(parseFloat(s['padding-left'])).toBe(await px(scope, '--armature-space-3'));
+  });
+
+  test('files stack space-2 apart', async ({ page }) => {
+    const scope = file(page, 'invoice');
     const [first, second] = [await scope.boundingBox(), await file(page, 'photos').boundingBox()];
     expect(second.y - (first.y + first.height)).toBeCloseTo(await px(scope, '--armature-space-2'), 0);
+  });
+
+  test('a file is at least the target size tall', async ({ page }) => {
+    const scope = file(page, 'invoice');
+    const first = await scope.boundingBox();
     expect(first.height).toBeGreaterThanOrEqual(await px(scope, '--armature-target-size'));
   });
 
-  test('the icon, the words and the remove button sit in a row, space-2 apart, the button at the inline end', async ({ page }) => {
+  test('the parts of a file sit in a row space-2 apart', async ({ page }) => {
     const scope = file(page, 'invoice');
-    const [icon, words, button, row] = await Promise.all([
+    const [icon, words, button] = await Promise.all([
       scope.locator(':scope > .armature-icon').boundingBox(),
       scope.locator('.armature-attachment-words').boundingBox(),
       remove(page, 'invoice').boundingBox(),
-      scope.boundingBox(),
     ]);
     const space2 = await px(scope, '--armature-space-2');
     expect(words.x - (icon.x + icon.width)).toBeCloseTo(space2, 0);
     expect(button.x - (words.x + words.width)).toBeCloseTo(space2, 0);
+  });
+
+  test('the remove button sits at the inline end', async ({ page }) => {
+    const scope = file(page, 'invoice');
+    const [button, row] = await Promise.all([remove(page, 'invoice').boundingBox(), scope.boundingBox()]);
     const inner = row.x + row.width - await px(scope, '--armature-space-3') - await px(scope, '--armature-border-width');
     expect(button.x + button.width).toBeCloseTo(inner, 0);
   });
 
-  test('the name is base ink; kind and size are small muted words space-2 apart; an error is small error emphasis with its icon', async ({ page }) => {
+  test('the name is base ink', async ({ page }) => {
     const scope = file(page, 'schedule');
     const name = await style(scope.locator('.armature-attachment-name'), 'font-size', 'color');
     expect(parseFloat(name['font-size'])).toBe(await px(scope, '--armature-text-base'));
     expect(name.color).toBe(await tokenValue(scope, 'color', '--armature-ink'));
-    const details = scope.locator('.armature-attachment-details');
-    const d = await style(details, 'font-size', 'color');
+  });
+
+  test('the details are small muted words', async ({ page }) => {
+    const scope = file(page, 'schedule');
+    const d = await style(scope.locator('.armature-attachment-details'), 'font-size', 'color');
     expect(parseFloat(d['font-size'])).toBe(await px(scope, '--armature-text-small'));
     expect(d.color).toBe(await tokenValue(scope, 'color', '--armature-muted'));
+  });
+
+  test('the kind sits space-2 before the size', async ({ page }) => {
+    const scope = file(page, 'schedule');
+    const details = scope.locator('.armature-attachment-details');
     const [kind, size] = [await details.locator('span').nth(0).boundingBox(), await details.locator('span').nth(1).boundingBox()];
     expect(size.x - (kind.x + kind.width)).toBeCloseTo(await px(scope, '--armature-space-2'), 0);
+  });
+
+  test('an error is small error emphasis', async ({ page }) => {
+    const scope = file(page, 'schedule');
     const error = await style(scope.locator('.armature-attachment-error-words'), 'font-size', 'color');
     expect(parseFloat(error['font-size'])).toBe(await px(scope, '--armature-text-small'));
+    expect(error.color).toBe(await tokenValue(scope, 'color', '--armature-error-emphasis'));
+  });
+
+  test('the icon of a failed file is error emphasis', async ({ page }) => {
+    const scope = file(page, 'schedule');
     const emphasis = await tokenValue(scope, 'color', '--armature-error-emphasis');
-    expect(error.color).toBe(emphasis);
     expect((await style(scope.locator(':scope > .armature-icon'), 'color')).color).toBe(emphasis);
-    expect((await style(file(page, 'invoice').locator(':scope > .armature-icon'), 'color')).color).toBe(await tokenValue(scope, 'color', '--armature-ink'));
+  });
+
+  test('the icon of a ready file is ink', async ({ page }) => {
+    const scope = file(page, 'invoice');
+    expect((await style(scope.locator(':scope > .armature-icon'), 'color')).color).toBe(await tokenValue(scope, 'color', '--armature-ink'));
   });
 
   test('upload progress fills the width of the words', async ({ page }) => {

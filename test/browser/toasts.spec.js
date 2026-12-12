@@ -15,21 +15,33 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('arriving', () => {
-  test('an info toast is announced politely and leaves focus alone', async ({ page }) => {
+  test('an info toast is announced politely', async ({ page }) => {
     await show(page, 'info').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#example-toasts-statuses[role=status]')).toContainText('open in another tab');
+  });
+
+  test('an info toast leaves focus alone', async ({ page }) => {
+    await show(page, 'info').focus();
+    await page.keyboard.press('Enter');
+    await expect(toast(page, 'info')).toBeVisible();
     await expect(show(page, 'info')).toBeFocused();
   });
 
-  test('an error toast is announced assertively and leaves focus alone', async ({ page }) => {
+  test('an error toast is announced assertively', async ({ page }) => {
     await show(page, 'error').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#example-toasts-alerts[role=alert]')).toContainText('Could not save');
+  });
+
+  test('an error toast leaves focus alone', async ({ page }) => {
+    await show(page, 'error').focus();
+    await page.keyboard.press('Enter');
+    await expect(toast(page, 'error')).toBeVisible();
     await expect(show(page, 'error')).toBeFocused();
   });
 
-  test('the kinds stack error, warning, success, info from the top', async ({ page }) => {
+  test('the kinds stack by severity with error at the top', async ({ page }) => {
     for (const kind of ['info', 'success', 'warning', 'error']) await show(page, kind).click();
     const tops = {};
     for (const kind of ['error', 'warning', 'success', 'info']) {
@@ -51,12 +63,17 @@ test.describe('arriving', () => {
 });
 
 test.describe('dismissing', () => {
-  test('Tab reaches the dismiss button and Enter dismisses the toast', async ({ page }) => {
+  test('Tab reaches the dismiss button', async ({ page }) => {
     await show(page, 'error').focus();
     await page.keyboard.press('Enter');
     await expect(toast(page, 'error')).toBeVisible();
     await page.keyboard.press('Tab');
     await expect(dismiss(page, 'error')).toBeFocused();
+  });
+
+  test('Enter on the dismiss button dismisses the toast', async ({ page }) => {
+    await show(page, 'error').click();
+    await dismiss(page, 'error').focus();
     await page.keyboard.press('Enter');
     await expect(toast(page, 'error')).toHaveCount(0);
   });

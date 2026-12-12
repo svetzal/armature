@@ -54,7 +54,7 @@ defmodule Armature.UsageRulesTest do
         do: assert(callback in example_callbacks)
   end
 
-  test "every backticked component, attribute or slot name exists" do
+  test "every backticked name exists in the component API" do
     components = Enum.flat_map(Armature.UI.Registry.modules(), & &1.__components__())
 
     known =

@@ -4,47 +4,97 @@ const NAMES = { auto: 'System', light: 'Light', dark: 'Dark' };
 const choice = (page, id, theme) => page.locator(`#${id}-${theme}`);
 
 for (const event of ['change', 'submit']) {
-  test(`standalone ${event}: System, Light and Dark change appearance and synchronize switches`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'light' });
-    await page.goto('/fixtures');
-    const panel = page.locator('#first-panel');
-    const light = await appearance(panel);
-    const choose = async theme => {
+  test.describe(`standalone ${event}`, () => {
+    const panel = page => page.locator('#first-panel');
+    const choose = async (page, theme) => {
       if (event === 'change') {
         await choice(page, 'theme-one', theme).check();
       } else {
         await choice(page, 'theme-one', theme).evaluate(el => { el.checked = true; });
         await page.getByRole('button', { name: 'Apply theme' }).click();
       }
-      await expect(choice(page, 'theme-two', theme)).toBeChecked();
-      await expect(choice(page, 'theme-three', theme)).toBeChecked();
-      await expect(page.locator('#theme-one [role=status]')).toHaveCSS('clip-path', 'inset(50%)');
-      await expect(page.locator('#theme-one [role=status]')).toHaveText(`Theme: ${NAMES[theme]}`);
     };
-    await choose('dark');
-    await expect.poll(() => appearance(panel)).not.toEqual(light);
-    const dark = await appearance(panel);
-    await choose('light');
-    await expect.poll(() => appearance(panel)).toEqual(light);
-    await choose('auto');
-    await expect(page.locator('html')).not.toHaveAttribute('data-armature-theme');
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await expect.poll(() => appearance(panel)).toEqual(dark);
-    await page.emulateMedia({ colorScheme: 'light' });
-    await expect.poll(() => appearance(panel)).toEqual(light);
-    expect(await page.evaluate(() => localStorage.getItem('armature-theme'))).toBeNull();
+
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.goto('/fixtures');
+    });
+
+    // Each choice is made from a different one, so it is always a change.
+    for (const [from, theme] of [['light', 'dark'], ['dark', 'light'], ['dark', 'auto']]) {
+      test(`${NAMES[theme]} synchronizes the other switches`, async ({ page }) => {
+        await choose(page, from);
+        await choose(page, theme);
+        await expect(choice(page, 'theme-two', theme)).toBeChecked();
+        await expect(choice(page, 'theme-three', theme)).toBeChecked();
+      });
+
+      test(`${NAMES[theme]} is announced out of sight`, async ({ page }) => {
+        await choose(page, from);
+        await choose(page, theme);
+        await expect(page.locator('#theme-one [role=status]')).toHaveCSS('clip-path', 'inset(50%)');
+        await expect(page.locator('#theme-one [role=status]')).toHaveText(`Theme: ${NAMES[theme]}`);
+      });
+    }
+
+    test('Dark changes the appearance', async ({ page }) => {
+      const light = await appearance(panel(page));
+      await choose(page, 'dark');
+      await expect.poll(() => appearance(panel(page))).not.toEqual(light);
+    });
+
+    test('Light restores the light appearance', async ({ page }) => {
+      const light = await appearance(panel(page));
+      await choose(page, 'dark');
+      await expect.poll(() => appearance(panel(page))).not.toEqual(light);
+      await choose(page, 'light');
+      await expect.poll(() => appearance(panel(page))).toEqual(light);
+    });
+
+    test('System follows the colour scheme of the device', async ({ page }) => {
+      const light = await appearance(panel(page));
+      await choose(page, 'dark');
+      await expect.poll(() => appearance(panel(page))).not.toEqual(light);
+      const dark = await appearance(panel(page));
+      await choose(page, 'auto');
+      await expect(page.locator('html')).not.toHaveAttribute('data-armature-theme');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect.poll(() => appearance(panel(page))).toEqual(dark);
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expect.poll(() => appearance(panel(page))).toEqual(light);
+    });
+
+    test('System forgets the remembered choice', async ({ page }) => {
+      await choose(page, 'dark');
+      expect(await page.evaluate(() => localStorage.getItem('armature-theme'))).toBe('dark');
+      await choose(page, 'auto');
+      await expect(page.locator('html')).not.toHaveAttribute('data-armature-theme');
+      expect(await page.evaluate(() => localStorage.getItem('armature-theme'))).toBeNull();
+    });
   });
 }
 
-test('reload restores a remembered choice; explicit server theme wins', async ({ page }) => {
+test('a choice is announced under the legend of its switch', async ({ page }) => {
+  await page.goto('/fixtures');
+  await choice(page, 'theme-two', 'dark').check();
+  await expect(page.locator('#theme-two [role=status]')).toHaveText('Appearance: Dark');
+});
+
+test('reload restores a remembered choice', async ({ page }) => {
   await page.goto('/fixtures');
   await choice(page, 'theme-two', 'dark').check();
   await expect(choice(page, 'theme-one', 'dark')).toBeChecked();
-  await expect(page.locator('#theme-two [role=status]')).toHaveText('Appearance: Dark');
   const dark = await appearance(page.locator('#first-panel'));
   await page.reload();
   await expect(choice(page, 'theme-one', 'dark')).toBeChecked();
   expect(await appearance(page.locator('#first-panel'))).toEqual(dark);
+});
+
+test('an explicit server theme wins over a remembered choice', async ({ page }) => {
+  await page.goto('/fixtures');
+  await choice(page, 'theme-two', 'dark').check();
+  await expect(choice(page, 'theme-one', 'dark')).toBeChecked();
+  const dark = await appearance(page.locator('#first-panel'));
   await page.goto('/fixtures?theme=light');
   await expect(choice(page, 'theme-one', 'light')).toBeChecked();
   await expect.poll(() => appearance(page.locator('#first-panel'))).not.toEqual(dark);
@@ -73,50 +123,104 @@ test('unavailable storage still permits choosing a theme for the page', async ({
   await expect(choice(page, 'theme-one', 'auto')).toBeChecked();
 });
 
-test('catalogue connects and LiveView owns theme change and submit events', async ({ page }) => {
-  await visitLive(page, '/ui?node=button');
-  const shell = page.locator('#armature-catalogue');
-  const form = page.locator('#catalogue-theme');
-  await expect(form).not.toHaveAttribute('data-armature-theme-enhanced');
-  await choice(page, 'catalogue-theme', 'dark').check();
-  await expect(shell).toHaveAttribute('data-armature-theme', 'dark');
-  await expect(choice(page, 'catalogue-theme', 'dark')).toBeChecked();
-  expect((await appearance(shell)).scheme).toBe('dark');
-  await choice(page, 'catalogue-theme', 'light').evaluate(el => { el.checked = true; el.form.requestSubmit(); });
-  await expect(shell).toHaveAttribute('data-armature-theme', 'light');
-  await expect(page.locator('html')).not.toHaveAttribute('data-armature-theme');
-  expect(await page.evaluate(() => localStorage.getItem('armature-theme'))).toBeNull();
-  await expect(form.locator('[role=status]')).toHaveCount(0);
+test.describe('catalogue theme', () => {
+  const shell = page => page.locator('#armature-catalogue');
+  const form = page => page.locator('#catalogue-theme');
+  const submitLight = page =>
+    choice(page, 'catalogue-theme', 'light').evaluate(el => { el.checked = true; el.form.requestSubmit(); });
+
+  test.beforeEach(async ({ page }) => {
+    await visitLive(page, '/ui?node=button');
+    await choice(page, 'catalogue-theme', 'dark').check();
+    await expect(shell(page)).toHaveAttribute('data-armature-theme', 'dark');
+  });
+
+  test('LiveView applies a change', async ({ page }) => {
+    await expect(choice(page, 'catalogue-theme', 'dark')).toBeChecked();
+    expect((await appearance(shell(page))).scheme).toBe('dark');
+  });
+
+  test('LiveView applies a submit', async ({ page }) => {
+    await submitLight(page);
+    await expect(shell(page)).toHaveAttribute('data-armature-theme', 'light');
+  });
+
+  test('the browser script leaves the switch to LiveView', async ({ page }) => {
+    await submitLight(page);
+    await expect(shell(page)).toHaveAttribute('data-armature-theme', 'light');
+    await expect(form(page)).not.toHaveAttribute('data-armature-theme-enhanced');
+    await expect(page.locator('html')).not.toHaveAttribute('data-armature-theme');
+    expect(await page.evaluate(() => localStorage.getItem('armature-theme'))).toBeNull();
+    await expect(form(page).locator('[role=status]')).toHaveCount(0);
+  });
 });
 
-test('enhancement also works when loaded after DOM readiness and is idempotent', async ({ page }) => {
-  await page.route('**/assets/armature-theme.js', async route => {
-    await route.fulfill({ contentType: 'text/javascript', body: '' });
-  }, { times: 1 });
-  await page.goto('/fixtures');
-  await expect(page.locator('#theme-one [role=status]')).toHaveCount(0);
-  await page.addScriptTag({ url: '/assets/armature-theme.js' });
-  await page.addScriptTag({ url: '/assets/armature-theme.js' });
-  await expect(page.locator('#theme-one [role=status]')).toHaveCount(1);
-  await choice(page, 'theme-one', 'dark').check();
-  await expect(choice(page, 'theme-two', 'dark')).toBeChecked();
-  await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Dark');
+test.describe('script loaded after DOM readiness', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/assets/armature-theme.js', async route => {
+      await route.fulfill({ contentType: 'text/javascript', body: '' });
+    }, { times: 1 });
+    await page.goto('/fixtures');
+    await expect(page.locator('#theme-one [role=status]')).toHaveCount(0);
+    await page.addScriptTag({ url: '/assets/armature-theme.js' });
+  });
+
+  test('synchronizes the switches', async ({ page }) => {
+    await choice(page, 'theme-one', 'dark').check();
+    await expect(choice(page, 'theme-two', 'dark')).toBeChecked();
+  });
+
+  test('announces a choice', async ({ page }) => {
+    await choice(page, 'theme-one', 'dark').check();
+    await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Dark');
+  });
+
+  test('enhances a switch once when it loads twice', async ({ page }) => {
+    await page.addScriptTag({ url: '/assets/armature-theme.js' });
+    await expect(page.locator('#theme-one [role=status]')).toHaveCount(1);
+    await choice(page, 'theme-one', 'dark').check();
+    await expect(choice(page, 'theme-two', 'dark')).toBeChecked();
+    await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Dark');
+  });
 });
 
-test('the switch is one tab stop and arrow keys choose and announce', async ({ page }) => {
-  await page.goto('/fixtures');
-  await page.keyboard.press('Tab');
-  await expect(choice(page, 'theme-one', 'auto')).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await expect(choice(page, 'theme-one', 'light')).toBeFocused();
-  await expect(choice(page, 'theme-one', 'light')).toBeChecked();
-  await expect(page.locator('html')).toHaveAttribute('data-armature-theme', 'light');
-  await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Light');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Dark');
-  await expect(choice(page, 'theme-two', 'dark')).toBeChecked();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Apply theme' })).toBeFocused();
+test.describe('keys', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/fixtures');
+    await page.keyboard.press('Tab');
+    await expect(choice(page, 'theme-one', 'auto')).toBeFocused();
+  });
+
+  test('the switch is one tab stop', async ({ page }) => {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Apply theme' })).toBeFocused();
+  });
+
+  test('an arrow key moves focus to the next choice', async ({ page }) => {
+    await page.keyboard.press('ArrowRight');
+    await expect(choice(page, 'theme-one', 'light')).toBeFocused();
+  });
+
+  test('an arrow key chooses the theme it moves to', async ({ page }) => {
+    await page.keyboard.press('ArrowRight');
+    await expect(choice(page, 'theme-one', 'light')).toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-armature-theme', 'light');
+  });
+
+  test('each arrow key choice is announced', async ({ page }) => {
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Light');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#theme-one [role=status]')).toHaveText('Theme: Dark');
+  });
+
+  test('an arrow key choice synchronizes the other switches', async ({ page }) => {
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(choice(page, 'theme-two', 'dark')).toBeChecked();
+  });
 });
 
 test('each segment is named in words inside a group named by its legend', async ({ page }) => {

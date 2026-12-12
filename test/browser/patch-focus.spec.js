@@ -121,12 +121,18 @@ test.describe('toast_group', () => {
 });
 
 test.describe('tabs', () => {
-  test('a redraw and a selection from the server keep focus on the tab', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await visitLive(page, '/ui?node=tabs');
     await page.locator('#example-tabs-tab-growth').focus();
+  });
+
+  test('a redraw keeps focus on the tab', async ({ page }) => {
     await serverClick(page, '#example-tabs-refresh');
     await expect(page.locator('#example-tabs-panel-overview')).toContainText('Refreshed 1 times');
     expect(await activeId(page)).toBe('example-tabs-tab-growth');
+  });
+
+  test('a selection from the server keeps focus on the tab', async ({ page }) => {
     await serverClick(page, '#example-tabs-tab-notes');
     await expect(page.locator('#example-tabs-tab-notes')).toHaveAttribute('aria-selected', 'true');
     expect(await activeId(page)).toBe('example-tabs-tab-growth');

@@ -64,7 +64,7 @@ defmodule Armature.TokensTest do
     end
   end
 
-  test "every contract token is declared once across the shared and light rules", %{
+  test "every contract token is declared once outside the dark rules", %{
     rules: rules
   } do
     expected = Tokens.all() |> Enum.map(& &1.name) |> Enum.sort()
@@ -77,7 +77,7 @@ defmodule Armature.TokensTest do
     assert names == expected
   end
 
-  test "theme rules declare only tokens whose value differs between light and dark", %{
+  test "theme rules declare only tokens whose value the dark theme changes", %{
     rules: rules
   } do
     light = rules |> rule!(@light_selector) |> Map.new()

@@ -23,7 +23,7 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 
-test('light and dark mute placeholders differently', async ({ page }) => {
+test('the muted colour of a placeholder differs between schemes', async ({ page }) => {
   const colours = {};
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme });

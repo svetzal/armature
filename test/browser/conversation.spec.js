@@ -42,35 +42,59 @@ async function receive(page, times = 1) {
 }
 
 test.describe('semantics', () => {
-  test('a focusable log named by its label, holding the messages as articles', async ({ page }) => {
-    const named = page.getByRole('log', { name: 'Messages with Ada Lovelace' });
-    await expect(named).toBeVisible();
-    await expect(named).toHaveAttribute('tabindex', '0');
-    await expect(named.getByRole('article')).toHaveCount(12);
+  test('the log is named by its label', async ({ page }) => {
+    await expect(page.getByRole('log', { name: 'Messages with Ada Lovelace' })).toBeVisible();
   });
 
-  test('the jump control is a button outside the log, and is not announced', async ({ page }) => {
+  test('the log is focusable', async ({ page }) => {
+    await expect(page.getByRole('log', { name: 'Messages with Ada Lovelace' })).toHaveAttribute('tabindex', '0');
+  });
+
+  test('the log holds the messages as articles', async ({ page }) => {
+    await expect(page.getByRole('log', { name: 'Messages with Ada Lovelace' }).getByRole('article')).toHaveCount(12);
+  });
+
+  test('the jump control is outside the log', async ({ page }) => {
     expect(await log(page).evaluate((el, jump) => el.contains(jump), await jump(page).elementHandle())).toBe(false);
+  });
+
+  test('the jump control is a button', async ({ page }) => {
     await expect(jump(page)).toHaveRole('button');
+  });
+
+  test('the jump control is not announced', async ({ page }) => {
     expect(await jump(page).evaluate(el => !!el.closest('[aria-live], [role=status], [role=log], [role=alert]'))).toBe(false);
   });
 
-  test('an empty log says Nothing has been said yet, in muted words, inside the log', async ({ page }) => {
-    const empty = page.locator('#example-quiet-empty');
-    await expect(empty).toHaveText('Nothing has been said yet.');
+  test('an empty log says Nothing has been said yet', async ({ page }) => {
+    await expect(page.locator('#example-quiet-empty')).toHaveText('Nothing has been said yet.');
+  });
+
+  test('the words of an empty log are inside the log', async ({ page }) => {
     await expect(page.getByRole('log', { name: 'Quiet' })).toContainText('Nothing has been said yet.');
+  });
+
+  test('the words of an empty log are muted', async ({ page }) => {
+    const empty = page.locator('#example-quiet-empty');
     expect(await empty.evaluate(el => getComputedStyle(el).color)).toBe(await tokenValue(page.locator('#example-quiet'), 'color', '--armature-muted'));
+  });
+
+  test('a log with messages does not show the words of an empty log', async ({ page }) => {
     await expect(page.locator('#example-conversation-empty')).toBeHidden();
   });
 });
 
 test.describe('Tab', () => {
-  test('the log is one Tab stop; the jump control follows it when it shows', async ({ page }) => {
+  test('the log is one Tab stop', async ({ page }) => {
     await log(page).focus();
     await page.keyboard.press('Tab');
     await expect(page.locator('#example-chat-receive')).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(log(page)).toBeFocused();
+  });
+
+  test('Tab moves from the log to the jump control when it shows', async ({ page }) => {
+    await log(page).focus();
     await scrollTo(page, 0);
     await expect(bar(page)).toBeVisible();
     await page.keyboard.press('Tab');
@@ -79,29 +103,50 @@ test.describe('Tab', () => {
 });
 
 test.describe('keys on the log', () => {
-  test('Home and End go to the oldest and the newest message', async ({ page }) => {
+  test.beforeEach(async ({ page }) => {
     await log(page).focus();
+  });
+
+  test('Home goes to the oldest message', async ({ page }) => {
+    await page.keyboard.press('Home');
+    await expect.poll(async () => (await place(page)).top).toBe(0);
+  });
+
+  test('End goes to the newest message', async ({ page }) => {
     await page.keyboard.press('Home');
     await expect.poll(async () => (await place(page)).top).toBe(0);
     await page.keyboard.press('End');
     await atNewest(page);
   });
 
-  test('Page Up, Page Down, Space and Shift+Space scroll by a page; Up and Down by a line', async ({ page }) => {
-    await log(page).focus();
+  for (const [name, key] of [['Page Up', 'PageUp'], ['Shift+Space', 'Shift+Space']]) {
+    test(`${name} scrolls back by a page`, async ({ page }) => {
+      const start = await place(page);
+      const after = await pressAndSettle(page, key);
+      expect(start.top - after.top).toBeGreaterThan(start.page / 2);
+    });
+  }
+
+  for (const [name, key] of [['Page Down', 'PageDown'], ['Space', 'Space']]) {
+    test(`${name} scrolls forward by a page`, async ({ page }) => {
+      const before = await pressAndSettle(page, 'PageUp');
+      const after = await pressAndSettle(page, key);
+      expect(after.top - before.top).toBeGreaterThan(before.page / 2);
+    });
+  }
+
+  test('Up scrolls back by a line', async ({ page }) => {
     const start = await place(page);
-    const afterPageUp = await pressAndSettle(page, 'PageUp');
-    expect(start.top - afterPageUp.top).toBeGreaterThan(start.page / 2);
-    const afterPageDown = await pressAndSettle(page, 'PageDown');
-    expect(afterPageDown.top - afterPageUp.top).toBeGreaterThan(start.page / 2);
-    const afterShiftSpace = await pressAndSettle(page, 'Shift+Space');
-    expect(afterShiftSpace.top).toBeLessThan(start.top - start.page / 2);
-    const afterSpace = await pressAndSettle(page, 'Space');
-    expect(afterSpace.top - afterShiftSpace.top).toBeGreaterThan(start.page / 2);
     const afterUp = await pressAndSettle(page, 'ArrowUp');
-    expect(afterSpace.top - afterUp.top).toBeGreaterThan(0);
-    expect(afterSpace.top - afterUp.top).toBeLessThan(start.page / 2);
-    expect((await pressAndSettle(page, 'ArrowDown')).top).toBe(afterSpace.top);
+    expect(start.top - afterUp.top).toBeGreaterThan(0);
+    expect(start.top - afterUp.top).toBeLessThan(start.page / 2);
+  });
+
+  test('Down scrolls forward by the line that Up scrolls back', async ({ page }) => {
+    // From a line above the newest, so the end of the log cannot stop Down.
+    const start = await pressAndSettle(page, 'ArrowUp');
+    await pressAndSettle(page, 'ArrowUp');
+    expect((await pressAndSettle(page, 'ArrowDown')).top).toBe(start.top);
   });
 });
 
@@ -111,12 +156,17 @@ test.describe('following the newest', () => {
     await expect(bar(page)).toBeHidden();
   });
 
-  test('at the newest, a new message stays in view', async ({ page }) => {
+  test('a new message comes into view while the log is at the newest', async ({ page }) => {
     await receive(page);
     await atNewest(page);
     const [logBox, last] = [await log(page).boundingBox(), await log(page).locator('article').last().boundingBox()];
     expect(last.y + last.height).toBeLessThanOrEqual(logBox.y + logBox.height);
     expect(last.y).toBeGreaterThanOrEqual(logBox.y);
+  });
+
+  test('a new message does not show the jump control while the log is at the newest', async ({ page }) => {
+    await receive(page);
+    await atNewest(page);
     await expect(bar(page)).toBeHidden();
   });
 
@@ -136,53 +186,75 @@ test.describe('following the newest', () => {
     await atNewest(page);
   });
 
-  test('scrolled back, a new message leaves the view where it is and the jump control counts it', async ({ page }) => {
+  test('a new message leaves the view where it is while scrolled back', async ({ page }) => {
+    await scrollTo(page, 0);
+    await expect(bar(page)).toBeVisible();
+    await receive(page);
+    expect((await place(page)).top).toBe(0);
+    await receive(page);
+    expect((await place(page)).top).toBe(0);
+  });
+
+  test('the jump control counts the messages that arrive while scrolled back', async ({ page }) => {
     await scrollTo(page, 0);
     await expect(jump(page)).toHaveText('Jump to newest');
     await receive(page);
-    expect((await place(page)).top).toBe(0);
     await expect(jump(page)).toHaveText('1 new message');
     await receive(page);
-    expect((await place(page)).top).toBe(0);
     await expect(jump(page)).toHaveText('2 new messages');
   });
 
-  test('the jump control goes to the newest, hides, and moves focus to the log', async ({ page }) => {
-    await scrollTo(page, 0);
-    await receive(page, 2);
-    await expect(bar(page)).toBeVisible();
-    await jump(page).focus();
-    await page.keyboard.press('Enter');
-    await atNewest(page);
-    await expect(bar(page)).toBeHidden();
-    await expect(log(page)).toBeFocused();
-    await receive(page);
-    await atNewest(page);
-  });
+  for (const [how, activate] of [
+    ['Enter', async page => { await jump(page).focus(); await page.keyboard.press('Enter'); }],
+    ['Space', async page => { await jump(page).focus(); await page.keyboard.press('Space'); }],
+    ['a click', page => jump(page).click()],
+  ]) {
+    test.describe(`${how} on the jump control`, () => {
+      test.beforeEach(async ({ page }) => {
+        await scrollTo(page, 0);
+        await receive(page, 2);
+        await expect(bar(page)).toBeVisible();
+        await activate(page);
+        await atNewest(page);
+      });
 
-  test('Space and a click on the jump control do the same', async ({ page }) => {
-    await scrollTo(page, 0);
-    await expect(bar(page)).toBeVisible();
-    await jump(page).focus();
-    await page.keyboard.press('Space');
-    await atNewest(page);
-    await expect(log(page)).toBeFocused();
-    await scrollTo(page, 0);
-    await expect(bar(page)).toBeVisible();
-    await jump(page).click();
-    await atNewest(page);
-    await expect(bar(page)).toBeHidden();
-  });
+      test('goes to the newest', async ({ page }) => {
+        await atNewest(page);
+      });
 
-  test('scrolling back to the newest hides the jump control and resets its count', async ({ page }) => {
-    await scrollTo(page, 0);
-    await receive(page);
-    await expect(jump(page)).toHaveText('1 new message');
-    await log(page).focus();
-    await page.keyboard.press('End');
-    await expect(bar(page)).toBeHidden();
-    await scrollTo(page, 0);
-    await expect(jump(page)).toHaveText('Jump to newest');
+      test('hides the jump control', async ({ page }) => {
+        await expect(bar(page)).toBeHidden();
+      });
+
+      test('moves focus to the log', async ({ page }) => {
+        await expect(log(page)).toBeFocused();
+      });
+
+      test('follows the newest again', async ({ page }) => {
+        await receive(page);
+        await atNewest(page);
+      });
+    });
+  }
+
+  test.describe('scrolling back to the newest', () => {
+    test.beforeEach(async ({ page }) => {
+      await scrollTo(page, 0);
+      await receive(page);
+      await expect(jump(page)).toHaveText('1 new message');
+      await log(page).focus();
+      await page.keyboard.press('End');
+    });
+
+    test('hides the jump control', async ({ page }) => {
+      await expect(bar(page)).toBeHidden();
+    });
+
+    test('resets the count of the jump control', async ({ page }) => {
+      await expect(bar(page)).toBeHidden();
+      await scrollTo(page, 0);
+      await expect(jump(page)).toHaveText('Jump to newest');
+    });
   });
 
   test('sending a message goes to the newest wherever the reader was', async ({ page }) => {
@@ -198,16 +270,22 @@ test.describe('following the newest', () => {
 });
 
 test.describe('appearance', () => {
-  test('messages in one column, space-3 apart and space-3 inside the log, with the focus ring inside', async ({ page }) => {
-    const scope = log(page);
-    const space = await px(scope, '--armature-space-3');
-    const s = await scope.evaluate(el => { const c = getComputedStyle(el); return { gap: c.rowGap, padding: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft] }; });
-    expect(parseFloat(s.gap)).toBe(space);
-    expect(s.padding.map(parseFloat)).toEqual([space, space, space, space]);
+  test('messages stand space-3 apart', async ({ page }) => {
+    const gap = await log(page).evaluate(el => getComputedStyle(el).rowGap);
+    expect(parseFloat(gap)).toBe(await px(log(page), '--armature-space-3'));
+  });
+
+  test('messages stand space-3 inside the log', async ({ page }) => {
+    const space = await px(log(page), '--armature-space-3');
+    const padding = await log(page).evaluate(el => { const c = getComputedStyle(el); return [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft]; });
+    expect(padding.map(parseFloat)).toEqual([space, space, space, space]);
+  });
+
+  test('the focus ring is drawn inside the log', async ({ page }) => {
     await page.locator('#example-chat-receive').focus();
     await page.keyboard.press('Shift+Tab');
     await expect(log(page)).toBeFocused();
-    const ring = await scope.evaluate(el => ({ offset: parseFloat(getComputedStyle(el).outlineOffset), width: parseFloat(getComputedStyle(el).outlineWidth), style: getComputedStyle(el).outlineStyle }));
+    const ring = await log(page).evaluate(el => ({ offset: parseFloat(getComputedStyle(el).outlineOffset), width: parseFloat(getComputedStyle(el).outlineWidth), style: getComputedStyle(el).outlineStyle }));
     expect(ring.style).not.toBe('none');
     expect(ring.offset).toBe(-ring.width);
   });
@@ -217,23 +295,41 @@ test.describe('appearance', () => {
     expect(height).toBeLessThanOrEqual(page.viewportSize().height * 0.6 + 1);
   });
 
-  test('the jump control: a secondary button with the down arrow, centred space-3 above the log bottom, with the overlay shadow', async ({ page }) => {
-    await scrollTo(page, 0);
-    await expect(bar(page)).toBeVisible();
-    const [logBox, button] = [await log(page).boundingBox(), await jump(page).boundingBox()];
-    expect(button.x + button.width / 2).toBeCloseTo(logBox.x + logBox.width / 2, 0);
-    expect(logBox.y + logBox.height - (button.y + button.height)).toBeCloseTo(await px(log(page), '--armature-space-3'), 0);
-    await expect(jump(page)).toHaveClass(/armature-button-secondary/);
-    await expect(jump(page).locator('.armature-icon path[d="M12 5v14"]')).toHaveCount(1);
-    const shadow = await jump(page).evaluate(el => getComputedStyle(el).boxShadow);
-    const expected = await log(page).evaluate(el => {
-      const probe = document.createElement('div');
-      probe.style.boxShadow = 'var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow)';
-      el.appendChild(probe);
-      const value = getComputedStyle(probe).boxShadow;
-      probe.remove();
-      return value;
+  test.describe('the jump control', () => {
+    test.beforeEach(async ({ page }) => {
+      await scrollTo(page, 0);
+      await expect(bar(page)).toBeVisible();
     });
-    expect(shadow).toBe(expected);
+
+    test('is centred in the log', async ({ page }) => {
+      const [logBox, button] = [await log(page).boundingBox(), await jump(page).boundingBox()];
+      expect(button.x + button.width / 2).toBeCloseTo(logBox.x + logBox.width / 2, 0);
+    });
+
+    test('stands space-3 above the log bottom', async ({ page }) => {
+      const [logBox, button] = [await log(page).boundingBox(), await jump(page).boundingBox()];
+      expect(logBox.y + logBox.height - (button.y + button.height)).toBeCloseTo(await px(log(page), '--armature-space-3'), 0);
+    });
+
+    test('is a secondary button', async ({ page }) => {
+      await expect(jump(page)).toHaveClass(/armature-button-secondary/);
+    });
+
+    test('shows the down arrow', async ({ page }) => {
+      await expect(jump(page).locator('.armature-icon path[d="M12 5v14"]')).toHaveCount(1);
+    });
+
+    test('casts the overlay shadow', async ({ page }) => {
+      const shadow = await jump(page).evaluate(el => getComputedStyle(el).boxShadow);
+      const expected = await log(page).evaluate(el => {
+        const probe = document.createElement('div');
+        probe.style.boxShadow = 'var(--armature-space-zero) var(--armature-space-1) var(--armature-space-3) var(--armature-shadow)';
+        el.appendChild(probe);
+        const value = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        return value;
+      });
+      expect(shadow).toBe(expected);
+    });
   });
 });

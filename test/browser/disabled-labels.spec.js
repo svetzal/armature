@@ -11,16 +11,26 @@ for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
     });
 
-    test('disabled checkbox and switch labels are muted; enabled ones are ink', async ({ page }) => {
-      await visitLive(page, '/ui?node=field');
-      const muted = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-muted');
-      const ink = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-ink');
-      expect(muted).not.toBe(ink);
-      await expect(labelFor(page, 'example-checkbox-disabled')).toHaveCSS('color', muted);
-      await expect(labelFor(page, 'example-switch-disabled')).toHaveCSS('color', muted);
-      await expect(labelFor(page, 'example-updates')).toHaveCSS('color', ink);
-      await expect(page.locator('#sample-form .armature-check .armature-label').first()).toHaveCSS('color', ink);
-    });
+    for (const { control, disabled, enabled } of [
+      { control: 'checkbox', disabled: 'label[for="example-checkbox-disabled"]', enabled: '#sample-form .armature-check .armature-label' },
+      { control: 'switch', disabled: 'label[for="example-switch-disabled"]', enabled: 'label[for="example-updates"]' },
+    ]) {
+      test(`a disabled ${control} label is muted`, async ({ page }) => {
+        await visitLive(page, '/ui?node=field');
+        const muted = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-muted');
+        const ink = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-ink');
+        expect(muted).not.toBe(ink);
+        await expect(page.locator(disabled)).toHaveCSS('color', muted);
+      });
+
+      test(`an enabled ${control} label is ink`, async ({ page }) => {
+        await visitLive(page, '/ui?node=field');
+        const muted = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-muted');
+        const ink = await tokenValue(page.locator('[data-phx-main]'), 'color', '--armature-ink');
+        expect(ink).not.toBe(muted);
+        await expect(page.locator(enabled).first()).toHaveCSS('color', ink);
+      });
+    }
 
     test('a disabled radio label is muted the same way', async ({ page }) => {
       await visitLive(page, '/ui?node=radio_group');

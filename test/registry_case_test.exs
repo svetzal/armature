@@ -33,27 +33,58 @@ end
 defmodule Armature.RegistryCaseContractTest do
   use ExUnit.Case, async: true
 
-  test "consumer gets one test per check and optional tests only when configured" do
-    basic = Armature.ConsumerCaseTest.__ex_unit__().tests
-    optional = Armature.ConsumerOptionsCaseTest.__ex_unit__().tests
-    assert length(basic) == 6
-    assert length(optional) == 9
-    refute Enum.any?(basic, &(&1.name == :"test registry matches documentation tables"))
-    assert Enum.any?(optional, &(&1.name == :"test registry matches documentation tables"))
-    assert Enum.any?(optional, &(&1.name == :"test registry components appear in tests"))
+  describe "a consumer without options" do
+    setup do
+      %{tests: Armature.ConsumerCaseTest.__ex_unit__().tests}
+    end
+
+    test "gets one test per check", %{tests: tests} do
+      assert length(tests) == 6
+    end
+
+    test "gets no documentation test", %{tests: tests} do
+      refute Enum.any?(tests, &(&1.name == :"test registry matches documentation tables"))
+    end
   end
 
-  test "consumer failures name the check and include the specific violation" do
-    snapshot = Armature.Registry.snapshot(Armature.Fixtures.Registry)
-    [node | _] = snapshot.nodes
-    snapshot = %{snapshot | nodes: [node | snapshot.nodes]}
+  describe "a consumer with options" do
+    setup do
+      %{tests: Armature.ConsumerOptionsCaseTest.__ex_unit__().tests}
+    end
 
-    error =
-      assert_raise ExUnit.AssertionError, fn ->
-        Armature.ConsumerCaseTest."test registry ids are unique"(%{armature_registry: snapshot})
-      end
+    test "gets its optional tests beside one per check", %{tests: tests} do
+      assert length(tests) == 9
+    end
 
-    assert error.message =~ "registry ids are unique"
-    assert error.message =~ "{:duplicate_id, :text, 2}"
+    test "gets the documentation test", %{tests: tests} do
+      assert Enum.any?(tests, &(&1.name == :"test registry matches documentation tables"))
+    end
+
+    test "gets the test inventory test", %{tests: tests} do
+      assert Enum.any?(tests, &(&1.name == :"test registry components appear in tests"))
+    end
+  end
+
+  describe "a consumer's failure" do
+    setup do
+      snapshot = Armature.Registry.snapshot(Armature.Fixtures.Registry)
+      [node | _] = snapshot.nodes
+      snapshot = %{snapshot | nodes: [node | snapshot.nodes]}
+
+      error =
+        assert_raise ExUnit.AssertionError, fn ->
+          Armature.ConsumerCaseTest."test registry ids are unique"(%{armature_registry: snapshot})
+        end
+
+      %{message: error.message}
+    end
+
+    test "names the check", %{message: message} do
+      assert message =~ "registry ids are unique"
+    end
+
+    test "includes the specific violation", %{message: message} do
+      assert message =~ "{:duplicate_id, :text, 2}"
+    end
   end
 end

@@ -92,22 +92,6 @@ defmodule Armature.Components.LayoutsTest do
       refute present?(doc, "#plain[phx-hook]")
     end
 
-    test "the separator sits between the regions and names its value, range and primary region" do
-      doc = resizable(resizable_attrs(%{}))
-
-      assert present?(
-               doc,
-               "#panes.armature-split.armature-split-resizable.armature-split-at-40[phx-hook=ArmatureSplitter][data-resize-event=resize][data-step='5']"
-             )
-
-      assert present?(
-               doc,
-               "#panes > #panes-primary + #panes-separator[role=separator][tabindex='0'][aria-orientation=vertical][aria-label='Resize the list'][aria-controls=panes-primary][aria-valuenow='40'][aria-valuemin='20'][aria-valuemax='80'] + div"
-             )
-
-      assert text(doc, "#panes-primary") == "First"
-    end
-
     test "a value outside the range renders at the nearest end" do
       assert present?(
                resizable(resizable_attrs(%{value: 95})),
@@ -134,14 +118,68 @@ defmodule Armature.Components.LayoutsTest do
       end
     end
 
-    test "a separator needs a label and a range within 0 to 100" do
+    test "a separator needs a label" do
       assert_raise ArgumentError, ~r/separator_label/, fn ->
         resizable(resizable_attrs(%{separator_label: nil}))
       end
+    end
 
+    test "a separator needs a min no greater than its max" do
       assert_raise ArgumentError, ~r/min <= max/, fn ->
         resizable(resizable_attrs(%{min: 60, max: 40}))
       end
+    end
+  end
+
+  describe "the separator of a resizable split" do
+    setup do
+      %{doc: resizable(resizable_attrs(%{}))}
+    end
+
+    test "sits between the regions", %{doc: doc} do
+      assert present?(doc, "#panes > #panes-primary + #panes-separator + div")
+    end
+
+    test "follows the primary content", %{doc: doc} do
+      assert text(doc, "#panes-primary") == "First"
+    end
+
+    test "is a vertical separator", %{doc: doc} do
+      assert present?(doc, "#panes-separator[role=separator][aria-orientation=vertical]")
+    end
+
+    test "is a Tab stop", %{doc: doc} do
+      assert present?(doc, "#panes-separator[tabindex='0']")
+    end
+
+    test "is named by its label", %{doc: doc} do
+      assert present?(doc, "#panes-separator[aria-label='Resize the list']")
+    end
+
+    test "names the primary region it controls", %{doc: doc} do
+      assert present?(doc, "#panes-separator[aria-controls=panes-primary]")
+    end
+
+    test "gives its value", %{doc: doc} do
+      assert present?(doc, "#panes-separator[aria-valuenow='40']")
+    end
+
+    test "gives its range", %{doc: doc} do
+      assert present?(doc, "#panes-separator[aria-valuemin='20'][aria-valuemax='80']")
+    end
+
+    test "places the split at its value", %{doc: doc} do
+      assert present?(
+               doc,
+               "#panes.armature-split.armature-split-resizable.armature-split-at-40"
+             )
+    end
+
+    test "gives its hook the event with the step", %{doc: doc} do
+      assert present?(
+               doc,
+               "#panes[phx-hook=ArmatureSplitter][data-resize-event=resize][data-step='5']"
+             )
     end
   end
 end

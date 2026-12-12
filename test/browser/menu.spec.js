@@ -113,7 +113,12 @@ test.describe('moving', () => {
     await expect(item(page, 'archive')).toBeFocused();
   });
 
-  test('End and Home go to the last and first items', async ({ page }) => {
+  test('End goes to the last item', async ({ page }) => {
+    await page.keyboard.press('End');
+    await expect(item(page, 'archive')).toBeFocused();
+  });
+
+  test('Home goes to the first item', async ({ page }) => {
     await page.keyboard.press('End');
     await expect(item(page, 'archive')).toBeFocused();
     await page.keyboard.press('Home');
@@ -148,12 +153,25 @@ test.describe('moving', () => {
 });
 
 test.describe('acting and closing', () => {
-  test('Enter activates the item, closes the menu and returns focus', async ({ page }) => {
-    await openWith(page, 'Enter');
-    await page.keyboard.press('Enter');
-    await expect(page.getByText('Renamed the example record.')).toBeVisible();
-    await expect(menu(page)).toBeHidden();
-    await expect(trigger(page)).toBeFocused();
+  test.describe('Enter on an item', () => {
+    test.beforeEach(async ({ page }) => {
+      await openWith(page, 'Enter');
+    });
+
+    test('activates the item', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Renamed the example record.')).toBeVisible();
+    });
+
+    test('closes the menu', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(menu(page)).toBeHidden();
+    });
+
+    test('returns focus to the trigger', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(trigger(page)).toBeFocused();
+    });
   });
 
   test('Space activates the item', async ({ page }) => {
@@ -164,28 +182,53 @@ test.describe('acting and closing', () => {
     await expect(menu(page)).toBeHidden();
   });
 
-  test('a disabled item does nothing and leaves the menu open', async ({ page }) => {
-    await openWith(page, 'Enter');
-    await page.keyboard.press('d');
-    await page.keyboard.press('d');
-    await expect(item(page, 'download')).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(menu(page)).toBeVisible();
-    await expect(item(page, 'download')).toBeFocused();
-    await expect(page.getByText('No menu action yet.')).toBeVisible();
+  test.describe('Enter on a disabled item', () => {
+    test.beforeEach(async ({ page }) => {
+      await openWith(page, 'Enter');
+      await page.keyboard.press('d');
+      await page.keyboard.press('d');
+      await expect(item(page, 'download')).toBeFocused();
+    });
+
+    test('leaves the menu open', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(menu(page)).toBeVisible();
+    });
+
+    test('keeps focus on the item', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(item(page, 'download')).toBeFocused();
+    });
+
+    test('runs no action', async ({ page }) => {
+      await page.keyboard.press('Enter');
+      await expect(menu(page)).toBeVisible();
+      await expect(item(page, 'download')).toBeFocused();
+      await expect(page.getByText('No menu action yet.')).toBeVisible();
+    });
   });
 
-  test('Escape closes the menu and returns focus to the trigger', async ({ page }) => {
+  test('Escape closes the menu', async ({ page }) => {
     await openWith(page, 'Enter');
     await page.keyboard.press('Escape');
     await expect(menu(page)).toBeHidden();
+  });
+
+  test('Escape returns focus to the trigger', async ({ page }) => {
+    await openWith(page, 'Enter');
+    await page.keyboard.press('Escape');
     await expect(trigger(page)).toBeFocused();
   });
 
-  test('Tab closes the menu and moves on', async ({ page }) => {
+  test('Tab closes the menu', async ({ page }) => {
     await openWith(page, 'Enter');
     await page.keyboard.press('Tab');
     await expect(menu(page)).toBeHidden();
+  });
+
+  test('Tab moves focus to the control after the trigger', async ({ page }) => {
+    await openWith(page, 'Enter');
+    await page.keyboard.press('Tab');
     await expect(page.locator('#example-menu-text-trigger')).toBeFocused();
   });
 
@@ -211,10 +254,12 @@ test('a destructive item uses the error colour', async ({ page }) => {
   await expect(page.locator('#example-menu-archive')).toHaveCSS('color', expected);
 });
 
-test('a text trigger and its menu are named by the visible words', async ({ page }) => {
-  const sort = page.locator('#example-menu-text-trigger');
-  await expect(sort).toHaveAccessibleName('Sort');
-  await sort.focus();
+test('a text trigger is named by its visible words', async ({ page }) => {
+  await expect(page.locator('#example-menu-text-trigger')).toHaveAccessibleName('Sort');
+});
+
+test("a text trigger's visible words name its menu", async ({ page }) => {
+  await page.locator('#example-menu-text-trigger').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menu', { name: 'Sort' })).toBeVisible();
 });

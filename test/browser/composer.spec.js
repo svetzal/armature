@@ -38,54 +38,116 @@ async function waiting(page, on) {
 }
 
 test.describe('semantics', () => {
-  test('a multi-line text box named by its label and described by the hint; Send is a submit button', async ({ page }) => {
+  test('the box is named by its label', async ({ page }) => {
+    await expect(box(page)).toHaveAccessibleName('Message to Ada Lovelace');
+  });
+
+  test('the box is a multi-line text box', async ({ page }) => {
     const named = page.getByRole('textbox', { name: 'Message to Ada Lovelace' });
     expect(await named.evaluate(el => el.tagName)).toBe('TEXTAREA');
+  });
+
+  test('the box is described by the hint', async ({ page }) => {
+    const named = page.getByRole('textbox', { name: 'Message to Ada Lovelace' });
     await expect(named).toHaveAccessibleDescription('Enter sends. Shift+Enter starts a new line.');
+  });
+
+  test('Send is a submit button of the form', async ({ page }) => {
     const button = page.getByRole('button', { name: 'Send' });
     await expect(button).toHaveAttribute('type', 'submit');
     expect(await button.evaluate(el => el.form && el.form.id)).toBe('example-compose-form');
   });
+});
 
-  test('a refused message is described by the hint, then its error', async ({ page }) => {
+test.describe('a refused message', () => {
+  test.beforeEach(async ({ page }) => {
     await write(page, '/help');
     await box(page).press('Enter');
+    await expect(page.locator('#compose_text-errors')).toBeVisible();
+  });
+
+  test('shows its error', async ({ page }) => {
     await expect(page.locator('#compose_text-errors')).toContainText('Commands are not available here.');
+  });
+
+  test('has its error after the hint in the description of the box', async ({ page }) => {
     await expect(box(page)).toHaveAccessibleDescription(/^Enter sends\. Shift\+Enter starts a new line\.\s*Commands are not available here\./);
+  });
+
+  test('marks the box as invalid', async ({ page }) => {
     await expect(box(page)).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('keeps its words', async ({ page }) => {
+    await expect(box(page)).toHaveValue('/help');
+  });
+
+  test('keeps focus in the box', async ({ page }) => {
+    await expect(box(page)).toBeFocused();
+  });
+
+  test('is not taken', async ({ page }) => {
+    await expect(taken(page)).toHaveCount(0);
   });
 });
 
 test.describe('keys', () => {
-  test('Enter sends; the box empties and keeps focus', async ({ page }) => {
-    await write(page, 'Thursday works.');
-    await box(page).press('Enter');
-    await expect(taken(page)).toHaveCount(1);
-    await expect(taken(page).first()).toContainText('Thursday works.');
-    await expect(box(page)).toHaveValue('');
-    await expect(box(page)).toBeFocused();
+  test.describe('Enter', () => {
+    test.beforeEach(async ({ page }) => {
+      await write(page, 'Thursday works.');
+      await box(page).press('Enter');
+      await expect(taken(page)).toHaveCount(1);
+    });
+
+    test('sends the message', async ({ page }) => {
+      await expect(taken(page).first()).toContainText('Thursday works.');
+    });
+
+    test('empties the box', async ({ page }) => {
+      await expect(box(page)).toHaveValue('');
+    });
+
+    test('keeps focus in the box', async ({ page }) => {
+      await expect(box(page)).toHaveValue('');
+      await expect(box(page)).toBeFocused();
+    });
   });
 
-  test('Ctrl+Enter and Cmd+Enter send too', async ({ page }) => {
-    await write(page, 'One');
-    await box(page).press('Control+Enter');
-    await expect(taken(page)).toHaveCount(1);
-    await write(page, 'Two');
-    await box(page).press('Meta+Enter');
-    await expect(taken(page)).toHaveCount(2);
-    await expect(box(page)).toHaveValue('');
-  });
+  for (const [name, key] of [['Ctrl+Enter', 'Control+Enter'], ['Cmd+Enter', 'Meta+Enter']]) {
+    test(`${name} sends the message`, async ({ page }) => {
+      await write(page, 'One');
+      await box(page).press(key);
+      await expect(taken(page)).toHaveCount(1);
+    });
 
-  test('Shift+Enter and Alt+Enter start a new line and send nothing', async ({ page }) => {
-    await box(page).focus();
-    await page.keyboard.type('a');
-    await page.keyboard.press('Shift+Enter');
-    await page.keyboard.type('b');
-    await page.keyboard.press('Alt+Enter');
-    await page.keyboard.type('c');
-    await expect(box(page)).toHaveValue('a\nb\nc');
-    await expect(taken(page)).toHaveCount(0);
-  });
+    test(`${name} empties the box`, async ({ page }) => {
+      await write(page, 'One');
+      await box(page).press(key);
+      await expect(box(page)).toHaveValue('');
+    });
+  }
+
+  for (const key of ['Shift+Enter', 'Alt+Enter']) {
+    test.describe(key, () => {
+      test.beforeEach(async ({ page }) => {
+        await countSubmits(page);
+        await box(page).focus();
+        await page.keyboard.type('a');
+        await page.keyboard.press(key);
+        await page.keyboard.type('b');
+      });
+
+      test('starts a new line', async ({ page }) => {
+        await expect(box(page)).toHaveValue('a\nb');
+      });
+
+      test('sends nothing', async ({ page }) => {
+        await expect(box(page)).toHaveValue(/b$/);
+        await expect(taken(page)).toHaveCount(0);
+        expect(await submits(page)).toBe(0);
+      });
+    });
+  }
 
   test('Enter while an input method composes belongs to the composition', async ({ page }) => {
     await write(page, 'かな');
@@ -98,31 +160,64 @@ test.describe('keys', () => {
     await expect(taken(page)).toHaveCount(0);
   });
 
-  test('Enter with only spaces does nothing: no message, no new line', async ({ page }) => {
-    await countSubmits(page);
-    await write(page, '   ');
-    await box(page).press('Enter');
-    await expect(box(page)).toHaveValue('   ');
-    await box(page).evaluate(el => el.value = '');
-    await box(page).press('Enter');
-    await expect(box(page)).toHaveValue('');
-    await expect(taken(page)).toHaveCount(0);
-    expect(await submits(page)).toBe(0);
+  for (const [what, words] of [['only spaces', '   '], ['no words', '']]) {
+    test.describe(`Enter with ${what}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await countSubmits(page);
+        await write(page, words);
+        await box(page).press('Enter');
+      });
+
+      test('starts no new line', async ({ page }) => {
+        await expect(box(page)).toHaveValue(words);
+      });
+
+      test('sends no message', async ({ page }) => {
+        await expect(taken(page)).toHaveCount(0);
+        expect(await submits(page)).toBe(0);
+      });
+    });
+  }
+
+  test.describe('while Send is disabled', () => {
+    test.beforeEach(async ({ page }) => {
+      await write(page, 'After the reply');
+      await waiting(page, true);
+      await countSubmits(page);
+    });
+
+    test('the box keeps its words', async ({ page }) => {
+      await expect(box(page)).toHaveValue('After the reply');
+    });
+
+    test('Enter leaves the words as they are', async ({ page }) => {
+      await box(page).press('Enter');
+      await expect(box(page)).toHaveValue('After the reply');
+    });
+
+    test('Enter sends nothing', async ({ page }) => {
+      await box(page).press('Enter');
+      await expect(taken(page)).toHaveCount(0);
+      expect(await submits(page)).toBe(0);
+    });
   });
 
-  test('while Send is disabled Enter does nothing and the words stay; once enabled it sends', async ({ page }) => {
-    await write(page, 'After the reply');
-    await waiting(page, true);
-    await countSubmits(page);
-    await expect(box(page)).toHaveValue('After the reply');
-    await box(page).press('Enter');
-    await expect(box(page)).toHaveValue('After the reply');
-    await expect(taken(page)).toHaveCount(0);
-    expect(await submits(page)).toBe(0);
-    await waiting(page, false);
-    await box(page).press('Enter');
-    await expect(taken(page)).toHaveCount(1);
-    await expect(box(page)).toHaveValue('');
+  test.describe('Enter once Send is enabled again', () => {
+    test.beforeEach(async ({ page }) => {
+      await write(page, 'After the reply');
+      await waiting(page, true);
+      await box(page).press('Enter');
+      await waiting(page, false);
+      await box(page).press('Enter');
+    });
+
+    test('sends the message', async ({ page }) => {
+      await expect(taken(page)).toHaveCount(1);
+    });
+
+    test('empties the box', async ({ page }) => {
+      await expect(box(page)).toHaveValue('');
+    });
   });
 
   test('Tab moves from the text area to Send', async ({ page }) => {
@@ -133,31 +228,43 @@ test.describe('keys', () => {
 });
 
 test.describe('behaviour', () => {
-  test('a click on Send sends; the box empties and focus returns to it', async ({ page }) => {
-    await write(page, 'Sent by click');
-    await send(page).click();
-    await expect(taken(page)).toHaveCount(1);
-    await expect(box(page)).toHaveValue('');
-    await expect(box(page)).toBeFocused();
+  test.describe('a click on Send', () => {
+    test.beforeEach(async ({ page }) => {
+      await write(page, 'Sent by click');
+      await send(page).click();
+    });
+
+    test('sends the message', async ({ page }) => {
+      await expect(taken(page)).toHaveCount(1);
+    });
+
+    test('empties the box', async ({ page }) => {
+      await expect(box(page)).toHaveValue('');
+    });
+
+    test('returns focus to the box', async ({ page }) => {
+      await expect(box(page)).toBeFocused();
+    });
   });
 
-  test('a refused message keeps its words and focus', async ({ page }) => {
-    await write(page, '/help');
-    await box(page).press('Enter');
-    await expect(page.locator('#compose_text-errors')).toBeVisible();
-    await expect(box(page)).toHaveValue('/help');
-    await expect(box(page)).toBeFocused();
-    await expect(taken(page)).toHaveCount(0);
-  });
+  test.describe('a message taken while focus is elsewhere', () => {
+    const toggle = page => page.getByRole('switch', { name: 'A reply is on its way' });
 
-  test('a message taken while focus is elsewhere empties the box and leaves focus where it is', async ({ page }) => {
-    await write(page, 'From elsewhere');
-    const toggle = page.getByRole('switch', { name: 'A reply is on its way' });
-    await toggle.focus();
-    await page.locator('#example-compose-form').evaluate(form => form.requestSubmit(document.getElementById('compose_text-send')));
-    await expect(taken(page)).toHaveCount(1);
-    await expect(box(page)).toHaveValue('');
-    await expect(toggle).toBeFocused();
+    test.beforeEach(async ({ page }) => {
+      await write(page, 'From elsewhere');
+      await toggle(page).focus();
+      await page.locator('#example-compose-form').evaluate(form => form.requestSubmit(document.getElementById('compose_text-send')));
+      await expect(taken(page)).toHaveCount(1);
+    });
+
+    test('empties the box', async ({ page }) => {
+      await expect(box(page)).toHaveValue('');
+    });
+
+    test('leaves focus where it is', async ({ page }) => {
+      await expect(box(page)).toHaveValue('');
+      await expect(toggle(page)).toBeFocused();
+    });
   });
 });
 

@@ -25,7 +25,13 @@ test.describe('pagination', () => {
   const previous = page => page.locator('#example-records-pagination-previous');
   const next = page => page.locator('#example-records-pagination-next');
 
-  test('Enter on Next shows the next page and keeps focus', async ({ page }) => {
+  test('Enter on Next shows the next page', async ({ page }) => {
+    await next(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(range(page)).toHaveText('26–50 of 200');
+  });
+
+  test('Enter on Next keeps focus', async ({ page }) => {
     await next(page).focus();
     await page.keyboard.press('Enter');
     await expect(range(page)).toHaveText('26–50 of 200');
@@ -40,8 +46,11 @@ test.describe('pagination', () => {
     await expect(range(page)).toHaveText('1–25 of 200');
   });
 
-  test('Tab reaches Previous on the first page, marked disabled', async ({ page }) => {
+  test('Previous is marked disabled on the first page', async ({ page }) => {
     await expect(previous(page)).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('Tab reaches Previous on the first page', async ({ page }) => {
     await page.locator('#example-records-pagination-size').focus();
     await page.keyboard.press('Tab');
     await expect(previous(page)).toBeFocused();
@@ -98,17 +107,23 @@ for (const [node, id] of [['table_inspector', 'example-records'], ['list_inspect
       });
     }
 
-    test('is clipped away and out of the flow at rest', async ({ page }) => {
-      const rest = await drawn(link(page));
-      expect(rest.clip).not.toBe('none');
-      expect(rest.position).toBe('absolute');
+    test('is clipped away at rest', async ({ page }) => {
+      expect((await drawn(link(page))).clip).not.toBe('none');
     });
 
-    test('shows while it has focus, inside its inspector workflow', async ({ page }) => {
+    test('is out of the flow at rest', async ({ page }) => {
+      expect((await drawn(link(page))).position).toBe('absolute');
+    });
+
+    test('shows while it has focus', async ({ page }) => {
       await link(page).focus();
       const focused = await drawn(link(page));
       expect(focused.clip).toBe('none');
       expect(focused.width).toBeGreaterThan(0);
+    });
+
+    test('stays inside its inspector workflow while it has focus', async ({ page }) => {
+      await link(page).focus();
       const inside = await link(page).evaluate((el, workflow) => {
         const outer = document.getElementById(workflow).getBoundingClientRect();
         const box = el.getBoundingClientRect();

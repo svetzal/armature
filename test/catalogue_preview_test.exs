@@ -43,7 +43,7 @@ defmodule Armature.Catalogue.PreviewTest do
       assert Preview.isolated?("</span><header>x</header>")
     end
 
-    test "void and self-closing tags never open a scope" do
+    test "tags without content never open a scope" do
       assert Preview.isolated?("<img><br/><input><header>x</header>")
     end
 
@@ -52,21 +52,47 @@ defmodule Armature.Catalogue.PreviewTest do
     end
   end
 
-  describe "document/4" do
-    defp parse(html), do: LazyHTML.from_document(html)
+  defp parse(html), do: LazyHTML.from_document(html)
 
-    test "sets the language and an explicit theme on the root element" do
+  describe "the root element of document/4" do
+    setup do
       document =
         parse(
           Preview.document("<p>x</p>", "dark", ":root{}", "/ui/armature-fonts/armature-fonts.css")
         )
 
-      html = LazyHTML.query(document, "html")
-
-      assert LazyHTML.attribute(html, "lang") == ["en"]
-      assert LazyHTML.attribute(html, "data-armature-theme") == ["dark"]
+      %{html: LazyHTML.query(document, "html")}
     end
 
+    test "has the language", %{html: html} do
+      assert LazyHTML.attribute(html, "lang") == ["en"]
+    end
+
+    test "has an explicit theme", %{html: html} do
+      assert LazyHTML.attribute(html, "data-armature-theme") == ["dark"]
+    end
+  end
+
+  describe "the style element of document/4" do
+    setup do
+      document =
+        parse(
+          Preview.document("<p>x</p>", "auto", ":root{}", "/ui/armature-fonts/armature-fonts.css")
+        )
+
+      %{style: document |> LazyHTML.query("style") |> LazyHTML.text()}
+    end
+
+    test "embeds the stylesheet", %{style: style} do
+      assert style =~ ":root{}"
+    end
+
+    test "embeds the body margin rule", %{style: style} do
+      assert style =~ "body { margin: var(--armature-space-zero); }"
+    end
+  end
+
+  describe "document/4" do
     test "leaves the theme attribute off when the theme is auto" do
       document =
         parse(
@@ -74,18 +100,6 @@ defmodule Armature.Catalogue.PreviewTest do
         )
 
       assert LazyHTML.attribute(LazyHTML.query(document, "html"), "data-armature-theme") == []
-    end
-
-    test "embeds the stylesheet and the body margin rule" do
-      document =
-        parse(
-          Preview.document("<p>x</p>", "auto", ":root{}", "/ui/armature-fonts/armature-fonts.css")
-        )
-
-      style = document |> LazyHTML.query("style") |> LazyHTML.text()
-
-      assert style =~ ":root{}"
-      assert style =~ "body { margin: var(--armature-space-zero); }"
     end
 
     test "links the font stylesheet" do

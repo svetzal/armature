@@ -45,37 +45,76 @@ async function use(page, times) {
 }
 
 test.describe('semantics', () => {
-  test('a meter named by its visible label, with its value, range and value words', async ({ page }) => {
+  test('a meter is named by its visible label', async ({ page }) => {
+    await expect(page.getByRole('meter', { name: 'Storage free' })).toHaveId('example-storage-free-bar');
+    await expect(page.getByRole('meter', { name: 'Profile complete' })).toHaveId('example-profile-bar');
+  });
+
+  test('a meter exposes its value', async ({ page }) => {
+    await expect(page.getByRole('meter', { name: 'Storage free' })).toHaveAttribute('value', '40');
+  });
+
+  test('a meter exposes its range', async ({ page }) => {
     const storage = page.getByRole('meter', { name: 'Storage free' });
-    await expect(storage).toHaveAttribute('aria-valuetext', '40 GB free, plenty');
-    await expect(storage).toHaveAttribute('value', '40');
     await expect(storage).toHaveAttribute('min', '0');
     await expect(storage).toHaveAttribute('max', '64');
+  });
+
+  test('a meter exposes its value words', async ({ page }) => {
+    await expect(page.getByRole('meter', { name: 'Storage free' })).toHaveAttribute('aria-valuetext', '40 GB free, plenty');
     await expect(page.getByRole('meter', { name: 'Profile complete' })).toHaveAttribute('aria-valuetext', '72%');
+  });
+
+  test('a meter shows its value words', async ({ page }) => {
     await expect(words(page, 'profile')).toHaveText('72%');
   });
 
-  test('a meter is not focusable and is not a live region', async ({ page }) => {
+  test('a meter is not focusable', async ({ page }) => {
     await bar(page, 'storage-free').evaluate(el => el.focus());
     expect(await page.evaluate(() => document.activeElement.id)).not.toBe('example-storage-free-bar');
     await expect(bar(page, 'storage-free')).not.toHaveAttribute('tabindex', /.*/);
+  });
+
+  test('a meter is not a live region', async ({ page }) => {
     await expect(meter(page, 'storage-free').locator('[aria-live], [role=status]')).toHaveCount(0);
   });
 });
 
 test.describe('tones', () => {
-  test('the region holding the optimum is good, the next fair, the furthest poor, and the words say so', async ({ page }) => {
+  test('a value in the region holding the optimum is good', async ({ page }) => {
     await expectFill(page, 'storage-free', '--armature-success-emphasis');
+  });
+
+  test('a value in the next region is fair', async ({ page }) => {
     await use(page, 2);
     await expect(words(page, 'storage-free')).toHaveText('24 GB free, getting low');
-    await expect(bar(page, 'storage-free')).toHaveAttribute('aria-valuetext', '24 GB free, getting low');
     await expectFill(page, 'storage-free', '--armature-warning-emphasis');
-    await use(page, 2);
+  });
+
+  test('a value in the furthest region is poor', async ({ page }) => {
+    await use(page, 4);
     await expect(words(page, 'storage-free')).toHaveText('8 GB free, low');
     await expectFill(page, 'storage-free', '--armature-error-emphasis', 0.05);
+  });
+
+  test('a value that rises out of the furthest region is fair again', async ({ page }) => {
+    await use(page, 4);
+    await expect(words(page, 'storage-free')).toHaveText('8 GB free, low');
     await page.locator('#example-storage-free-up').click();
     await expect(words(page, 'storage-free')).toHaveText('16 GB free, getting low');
     await expectFill(page, 'storage-free', '--armature-warning-emphasis');
+  });
+
+  test('the visible words say which region holds the value', async ({ page }) => {
+    await use(page, 2);
+    await expect(words(page, 'storage-free')).toHaveText('24 GB free, getting low');
+    await use(page, 2);
+    await expect(words(page, 'storage-free')).toHaveText('8 GB free, low');
+  });
+
+  test('the exposed words say which region holds the value', async ({ page }) => {
+    await use(page, 2);
+    await expect(bar(page, 'storage-free')).toHaveAttribute('aria-valuetext', '24 GB free, getting low');
   });
 
   test('an empty meter draws only its track', async ({ page }) => {
@@ -84,7 +123,7 @@ test.describe('tones', () => {
     await expect.poll(() => colourAt(page, bar(page, 'storage-free'), 0.05, 0.5)).toBe(await tokenValue(meter(page, 'storage-free'), 'color', '--armature-line'));
   });
 
-  test('a meter with no thresholds is neutral, in ink', async ({ page }) => {
+  test('a meter with no thresholds is drawn in neutral ink', async ({ page }) => {
     await expectFill(page, 'profile', '--armature-ink');
   });
 
@@ -94,21 +133,35 @@ test.describe('tones', () => {
 });
 
 test.describe('appearance', () => {
-  test('the label above a full-width bar, space-2 tall with round ends and no border, on a line track', async ({ page }) => {
-    const scope = meter(page, 'profile');
+  test('the bar is as wide as the meter', async ({ page }) => {
     const box = await bar(page, 'profile').boundingBox();
-    const whole = await scope.boundingBox();
-    const label = await page.locator('#example-profile-label').boundingBox();
+    const whole = await meter(page, 'profile').boundingBox();
     expect(box.width).toBeCloseTo(whole.width, 0);
-    expect(box.height).toBeCloseTo(await px(scope, '--armature-space-2'), 0);
+  });
+
+  test('the bar is space-2 tall', async ({ page }) => {
+    const box = await bar(page, 'profile').boundingBox();
+    expect(box.height).toBeCloseTo(await px(meter(page, 'profile'), '--armature-space-2'), 0);
+  });
+
+  test('the label sits above the bar', async ({ page }) => {
+    const box = await bar(page, 'profile').boundingBox();
+    const label = await page.locator('#example-profile-label').boundingBox();
     expect(label.y + label.height).toBeLessThanOrEqual(box.y);
-    const style = await bar(page, 'profile').evaluate(el => {
-      const s = getComputedStyle(el);
-      return { radius: parseFloat(s.borderTopLeftRadius), border: s.borderTopStyle };
-    });
-    expect(style.radius).toBeCloseTo(box.height / 2, 0);
-    expect(style.border).toBe('none');
-    await expect.poll(() => colourAt(page, bar(page, 'profile'), 0.9, 0.5)).toBe(await tokenValue(scope, 'color', '--armature-line'));
+  });
+
+  test('the bar has round ends', async ({ page }) => {
+    const box = await bar(page, 'profile').boundingBox();
+    const radius = await bar(page, 'profile').evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius));
+    expect(radius).toBeCloseTo(box.height / 2, 0);
+  });
+
+  test('the bar has no border', async ({ page }) => {
+    expect(await bar(page, 'profile').evaluate(el => getComputedStyle(el).borderTopStyle)).toBe('none');
+  });
+
+  test('the track is the line colour', async ({ page }) => {
+    await expect.poll(() => colourAt(page, bar(page, 'profile'), 0.9, 0.5)).toBe(await tokenValue(meter(page, 'profile'), 'color', '--armature-line'));
   });
 
   test('the value words sit at the inline end of the label row in tabular figures', async ({ page }) => {
@@ -118,7 +171,7 @@ test.describe('appearance', () => {
     expect(await words(page, 'profile').evaluate(el => getComputedStyle(el).fontVariantNumeric)).toBe('tabular-nums');
   });
 
-  test('in a right-to-left page the fill runs from the inline start, on the right', async ({ page }) => {
+  test('in a right-to-left page the fill runs from the right', async ({ page }) => {
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await expectFill(page, 'profile', '--armature-ink', 0.9);
     await expect.poll(() => colourAt(page, bar(page, 'profile'), 0.1, 0.5)).toBe(await tokenValue(meter(page, 'profile'), 'color', '--armature-line'));

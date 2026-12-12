@@ -23,18 +23,34 @@ async function open(page, key = 'Enter') {
 }
 
 test.describe('semantics', () => {
-  test('the button and the modal dialog are both named Choose date', async ({ page }) => {
+  test('the button named Choose date announces a dialog popup', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Choose date' })).toHaveAttribute('aria-haspopup', 'dialog');
+  });
+
+  test('the button is collapsed while the dialog is closed', async ({ page }) => {
     await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('the dialog named Choose date is modal', async ({ page }) => {
     await open(page);
     await expect(page.getByRole('dialog', { name: 'Choose date' })).toHaveAttribute('aria-modal', 'true');
+  });
+
+  test('the button is expanded while the dialog is open', async ({ page }) => {
+    await open(page);
     await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
   });
 
-  test("the input keeps its native type and bounds, without the browser's picker indicator", async ({ page }) => {
+  test('the input keeps its native type', async ({ page }) => {
     await expect(field(page)).toHaveAttribute('type', 'date');
+  });
+
+  test('the input keeps its native bounds', async ({ page }) => {
     await expect(field(page)).toHaveAttribute('min', '2027-03-05');
     await expect(field(page)).toHaveAttribute('max', '2027-06-20');
+  });
+
+  test("the input does not show the browser's picker indicator", async ({ page }) => {
     // The indicator is the "Show date picker" button in Chromium's tree.
     const cdp = await page.context().newCDPSession(page);
     const { nodes } = await cdp.send('Accessibility.getFullAXTree');
@@ -66,17 +82,31 @@ test.describe('opening', () => {
     });
   }
 
-  test('a click opens the dialog below the input, aligned to its start', async ({ page }) => {
-    await button(page).click();
-    await expect(day(page, '2027-03-18')).toBeFocused();
-    const input = await field(page).boundingBox();
-    const panel = await dialog(page).boundingBox();
-    expect(panel.y).toBeGreaterThanOrEqual(input.y + input.height);
-    expect(panel.x).toBeCloseTo(input.x, 0);
+  test.describe('a click on the button', () => {
+    test.beforeEach(async ({ page }) => {
+      await button(page).click();
+      await expect(dialog(page)).toBeVisible();
+    });
+
+    test('a click opens the dialog with focus on today', async ({ page }) => {
+      await expect(day(page, '2027-03-18')).toBeFocused();
+    });
+
+    test('a click opens the dialog below the input', async ({ page }) => {
+      const input = await field(page).boundingBox();
+      const panel = await dialog(page).boundingBox();
+      expect(panel.y).toBeGreaterThanOrEqual(input.y + input.height);
+    });
+
+    test('a click opens the dialog aligned to the start of the input', async ({ page }) => {
+      const input = await field(page).boundingBox();
+      const panel = await dialog(page).boundingBox();
+      expect(panel.x).toBeCloseTo(input.x, 0);
+    });
   });
 
   for (const scheme of ['light', 'dark']) {
-    test(`the dialog sits the small space below the input and casts the overlay shadow, in ${scheme}`, async ({ page }) => {
+    test(`the dialog sits the small space below the input in ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await button(page).click();
       await expect(dialog(page)).toBeVisible();
@@ -85,11 +115,18 @@ test.describe('opening', () => {
       const input = await field(page).boundingBox();
       const panel = await dialog(page).boundingBox();
       expect(panel.y - (input.y + input.height)).toBeCloseTo(space, 0);
+    });
+
+    test(`the dialog casts the overlay shadow in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await button(page).click();
+      await expect(dialog(page)).toBeVisible();
+      const scope = page.locator('#example-due-picker');
       await expect(dialog(page)).toHaveCSS('box-shadow', await overlayShadow(scope));
     });
   }
 
-  test("focus goes to the input's date, in its month", async ({ page }) => {
+  test("the dialog opens with focus on the input's date", async ({ page }) => {
     await field(page).fill('2027-05-09');
     await expect(status(page)).toHaveText('Due: 2027-05-09.');
     await open(page);
@@ -99,13 +136,24 @@ test.describe('opening', () => {
 });
 
 test.describe('bounds', () => {
-  test("an input date past max opens the month of max, with focus on max", async ({ page }) => {
-    await field(page).fill('2027-09-09');
-    await expect(status(page)).toHaveText('Due: 2027-09-09.');
-    await open(page);
-    await expect(heading(page)).toHaveText('June 2027');
-    await expect(day(page, '2027-06-20')).toBeFocused();
-    await expect(page.locator('#example-due-calendar-next')).toHaveAttribute('aria-disabled', 'true');
+  test.describe('an input date past max', () => {
+    test.beforeEach(async ({ page }) => {
+      await field(page).fill('2027-09-09');
+      await expect(status(page)).toHaveText('Due: 2027-09-09.');
+      await open(page);
+    });
+
+    test('an input date past max opens the month of max', async ({ page }) => {
+      await expect(heading(page)).toHaveText('June 2027');
+    });
+
+    test('an input date past max puts focus on max', async ({ page }) => {
+      await expect(day(page, '2027-06-20')).toBeFocused();
+    });
+
+    test('an input date past max opens with Next month disabled', async ({ page }) => {
+      await expect(page.locator('#example-due-calendar-next')).toHaveAttribute('aria-disabled', 'true');
+    });
   });
 
   test('Shift+Page Down in the dialog stops at max', async ({ page }) => {
@@ -118,23 +166,42 @@ test.describe('bounds', () => {
 
 test.describe('choosing', () => {
   for (const key of ['Enter', ' ']) {
-    test(`${key === ' ' ? 'Space' : key} on a day fills the input, closes the dialog and returns focus to the button`, async ({ page }) => {
-      await open(page);
-      await page.keyboard.press('ArrowRight');
-      await page.keyboard.press(key);
-      await expect(dialog(page)).toBeHidden();
-      await expect(field(page)).toHaveValue('2027-03-19');
-      await expect(status(page)).toHaveText('Due: 2027-03-19.');
-      await expect(button(page)).toBeFocused();
-      await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+    test.describe(`${key === ' ' ? 'Space' : key} on a day`, () => {
+      test.beforeEach(async ({ page }) => {
+        await open(page);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press(key);
+      });
+
+      test(`${key === ' ' ? 'Space' : key} on a day closes the dialog`, async ({ page }) => {
+        await expect(dialog(page)).toBeHidden();
+      });
+
+      test(`${key === ' ' ? 'Space' : key} on a day fills the input`, async ({ page }) => {
+        await expect(field(page)).toHaveValue('2027-03-19');
+      });
+
+      test(`${key === ' ' ? 'Space' : key} on a day sends the form its change event`, async ({ page }) => {
+        await expect(status(page)).toHaveText('Due: 2027-03-19.');
+      });
+
+      test(`${key === ' ' ? 'Space' : key} on a day returns focus to the button`, async ({ page }) => {
+        await expect(button(page)).toBeFocused();
+      });
+
+      test(`${key === ' ' ? 'Space' : key} on a day collapses the button`, async ({ page }) => {
+        await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+      });
     });
   }
 
-  test('the empty input is muted, and a chosen date stays ink after the redraw', async ({ page }) => {
-    const scope = field(page).locator('..');
-    const muted = await tokenValue(scope, 'color', '--armature-muted');
-    const ink = await tokenValue(scope, 'color', '--armature-ink');
+  test('the empty input is muted', async ({ page }) => {
+    const muted = await tokenValue(field(page).locator('..'), 'color', '--armature-muted');
     await expect(field(page)).toHaveCSS('color', muted);
+  });
+
+  test('a chosen date stays ink after the redraw', async ({ page }) => {
+    const ink = await tokenValue(field(page).locator('..'), 'color', '--armature-ink');
     await open(page);
     await page.keyboard.press('Enter');
     await expect(status(page)).toHaveText('Due: 2027-03-18.');
@@ -158,26 +225,54 @@ test.describe('choosing', () => {
     await expect(field(page)).toHaveValue('');
   });
 
-  test('Page Down inside the dialog shows the next month, and a day there can be chosen', async ({ page }) => {
-    await open(page);
-    await page.keyboard.press('PageDown');
-    await expect(heading(page)).toHaveText('April 2027');
-    await expect(day(page, '2027-04-18')).toBeFocused();
-    await expect(dialog(page)).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect(status(page)).toHaveText('Due: 2027-04-18.');
+  test.describe('Page Down inside the dialog', () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page);
+      await page.keyboard.press('PageDown');
+      await expect(heading(page)).toHaveText('April 2027');
+    });
+
+    test('Page Down inside the dialog goes to the same day of the next month', async ({ page }) => {
+      await expect(day(page, '2027-04-18')).toBeFocused();
+    });
+
+    test('Page Down inside the dialog keeps the dialog open', async ({ page }) => {
+      await expect(dialog(page)).toBeVisible();
+    });
+
+    test('a day in the next month can be chosen', async ({ page }) => {
+      await expect(day(page, '2027-04-18')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(status(page)).toHaveText('Due: 2027-04-18.');
+    });
   });
 });
 
 test.describe('closing', () => {
-  test('Escape closes without a change and returns focus to the button', async ({ page }) => {
-    await open(page);
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Escape');
-    await expect(dialog(page)).toBeHidden();
-    await expect(button(page)).toBeFocused();
-    await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
-    await expect(field(page)).toHaveValue('');
+  test.describe('Escape', () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page);
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Escape');
+    });
+
+    test('Escape closes the dialog', async ({ page }) => {
+      await expect(dialog(page)).toBeHidden();
+    });
+
+    test('Escape returns focus to the button', async ({ page }) => {
+      await expect(button(page)).toBeFocused();
+    });
+
+    test('Escape collapses the button', async ({ page }) => {
+      await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('Escape leaves the input empty', async ({ page }) => {
+      await expect(dialog(page)).toBeHidden();
+      await expect(button(page)).toBeFocused();
+      await expect(field(page)).toHaveValue('');
+    });
   });
 
   test('a click outside closes it', async ({ page }) => {
@@ -189,30 +284,40 @@ test.describe('closing', () => {
 });
 
 test.describe('Tab', () => {
-  test('Tab and Shift+Tab wrap inside the dialog', async ({ page }) => {
+  test('Tab wraps inside the dialog', async ({ page }) => {
     await open(page);
-    const previous = page.locator('#example-due-calendar-previous');
-    const next = page.locator('#example-due-calendar-next');
     await page.keyboard.press('Tab');
-    await expect(previous).toBeFocused();
+    await expect(page.locator('#example-due-calendar-previous')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(next).toBeFocused();
+    await expect(page.locator('#example-due-calendar-next')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(day(page, '2027-03-18')).toBeFocused();
+  });
+
+  test('Shift+Tab wraps inside the dialog', async ({ page }) => {
+    await open(page);
     await page.keyboard.press('Shift+Tab');
-    await expect(next).toBeFocused();
+    await expect(page.locator('#example-due-calendar-next')).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(previous).toBeFocused();
+    await expect(page.locator('#example-due-calendar-previous')).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await expect(day(page, '2027-03-18')).toBeFocused();
   });
 
-  test('the month buttons keep focus and the dialog open', async ({ page }) => {
-    await open(page);
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Enter');
-    await expect(heading(page)).toHaveText('April 2027');
-    await expect(page.locator('#example-due-calendar-next')).toBeFocused();
-    await expect(dialog(page)).toBeVisible();
+  test.describe('Enter on Next month inside the dialog', () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Enter');
+      await expect(heading(page)).toHaveText('April 2027');
+    });
+
+    test('Next month keeps focus', async ({ page }) => {
+      await expect(page.locator('#example-due-calendar-next')).toBeFocused();
+    });
+
+    test('Next month keeps the dialog open', async ({ page }) => {
+      await expect(dialog(page)).toBeVisible();
+    });
   });
 });

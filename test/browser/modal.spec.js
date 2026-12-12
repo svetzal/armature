@@ -19,9 +19,13 @@ async function open(page, button, dialog) {
 }
 
 test.describe('semantics', () => {
-  test('the dialog is modal and named by its title', async ({ page }) => {
+  test('the dialog is named by its title', async ({ page }) => {
     await open(page, '#example-dialog-rename', rename(page));
     await expect(page.getByRole('dialog', { name: 'Rename the record' })).toBeVisible();
+  });
+
+  test('the dialog is modal', async ({ page }) => {
+    await open(page, '#example-dialog-rename', rename(page));
     expect(await rename(page).evaluate(el => el.matches(':modal'))).toBe(true);
   });
 
@@ -69,11 +73,19 @@ test.describe('focus', () => {
 });
 
 test.describe('closing', () => {
-  test('Escape closes the dialog and returns focus to its opener', async ({ page }) => {
-    await open(page, '#example-dialog-rename', rename(page));
-    await page.keyboard.press('Escape');
-    await expect(rename(page)).toBeHidden();
-    await expect(page.locator('#example-dialog-rename')).toBeFocused();
+  test.describe('Escape', () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page, '#example-dialog-rename', rename(page));
+      await page.keyboard.press('Escape');
+    });
+
+    test('closes the dialog', async ({ page }) => {
+      await expect(rename(page)).toBeHidden();
+    });
+
+    test('returns focus to the opener', async ({ page }) => {
+      await expect(page.locator('#example-dialog-rename')).toBeFocused();
+    });
   });
 
   test('Escape closes it again after it reopens', async ({ page }) => {
@@ -85,20 +97,39 @@ test.describe('closing', () => {
     await expect(details(page)).toBeHidden();
   });
 
-  test('Enter on Close closes the dialog and returns focus', async ({ page }) => {
-    await open(page, '#example-dialog-about', about(page));
-    await page.keyboard.press('Enter');
-    await expect(about(page)).toBeHidden();
-    await expect(page.locator('#example-dialog-about')).toBeFocused();
+  test.describe('Enter on Close', () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page, '#example-dialog-about', about(page));
+      await page.keyboard.press('Enter');
+    });
+
+    test('closes the dialog', async ({ page }) => {
+      await expect(about(page)).toBeHidden();
+    });
+
+    test('returns focus to the opener', async ({ page }) => {
+      await expect(page.locator('#example-dialog-about')).toBeFocused();
+    });
   });
 
-  test('Enter in the field submits, and the dialog closes with the new name', async ({ page }) => {
-    await open(page, '#example-dialog-rename', rename(page));
-    await nameField(page).fill('Renamed record');
-    await page.keyboard.press('Enter');
-    await expect(rename(page)).toBeHidden();
-    await expect(page.locator('#example-dialog-name')).toHaveText('Record name: Renamed record');
-    await expect(page.locator('#example-dialog-rename')).toBeFocused();
+  test.describe('Enter in the field', () => {
+    test.beforeEach(async ({ page }) => {
+      await open(page, '#example-dialog-rename', rename(page));
+      await nameField(page).fill('Renamed record');
+      await page.keyboard.press('Enter');
+    });
+
+    test('submits the new name', async ({ page }) => {
+      await expect(page.locator('#example-dialog-name')).toHaveText('Record name: Renamed record');
+    });
+
+    test('closes the dialog', async ({ page }) => {
+      await expect(rename(page)).toBeHidden();
+    });
+
+    test('returns focus to the opener', async ({ page }) => {
+      await expect(page.locator('#example-dialog-rename')).toBeFocused();
+    });
   });
 
   test('an invalid submit keeps the dialog open with the error', async ({ page }) => {
