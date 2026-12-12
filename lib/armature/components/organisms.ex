@@ -803,8 +803,7 @@ defmodule Armature.Components.Organisms do
     assigns =
       assign(assigns,
         rows: tree_visible(nodes),
-        tab_stop: tree_tab_stop(nodes),
-        sort_label: assigns.sort_label || (&default_sort_label/1)
+        tab_stop: tree_tab_stop(nodes)
       )
 
     ~H"""
@@ -827,9 +826,11 @@ defmodule Armature.Components.Organisms do
         </caption>
         <thead>
           <tr>
-            <.column_header
+            <Molecules.table_heading
               :for={col <- @col}
-              col={col}
+              label={col.label}
+              numeric={col[:numeric]}
+              sort_key={col[:sort_key]}
               grid={true}
               sort_event={@sort_event}
               sort_by={@sort_by}
@@ -1755,82 +1756,71 @@ defmodule Armature.Components.Organisms do
     assigns =
       assigns
       |> assign_row_identity()
-      |> assign(:sort_label, assigns.sort_label || (&default_sort_label/1))
       |> assign(:grid, grid?(assigns))
 
     ~H"""
-    <div
-      id={@id <> "-scroll"}
-      class={["armature-table-scroll"]}
-      tabindex={if !@grid, do: "0"}
-      role="region"
-      aria-label={@caption}
+    <Molecules.table_frame
+      id={@id}
+      caption={@caption}
+      caption_hidden={@caption_hidden}
+      striped={@striped}
+      density={@density}
+      grid={@grid}
     >
-      <.table_empty :if={!@stream? && @rows == []} id={@id} label={@empty_label} empty={@empty} />
-      <div :if={@stream?} class={["armature-table-stream-empty"]}>
+      <:empty :if={!@stream? && @rows == []}>
         <.table_empty id={@id} label={@empty_label} empty={@empty} />
-      </div>
-      <table
-        :if={@stream? || @rows != []}
-        id={@id}
-        class={["armature-table", @striped && "armature-table-striped"]}
-        data-density={@density}
-        role={@grid && "grid"}
-        aria-labelledby={@grid && @id <> "-caption"}
-        phx-hook={@grid && "ArmatureGrid"}
-      >
-        <caption id={@id <> "-caption"} class={[@caption_hidden && "armature-sr-only"]}>
-          {@caption}
-        </caption>
-        <thead>
-          <tr>
-            <.column_header
-              :for={col <- @col}
-              col={col}
-              grid={@grid}
-              sort_event={@sort_event}
-              sort_by={@sort_by}
-              sort_direction={@sort_direction}
-              sort_label={@sort_label}
-            />
-          </tr>
-        </thead>
-        <tbody id={@stream? && @id <> "-rows"} phx-update={@stream? && "stream"}>
-          <tr :if={@stream?} id={@id <> "-rows-empty"} class={["armature-table-stream-marker"]} hidden>
-          </tr>
-          <tr
-            :for={{dom_id, row} <- @entries}
-            id={dom_id}
-            class={[
-              @select_event && "armature-clickable-row",
-              @select_event && @selected_id == @row_id.(row) && "armature-row-selected"
-            ]}
-            phx-click={@select_event}
-            phx-value-id={@select_event && @row_id.(row)}
-            aria-selected={@select_event && to_string(@selected_id == @row_id.(row))}
+      </:empty>
+      <:stream_empty :if={@stream?}>
+        <.table_empty id={@id} label={@empty_label} empty={@empty} />
+      </:stream_empty>
+      <:head>
+        <Molecules.table_heading
+          :for={col <- @col}
+          label={col.label}
+          numeric={col[:numeric]}
+          sort_key={col[:sort_key]}
+          grid={@grid}
+          sort_event={@sort_event}
+          sort_by={@sort_by}
+          sort_direction={@sort_direction}
+          sort_label={@sort_label}
+        />
+      </:head>
+      <tbody id={@stream? && @id <> "-rows"} phx-update={@stream? && "stream"}>
+        <tr :if={@stream?} id={@id <> "-rows-empty"} class={["armature-table-stream-marker"]} hidden>
+        </tr>
+        <tr
+          :for={{dom_id, row} <- @entries}
+          id={dom_id}
+          class={[
+            @select_event && "armature-clickable-row",
+            @select_event && @selected_id == @row_id.(row) && "armature-row-selected"
+          ]}
+          phx-click={@select_event}
+          phx-value-id={@select_event && @row_id.(row)}
+          aria-selected={@select_event && to_string(@selected_id == @row_id.(row))}
+        >
+          <td
+            :for={col <- @col}
+            class={[col[:numeric] && "armature-numeric"]}
+            tabindex={@grid && !(@select_event && col[:row_label]) && "-1"}
           >
-            <td
-              :for={col <- @col}
-              class={[col[:numeric] && "armature-numeric"]}
-              tabindex={@grid && !(@select_event && col[:row_label]) && "-1"}
-            >
-              <%= if @select_event && col[:row_label] do %>
-                <Atoms.button
-                  variant="secondary"
-                  phx-click={@select_event}
-                  phx-value-id={@row_id.(row)}
-                  aria-controls={@inspector_id}
-                >
-                  {render_slot(col, row)}
-                </Atoms.button>
-              <% else %>
+            <%= if @select_event && col[:row_label] do %>
+              <Atoms.button
+                variant="secondary"
+                phx-click={@select_event}
+                phx-value-id={@row_id.(row)}
+                aria-controls={@inspector_id}
+              >
                 {render_slot(col, row)}
-              <% end %>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              </Atoms.button>
+            <% else %>
+              {render_slot(col, row)}
+            <% end %>
+          </td>
+        </tr>
+      </tbody>
+    </Molecules.table_frame>
     """
   end
 
@@ -2069,54 +2059,12 @@ defmodule Armature.Components.Organisms do
     """
   end
 
-  attr(:col, :map, required: true, doc: "one `col` slot entry")
-  attr(:grid, :boolean, required: true)
-  attr(:sort_event, :string, required: true)
-  attr(:sort_by, :string, required: true)
-  attr(:sort_direction, :string, required: true)
-  attr(:sort_label, :any, required: true)
-
-  # The column heading of a table or treegrid: a sort button when the column
-  # sorts, its words otherwise. In a grid, a heading without a button takes
-  # focus itself.
-  defp column_header(assigns) do
-    ~H"""
-    <th
-      scope="col"
-      class={[@col[:numeric] && "armature-numeric"]}
-      tabindex={@grid && !(@sort_event && @col[:sort_key]) && "-1"}
-      aria-sort={
-        if(@sort_event && @col[:sort_key] && @sort_by == @col[:sort_key],
-          do: sort_description(@sort_direction)
-        )
-      }
-    >
-      <Atoms.button
-        :if={@sort_event && @col[:sort_key]}
-        variant="secondary"
-        phx-click={@sort_event}
-        phx-value-key={@col.sort_key}
-        aria-label={@sort_label.(@col.label)}
-      >
-        {@col.label}<Atoms.icon name={sort_icon(@sort_by == @col.sort_key, @sort_direction)} />
-      </Atoms.button>
-      <span :if={!@sort_event || !@col[:sort_key]}>{@col.label}</span>
-    </th>
-    """
-  end
-
-  defp default_sort_label(label), do: "Sort by #{label}"
-
   # A table people sort or select from is a grid with one tab stop; a table
   # that only shows data stays a plain table, read with the screen reader's
   # own table commands.
   defp grid?(%{select_event: select_event}) when not is_nil(select_event), do: true
   defp grid?(%{sort_event: nil}), do: false
   defp grid?(assigns), do: Enum.any?(assigns.col, & &1[:sort_key])
-
-  defp sort_icon(false, _direction), do: "arrow-up-down"
-  defp sort_icon(true, "asc"), do: "arrow-up"
-  defp sort_icon(true, "desc"), do: "arrow-down"
 
   defp picker_options(groups) do
     Enum.map(groups, fn group ->
@@ -2198,7 +2146,4 @@ defmodule Armature.Components.Organisms do
             "selectable rows allow only the row-label button; use a non-selectable table for actions"
     end
   end
-
-  defp sort_description("asc"), do: "ascending"
-  defp sort_description("desc"), do: "descending"
 end

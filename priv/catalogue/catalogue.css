@@ -72,3 +72,7 @@
     #catalogue-motion-demo:is(:hover, :focus-within) .armature-token-motion-track span { transform: none; transition-duration: var(--armature-duration-reduced); animation-duration: var(--armature-duration-reduced); animation-iteration-count: var(--armature-iterations-reduced); }
   }
 }
+
+@container (max-width: 32rem) {
+  .armature-note-access { display: none; }
+}

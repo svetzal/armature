@@ -1852,9 +1852,17 @@
     scroll-padding: var(--armature-space-4);
   }
 
+  .armature-table-scroll:has(> table > tbody > .armature-table-detail) { container-type: inline-size; }
+  .armature-table-detail > td > div {
+    position: sticky;
+    inset-inline-start: var(--armature-space-4);
+    max-inline-size: calc(100cqi - 2 * var(--armature-space-4));
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .armature-table { width: 100%; white-space: nowrap; border-collapse: separate; border-spacing: var(--armature-space-zero); }
   .armature-table > caption { white-space: normal; text-align: start; padding: var(--armature-space-3); font-weight: var(--armature-weight-emphasis); }
-  .armature-table > thead > tr > th, .armature-table > tbody > tr > td {
+  .armature-table > thead > tr > th, .armature-table > tbody > tr > :where(td, th[scope="row"]) {
     padding: var(--armature-table-cell-padding);
     text-align: start;
     border-bottom: var(--armature-border-width) solid var(--armature-line);
@@ -1942,8 +1950,8 @@
   .armature-select[multiple] { appearance: auto; padding-inline-end: var(--armature-space-detail); }
   .armature-select-wrap:has(> .armature-select[multiple])::after { content: none; }
   .armature-input:hover, .armature-select:hover, .armature-textarea:hover { border-color: var(--armature-accent); }
-  .armature-table > tbody > tr > td { height: var(--armature-table-row-height); box-sizing: border-box; font-size: var(--armature-text-control); }
-  .armature-table[data-density="compact"] > tbody > tr > td { padding: var(--armature-table-cell-padding-compact); height: var(--armature-table-row-height-compact); }
+  .armature-table > tbody > tr > :where(td, th[scope="row"]) { height: var(--armature-table-row-height); box-sizing: border-box; font-size: var(--armature-text-control); }
+  .armature-table[data-density="compact"] > tbody > tr > :where(td, th[scope="row"]) { padding: var(--armature-table-cell-padding-compact); height: var(--armature-table-row-height-compact); }
   .armature-table > tbody > tr > td small { display: block; color: var(--armature-muted); font-size: var(--armature-text-micro); }
   .armature-table > tbody > tr.armature-row-selected > td:first-child { box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
 
@@ -1957,15 +1965,7 @@
      contents carry the tree: one space-4 spacer per level after the cell's
      padding, then the tree view's chevron column and words. */
   .armature-treegrid > tbody > tr { cursor: pointer; }
-  .armature-treegrid > tbody > tr > th {
-    height: var(--armature-table-row-height);
-    box-sizing: border-box;
-    padding: var(--armature-table-cell-padding);
-    border-bottom: var(--armature-border-width) solid var(--armature-line);
-    font-size: var(--armature-text-control);
-    font-weight: var(--armature-weight-normal);
-    text-align: start;
-  }
+  .armature-table > tbody > tr > th[scope="row"] { font-weight: var(--armature-weight-normal); }
   .armature-treegrid > tbody > tr.armature-row-selected > th { box-shadow: inset var(--armature-cue-width) var(--armature-space-zero) var(--armature-space-zero) var(--armature-accent); }
   .armature-treegrid > tbody > tr:focus-visible, .armature-treegrid > thead > tr > th:focus-visible, .armature-treegrid > tbody > tr > :focus-visible {
     outline: var(--armature-focus-width) solid var(--armature-focus);

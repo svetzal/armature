@@ -125,6 +125,14 @@ defmodule Armature.Components.Templates do
   how a stream sorts, selects and shows its empty state. `total` and the
   paging attributes come from the caller in either case, so the count and
   the pages do not depend on the rows the table holds.
+
+      <.table_inspector id="trees" caption="Trees" rows={@streams.trees}
+        page={@page} pages={@pages} first={@first} last={@last} total={@total}
+        page_event="page" sort_event="sort" search_event="search"
+        search_debounce={250} query={@query} select_event="select" selected_id={@selected_id}>
+        <:col :let={tree} label="Name" row_label>{tree.name}</:col>
+        <:details>{@description}</:details>
+      </.table_inspector>
   """
   attr(:id, :string, required: true)
   attr(:rows, :any, required: true, doc: "a list, or a stream from `@streams`")
@@ -159,6 +167,9 @@ defmodule Armature.Components.Templates do
         id={@id <> "-toolbar"}
         search_event={@search_event}
         search_label={@search_label}
+        search_debounce={@search_debounce}
+        search_placeholder={@search_placeholder}
+        search_maxlength={@search_maxlength}
         clear_label={@clear_label}
         count_label={@count_label}
         query={@query}
@@ -277,6 +288,9 @@ defmodule Armature.Components.Templates do
         id={@id <> "-toolbar"}
         search_event={@search_event}
         search_label={@search_label}
+        search_debounce={@search_debounce}
+        search_placeholder={@search_placeholder}
+        search_maxlength={@search_maxlength}
         clear_label={@clear_label}
         count_label={@count_label}
         query={@query}

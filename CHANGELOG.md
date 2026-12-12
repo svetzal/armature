@@ -8,7 +8,22 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+### Added
+
+- Compose a native table with `table_frame`, `table_heading` and
+  `table_detail`. Sortable headings expose their order. Links, actions
+  and independently disclosed forms keep native Tab order and editing
+  keys. Closed detail rows retain an empty hidden target. Open details
+  wrap inside the visible width. Row headers share cell padding and borders.
+- `table_toolbar`, `table_inspector` and `list_inspector` accept optional
+  `search_debounce` in milliseconds, `search_placeholder` and
+  `search_maxlength`. The default search still sends changes immediately.
+
 ### Changed
+
+- Updated the project lockfile to Phoenix 1.8.18 and Plug 1.20.6 after
+  Hex flagged the previous Phoenix version. Consumer dependency ranges
+  are unchanged.
 
 - Two shared modules ship in `priv/static` beside the hooks:
   `armature-popover.js`, which places the menu, combobox and date picker

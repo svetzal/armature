@@ -56,6 +56,9 @@ defmodule Armature.Components.Attributes do
   @doc "The word and query attributes of `table_toolbar/1`, which `table_inspector/1` forwards."
   def toolbar do
     [
+      {:search_debounce, :integer, [default: nil]},
+      {:search_placeholder, :string, [default: nil]},
+      {:search_maxlength, :integer, [default: nil]},
       {:search_label, :string, [default: "Search records"]},
       {:clear_label, :string, [default: "Clear search"]},
       {:count_label, :any, [default: nil]},

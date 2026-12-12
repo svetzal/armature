@@ -991,6 +991,44 @@ defmodule Armature.Components.MoleculesTest do
     assert present?(doc, "#cedar[data-kind=evergreen]")
   end
 
+  describe "custom table" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.table_frame id="trees" caption="Trees">
+            <:head>
+              <Molecules.table_heading label="Name" sort_key="name" sort_event="order" sort_by="name" />
+            </:head>
+            <tbody>
+              <tr>
+                <th scope="row"><a href="/alder">Alder</a></th>
+              </tr>
+              <Molecules.table_detail id="notes" colspan={1} expanded={false}>
+                Private note
+              </Molecules.table_detail>
+            </tbody>
+          </Molecules.table_frame>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "sorting preserves native table navigation", %{doc: doc} do
+      assert present?(doc, "#trees-scroll[tabindex='0'] table:not([role]):not([phx-hook])")
+    end
+
+    test "the active column exposes its order", %{doc: doc} do
+      assert present?(doc, "th[scope=col][aria-sort=ascending] button[phx-value-key=name]")
+    end
+
+    test "a closed disclosure has an empty hidden target", %{doc: doc} do
+      assert present?(doc, "tr#notes[hidden] td[colspan='1']")
+      assert text(doc, "#notes") == ""
+    end
+  end
+
   describe "table_toolbar" do
     setup do
       doc =
