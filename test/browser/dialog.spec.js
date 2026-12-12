@@ -72,21 +72,43 @@ test.describe('focus', () => {
 });
 
 test.describe('closing', () => {
-  test('Cancel keeps the tree and returns focus to the menu button', async ({ page }) => {
-    await askToRemove(page, 'birch');
-    await page.keyboard.press('Enter');
-    await expect(dialog(page)).toBeHidden();
-    await expect(page.getByText('Kept Birch.')).toBeVisible();
-    await expect(page.locator('#example-tree-birch')).toBeVisible();
-    await expect(trigger(page, 'birch')).toBeFocused();
+  test.describe('Enter on Cancel', () => {
+    test.beforeEach(async ({ page }) => {
+      await askToRemove(page, 'birch');
+      await page.keyboard.press('Enter');
+    });
+
+    test('closes the dialog', async ({ page }) => {
+      await expect(dialog(page)).toBeHidden();
+    });
+
+    test('keeps the tree', async ({ page }) => {
+      await expect(page.getByText('Kept Birch.')).toBeVisible();
+      await expect(page.locator('#example-tree-birch')).toBeVisible();
+    });
+
+    test('returns focus to the menu button', async ({ page }) => {
+      await expect(trigger(page, 'birch')).toBeFocused();
+    });
   });
 
-  test('Escape cancels and returns focus to the menu button', async ({ page }) => {
-    await askToRemove(page, 'birch');
-    await page.keyboard.press('Escape');
-    await expect(dialog(page)).toBeHidden();
-    await expect(page.getByText('Kept Birch.')).toBeVisible();
-    await expect(trigger(page, 'birch')).toBeFocused();
+  test.describe('Escape', () => {
+    test.beforeEach(async ({ page }) => {
+      await askToRemove(page, 'birch');
+      await page.keyboard.press('Escape');
+    });
+
+    test('closes the dialog', async ({ page }) => {
+      await expect(dialog(page)).toBeHidden();
+    });
+
+    test('keeps the tree', async ({ page }) => {
+      await expect(page.getByText('Kept Birch.')).toBeVisible();
+    });
+
+    test('returns focus to the menu button', async ({ page }) => {
+      await expect(trigger(page, 'birch')).toBeFocused();
+    });
   });
 
   test('Escape cancels a second time after the dialog reopens', async ({ page }) => {
@@ -99,14 +121,25 @@ test.describe('closing', () => {
     await expect(dialog(page)).toBeHidden();
   });
 
-  test('Confirm removes the tree and moves focus to the list heading', async ({ page }) => {
-    await askToRemove(page, 'birch');
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-    await expect(dialog(page)).toBeHidden();
-    await expect(page.getByText('Removed Birch.')).toBeVisible();
-    await expect(page.locator('#example-tree-birch')).toHaveCount(0);
-    await expect(page.locator('#example-confirm-heading')).toBeFocused();
+  test.describe('Enter on Confirm', () => {
+    test.beforeEach(async ({ page }) => {
+      await askToRemove(page, 'birch');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+    });
+
+    test('closes the dialog', async ({ page }) => {
+      await expect(dialog(page)).toBeHidden();
+    });
+
+    test('removes the tree', async ({ page }) => {
+      await expect(page.getByText('Removed Birch.')).toBeVisible();
+      await expect(page.locator('#example-tree-birch')).toHaveCount(0);
+    });
+
+    test('moves focus to the list heading', async ({ page }) => {
+      await expect(page.locator('#example-confirm-heading')).toBeFocused();
+    });
   });
 
   test('a click on Cancel closes the dialog', async ({ page }) => {

@@ -15,31 +15,53 @@ defmodule Armature.ThemeScriptTest do
     assert File.regular?(@script_path)
   end
 
-  test "a controller-rendered switch carries the script's hooks and no LiveView bindings" do
-    doc =
-      document(fn assigns ->
-        ~H"""
-        <Molecules.theme_switch id="theme" value="dark" />
-        """
-      end)
+  describe "a controller-rendered switch" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.theme_switch id="theme" value="dark" />
+          """
+        end)
 
-    assert present?(doc, "form#theme.armature-theme-switch[data-armature-theme-switch]")
-    assert present?(doc, "#theme input[type=radio][name=theme][value=dark][checked]")
-    assert present?(doc, "#theme fieldset > legend")
-    refute present?(doc, "#theme[phx-change], #theme[phx-submit]")
+      %{doc: doc}
+    end
+
+    test "is a form the script can find", %{doc: doc} do
+      assert present?(doc, "form#theme.armature-theme-switch[data-armature-theme-switch]")
+    end
+
+    test "checks the radio for its value", %{doc: doc} do
+      assert present?(doc, "#theme input[type=radio][name=theme][value=dark][checked]")
+    end
+
+    test "groups its choices under a legend", %{doc: doc} do
+      assert present?(doc, "#theme fieldset > legend")
+    end
+
+    test "has no LiveView bindings", %{doc: doc} do
+      refute present?(doc, "#theme[phx-change], #theme[phx-submit]")
+    end
   end
 
-  test "a LiveView switch keeps its event bindings and the same hooks" do
-    doc =
-      document(fn assigns ->
-        ~H"""
-        <Molecules.theme_switch id="theme" event="theme" />
-        """
-      end)
+  describe "a LiveView switch" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.theme_switch id="theme" event="theme" />
+          """
+        end)
 
-    assert present?(
-             doc,
-             "form#theme[data-armature-theme-switch][phx-change=theme][phx-submit=theme]"
-           )
+      %{doc: doc}
+    end
+
+    test "is a form the script can find", %{doc: doc} do
+      assert present?(doc, "form#theme[data-armature-theme-switch]")
+    end
+
+    test "keeps its event bindings", %{doc: doc} do
+      assert present?(doc, "form#theme[phx-change=theme][phx-submit=theme]")
+    end
   end
 end

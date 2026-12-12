@@ -18,16 +18,18 @@ defmodule Armature.CatalogueTest do
   end
 
   describe "fonts for previews" do
-    test "serves the font stylesheet and both Barlow faces below the catalogue's path" do
+    test "serves the font stylesheet below the catalogue's path" do
       css = get(build_conn(), "/ui/armature-fonts/armature-fonts.css")
       assert response(css, 200) =~ "fonts/barlow-600.woff2"
       assert Plug.Conn.get_resp_header(css, "content-type") == ["text/css"]
+    end
 
-      for weight <- [400, 600] do
-        font = get(build_conn(), "/ui/armature-fonts/fonts/barlow-#{weight}.woff2")
+    for weight <- [400, 600] do
+      test "serves the Barlow #{weight} face below the catalogue's path" do
+        font = get(build_conn(), "/ui/armature-fonts/fonts/barlow-#{unquote(weight)}.woff2")
 
         assert response(font, 200) ==
-                 File.read!("priv/static/fonts/barlow-#{weight}.woff2")
+                 File.read!("priv/static/fonts/barlow-#{unquote(weight)}.woff2")
 
         assert Plug.Conn.get_resp_header(font, "content-type") == ["font/woff2"]
       end

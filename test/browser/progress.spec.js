@@ -14,27 +14,49 @@ test('each bar is a progressbar named by its visible label', async ({ page }) =>
   }
 });
 
-test('determinate progress exposes its value and its words', async ({ page }) => {
-  await expect(bar(page, 'Import')).toHaveAttribute('aria-valuetext', '25%');
+test('determinate progress exposes its value', async ({ page }) => {
   await expect(bar(page, 'Import')).toHaveJSProperty('position', 0.25);
+});
+
+test('determinate progress exposes its value words', async ({ page }) => {
+  await expect(bar(page, 'Import')).toHaveAttribute('aria-valuetext', '25%');
   await expect(bar(page, 'Storage')).toHaveAttribute('aria-valuetext', '3.2 of 8 GB');
+});
+
+test('determinate progress shows its value words', async ({ page }) => {
   await expect(page.locator('#example-storage .armature-progress-value')).toHaveText('3.2 of 8 GB');
 });
 
-test('the bar and its words follow the value', async ({ page }) => {
+test('the bar follows the value', async ({ page }) => {
+  await page.getByRole('button', { name: 'Advance' }).click();
+  await expect(bar(page, 'Import')).toHaveJSProperty('position', 0.5);
+});
+
+test('the visible words follow the value', async ({ page }) => {
+  await page.getByRole('button', { name: 'Advance' }).click();
+  await expect(page.locator('#example-import .armature-progress-value')).toHaveText('50%');
+});
+
+test('the exposed words follow the value', async ({ page }) => {
   const advance = page.getByRole('button', { name: 'Advance' });
   await advance.click();
   await expect(bar(page, 'Import')).toHaveAttribute('aria-valuetext', '50%');
-  await expect(page.locator('#example-import .armature-progress-value')).toHaveText('50%');
   await advance.click();
   await advance.click();
   await expect(bar(page, 'Import')).toHaveAttribute('aria-valuetext', '100%');
-  await expect(advance).toBeDisabled();
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(bar(page, 'Import')).toHaveAttribute('aria-valuetext', '0%');
 });
 
-test('the bar is the small spacing step tall with a recessed, bordered track', async ({ page }) => {
+test('Advance is disabled once the import is complete', async ({ page }) => {
+  const advance = page.getByRole('button', { name: 'Advance' });
+  await expect(advance).toBeEnabled();
+  for (let press = 0; press < 3; press++) await advance.click();
+  await expect(bar(page, 'Import')).toHaveAttribute('aria-valuetext', '100%');
+  await expect(advance).toBeDisabled();
+});
+
+test('the bar is the small spacing step tall', async ({ page }) => {
   const measured = await bar(page, 'Import').evaluate(el => {
     const probe = document.createElement('div');
     probe.style.height = 'var(--armature-space-2)';
@@ -47,19 +69,30 @@ test('the bar is the small spacing step tall with a recessed, bordered track', a
     return result;
   });
   expect(measured.height).toBeCloseTo(measured.expectedHeight, 0);
-  const track = bar(page, 'Import').locator('..');
-  const border = await tokenValue(track, 'color', '--armature-control-border');
-  const recessed = await tokenValue(track, 'background-color', '--armature-recessed');
+});
+
+test('the track has the control border colour', async ({ page }) => {
+  const border = await tokenValue(bar(page, 'Import').locator('..'), 'color', '--armature-control-border');
   await expect(bar(page, 'Import')).toHaveCSS('border-top-color', border);
+});
+
+test('the track is recessed', async ({ page }) => {
+  const recessed = await tokenValue(bar(page, 'Import').locator('..'), 'background-color', '--armature-recessed');
   await expect(bar(page, 'Import')).toHaveCSS('background-color', recessed);
 });
 
-test('indeterminate progress has no value and its segment moves', async ({ page }) => {
+test('indeterminate progress exposes no value', async ({ page }) => {
   const exportBar = bar(page, 'Preparing export');
   await expect(exportBar).not.toHaveAttribute('aria-valuenow', /.*/);
   await expect(exportBar).not.toHaveAttribute('aria-valuetext', /.*/);
+});
+
+test('indeterminate progress shows no value words', async ({ page }) => {
   await expect(page.locator('#example-export .armature-progress-value')).toHaveCount(0);
-  const animation = await exportBar.evaluate(el => {
+});
+
+test('the indeterminate segment moves', async ({ page }) => {
+  const animation = await bar(page, 'Preparing export').evaluate(el => {
     const style = getComputedStyle(el);
     return { name: style.animationName, iterations: style.animationIterationCount };
   });
@@ -77,7 +110,7 @@ test('with reduced motion the indeterminate segment stands still at the inline s
   expect(style.position).toBe('0%');
 });
 
-test('right to left, the indeterminate segment starts at the right', async ({ page }) => {
+test('in a right-to-left page the indeterminate segment starts at the right', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('html').evaluate(el => el.setAttribute('dir', 'rtl'));
   const animation = await bar(page, 'Preparing export').evaluate(el => {
@@ -87,10 +120,9 @@ test('right to left, the indeterminate segment starts at the right', async ({ pa
   expect(animation).toEqual({ name: 'armature-progress-sweep-rtl', position: '100%' });
 });
 
-test('progress is not a Tab stop and is not a live region', async ({ page }) => {
+test('progress is not a Tab stop', async ({ page }) => {
   for (const name of ['Import', 'Storage', 'Preparing export']) {
     await expect(bar(page, name)).not.toHaveAttribute('tabindex', /.*/);
-    expect(await bar(page, name).evaluate(el => el.closest('[aria-live], [role=status], [role=alert]'))).toBeNull();
   }
   await page.getByRole('button', { name: 'Advance' }).focus();
   await page.keyboard.press('Tab');
@@ -98,4 +130,10 @@ test('progress is not a Tab stop and is not a live region', async ({ page }) => 
   await page.keyboard.press('Tab');
   const focused = await page.evaluate(() => document.activeElement.tagName);
   expect(focused).not.toBe('PROGRESS');
+});
+
+test('progress is not a live region', async ({ page }) => {
+  for (const name of ['Import', 'Storage', 'Preparing export']) {
+    expect(await bar(page, name).evaluate(el => el.closest('[aria-live], [role=status], [role=alert]'))).toBeNull();
+  }
 });

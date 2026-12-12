@@ -412,7 +412,7 @@ defmodule Armature.Components.OrganismsTest do
       assert text(doc, "#streamed-rows > tr#records-R-2 > td:first-child") == "Second"
     end
 
-    test "selection sends the record's id, not the DOM id", %{doc: doc} do
+    test "selection sends the record's id rather than the DOM id", %{doc: doc} do
       assert present?(doc, "tr#records-R-1[phx-value-id=R-1] button[phx-value-id=R-1]")
     end
 
@@ -421,7 +421,8 @@ defmodule Armature.Components.OrganismsTest do
       assert attribute(doc, "tr#records-R-2", "aria-selected") == "false"
     end
 
-    test "keeps the table, since only the browser knows whether rows remain", %{empty: doc} do
+    # Only the browser knows whether rows remain.
+    test "keeps the table when the stream starts empty", %{empty: doc} do
       assert present?(doc, "table#streamed")
     end
 
@@ -429,7 +430,8 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "#streamed-rows > tr#streamed-rows-empty[hidden]")
     end
 
-    test "always carries its empty words, for the browser to show", %{doc: doc} do
+    # The browser decides when to show them.
+    test "carries its empty words while it has rows", %{doc: doc} do
       assert text(doc, "#streamed-scroll > .armature-table-stream-empty > #streamed-empty") ==
                "No records to display."
     end
@@ -577,9 +579,12 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "dialog#rename[aria-labelledby=rename-title]")
     end
 
-    test "tells the hook whether it is open, without the native open attribute", %{doc: doc} do
+    test "tells the hook whether it is open", %{doc: doc} do
       assert present?(doc, "dialog#rename[data-armature-open=true]")
       assert present?(doc, "dialog#plain[data-armature-open=false]")
+    end
+
+    test "leaves out the native open attribute", %{doc: doc} do
       refute present?(doc, "dialog[open]")
     end
 
@@ -592,16 +597,28 @@ defmodule Armature.Components.OrganismsTest do
       assert text(doc, "#rename-close .armature-sr-only") == "Close"
     end
 
-    test "renders its content and actions", %{doc: doc} do
+    test "renders its content", %{doc: doc} do
       assert text(doc, "#rename .armature-dialog-body") == "Choose a new name."
+    end
+
+    test "renders its actions", %{doc: doc} do
       assert present?(doc, "#rename .armature-dialog-actions button#rename-save")
+    end
+
+    test "renders no actions bar without actions", %{doc: doc} do
       refute present?(doc, "#plain .armature-dialog-actions")
     end
 
-    test "names its initial focus and return focus for the hook", %{doc: doc} do
+    test "names its initial focus for the hook", %{doc: doc} do
       assert present?(doc, "dialog#rename[data-armature-initial-focus=rename-name]")
-      assert present?(doc, "dialog#rename[data-armature-return-focus=trees-heading]")
+    end
+
+    test "names no initial focus when given none", %{doc: doc} do
       refute present?(doc, "dialog#plain[data-armature-initial-focus]")
+    end
+
+    test "names its return focus for the hook", %{doc: doc} do
+      assert present?(doc, "dialog#rename[data-armature-return-focus=trees-heading]")
     end
   end
 
@@ -622,21 +639,31 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "is a dialog anchored to the edge, modal by default", %{doc: doc} do
+    test "is a dialog anchored to the edge", %{doc: doc} do
       assert present?(
                doc,
-               "dialog#filters.armature-dialog.armature-sheet[phx-hook=ArmatureDialog][data-armature-modal=true]"
+               "dialog#filters.armature-dialog.armature-sheet[phx-hook=ArmatureDialog]"
              )
+    end
+
+    test "is modal by default", %{doc: doc} do
+      assert present?(doc, "dialog#filters[data-armature-modal=true]")
     end
 
     test "can be non-modal", %{doc: doc} do
       assert present?(doc, "dialog#photo.armature-sheet[data-armature-modal=false]")
     end
 
-    test "has the dialog's title bar, Close button and content", %{doc: doc} do
+    test "is named by the title in its title bar", %{doc: doc} do
       assert present?(doc, "dialog#photo[aria-labelledby=photo-title]")
       assert text(doc, "#photo .armature-dialog-header h2#photo-title") == "van.jpg"
+    end
+
+    test "has a Close button that sends on_close", %{doc: doc} do
       assert present?(doc, "#photo-close[data-armature-dismiss][phx-click=close_photo]")
+    end
+
+    test "renders its content", %{doc: doc} do
       assert text(doc, "#photo .armature-dialog-body") == "The van outside a job."
     end
 
@@ -683,31 +710,50 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "is a grid named by the month heading, a polite live region", %{doc: doc} do
+    test "carries its navigate event to the calendar hook", %{doc: doc} do
       assert present?(doc, "#cal[phx-hook=ArmatureCalendar][data-navigate-event=month]")
+    end
+
+    test "is a grid named by the month heading", %{doc: doc} do
       assert present?(doc, "table#cal-grid[role=grid][aria-labelledby=cal-heading]")
+    end
+
+    test "shows the month in a heading that is a polite live region", %{doc: doc} do
       assert text(doc, "h2#cal-heading[aria-live=polite]") == "March 2027"
     end
 
-    test "has one column header per weekday from Sunday, with the full name", %{doc: doc} do
+    test "a weekday's column header carries its full name", %{doc: doc} do
       assert present?(doc, "#cal-grid thead th:first-child[scope=col][abbr=Sunday]")
+    end
+
+    test "the week starts on Sunday by default", %{doc: doc} do
       assert text(doc, "#cal-grid thead th:first-child") == "Su"
+    end
+
+    test "the week starts on the day week_start names", %{doc: doc} do
       assert text(doc, "#plain-grid thead th:first-child") == "Mo"
     end
 
-    test "makes the selected day the Tab stop and today the current date", %{doc: doc} do
+    test "makes the selected day the Tab stop", %{doc: doc} do
       assert present?(
                doc,
                "#cal-grid [aria-selected=true] > [data-date='2027-03-09'][tabindex='0']"
              )
+    end
 
+    test "marks today as the current date without making it the Tab stop", %{doc: doc} do
       assert present?(doc, "#cal-grid [data-date='2027-03-18'][aria-current=date][tabindex='-1']")
     end
 
-    test "disables the days outside min and max and gives them no action", %{doc: doc} do
+    test "disables a day before min", %{doc: doc} do
       assert present?(doc, "#cal-grid [data-date='2027-03-04'][aria-disabled=true]")
-      refute present?(doc, "#cal-grid [data-date='2027-03-04'][phx-click]")
+    end
 
+    test "gives a disabled day no action", %{doc: doc} do
+      refute present?(doc, "#cal-grid [data-date='2027-03-04'][phx-click]")
+    end
+
+    test "the day of min sends the event with its date", %{doc: doc} do
       assert present?(
                doc,
                "#cal-grid [data-date='2027-03-05'][phx-click=choose][phx-value-id=cal][phx-value-date='2027-03-05']"
@@ -719,38 +765,62 @@ defmodule Armature.Components.OrganismsTest do
       assert text(doc, "#cal-grid tbody tr:first-child td:first-child") == "28"
     end
 
-    test "the month buttons send the previous and next months", %{doc: doc} do
+    test "the previous-month button sends the month before", %{doc: doc} do
       assert present?(
                doc,
                "button#plain-previous[phx-click=month][phx-value-id=plain][phx-value-month='2027-03-01']"
              )
+    end
 
+    test "the next-month button sends the month after", %{doc: doc} do
       assert present?(doc, "button#cal-next[phx-click=month][phx-value-month='2027-04-01']")
+    end
+
+    test "the previous-month button reads a supplied previous_label", %{doc: doc} do
       assert present?(doc, "button#plain-previous[title='Mois précédent']")
+    end
+
+    test "the month buttons are enabled when the calendar has no bounds", %{doc: doc} do
       refute present?(doc, "#plain-previous[aria-disabled], #plain-next[aria-disabled]")
     end
 
-    test "in the month of min, the previous-month button is disabled and does nothing",
-         %{doc: doc} do
+    test "the previous-month button is disabled in the month of min", %{doc: doc} do
       assert present?(doc, "button#cal-previous[aria-disabled=true]")
+    end
+
+    test "a disabled previous-month button sends nothing", %{doc: doc} do
       refute present?(doc, "#cal-previous[phx-click], #cal-previous[phx-value-month]")
+    end
+
+    test "the next-month button stays enabled in the month of min", %{doc: doc} do
       refute present?(doc, "#cal-next[aria-disabled]")
     end
 
-    test "a month past max shows the month of max, with the next-month button disabled",
-         %{doc: doc} do
+    test "a month past max shows the month of max", %{doc: doc} do
       assert text(doc, "#late-heading") == "June 2027"
+    end
+
+    test "carries its bounds to the hook", %{doc: doc} do
       assert present?(doc, "#late[data-min='2027-03-05'][data-max='2027-06-20']")
+    end
+
+    test "the next-month button is disabled in the month of max", %{doc: doc} do
       assert present?(doc, "button#late-next[aria-disabled=true]")
+    end
+
+    test "a disabled next-month button sends nothing", %{doc: doc} do
       refute present?(doc, "#late-next[phx-click]")
+    end
+
+    test "the previous-month button steps back from the month of max", %{doc: doc} do
       assert present?(doc, "button#late-previous[phx-value-month='2027-05-01']")
     end
 
-    test "without an event, the days carry no action", %{doc: doc} do
+    test "the days carry no action without an event", %{doc: doc} do
       refute present?(doc, "#plain-grid [data-date][phx-click]")
     end
 
-    test "without a selected day or today in the month, the first day is the Tab stop",
+    test "the first day is the Tab stop when neither the selected day nor today is in the month",
          %{doc: doc} do
       assert present?(doc, "#plain-grid [data-date='2027-04-01'][tabindex='0']")
     end
@@ -791,58 +861,93 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "the input is a combobox with list autocomplete that controls a listbox, and no name",
-         %{doc: doc} do
+    test "the input is a combobox with list autocomplete that controls a listbox", %{doc: doc} do
       assert present?(
                doc,
                "input#customer[role=combobox][aria-autocomplete=list][aria-expanded=false][aria-controls=customer-listbox][autocomplete=off]"
              )
+    end
 
+    test "the input has no name to submit", %{doc: doc} do
       refute present?(doc, "input#customer[name]")
+    end
+
+    test "the input is labelled by its label", %{doc: doc} do
       assert text(doc, "label[for=customer]") == "Customer"
     end
 
-    test "the input shows the chosen option's words and the form submits its value",
-         %{doc: doc} do
+    test "the input shows the chosen option's words", %{doc: doc} do
       assert present?(doc, "input#customer[value='Grace Hopper']")
+    end
+
+    test "the form submits the chosen option's value", %{doc: doc} do
       assert present?(doc, "input#customer-value[type=hidden][name=customer_id][value='2']")
+    end
+
+    test "the form submits an empty value when there is no choice", %{doc: doc} do
       assert present?(doc, "input#owner-value[type=hidden][name=owner_id][value='']")
     end
 
-    test "is described by its hint and errors, and invalid while it has errors", %{doc: doc} do
+    test "is described by its hint before its errors", %{doc: doc} do
       assert present?(doc, "input#customer[aria-describedby='customer-hint customer-errors']")
+    end
+
+    test "is invalid only while it has errors", %{doc: doc} do
       assert present?(doc, "input#customer[aria-invalid=true]")
       refute present?(doc, "input#owner[aria-invalid]")
     end
 
-    test "the popup is a listbox named by the label, one option per record", %{doc: doc} do
+    test "the popup is a listbox named by the label", %{doc: doc} do
       assert present?(
                doc,
                "#customer-popup[popover=manual] > ul#customer-listbox[role=listbox][aria-label=Customer]"
              )
+    end
 
+    test "a record is an unselected option that carries its value for the hook", %{doc: doc} do
       assert present?(
                doc,
-               "li#customer-option-0[role=option][aria-selected=false][data-value='1'][data-label='Ada Lovelace'][aria-describedby=customer-option-0-detail]"
+               "li#customer-option-0[role=option][aria-selected=false][data-value='1'][data-label='Ada Lovelace']"
              )
+    end
 
+    test "an option is described by its detail", %{doc: doc} do
+      assert present?(doc, "li#customer-option-0[aria-describedby=customer-option-0-detail]")
       assert text(doc, "#customer-option-0-detail") == "ada@example.com"
+    end
+
+    test "an option without a detail has no description", %{doc: doc} do
       refute present?(doc, "#customer-option-1[aria-describedby]")
+    end
+
+    test "a popup with options shows no empty words", %{doc: doc} do
       refute present?(doc, "#customer-popup .armature-combobox-empty")
     end
 
-    test "with no options the popup says so in the default or given words", %{doc: doc} do
+    test "a popup without options reads a supplied no_matches_text", %{doc: doc} do
       assert text(doc, "#owner-popup .armature-combobox-empty") == "Aucun résultat"
+    end
+
+    test "a popup without records renders no option", %{doc: doc} do
       refute present?(doc, "#owner-listbox [role=option]")
     end
 
-    test "the hook gets the search event, the chosen words and the count to announce", %{doc: doc} do
+    test "carries its search event to the combobox hook", %{doc: doc} do
       assert present?(
                doc,
-               "#customer-combobox[phx-hook=ArmatureCombobox][data-search-event=customer-search][data-results='2 results']"
+               "#customer-combobox[phx-hook=ArmatureCombobox][data-search-event=customer-search]"
              )
+    end
 
+    test "the hook gets the count to announce", %{doc: doc} do
+      assert present?(doc, "#customer-combobox[data-results='2 results']")
+    end
+
+    test "the hook gets the no-matches words to announce when there are no options", %{doc: doc} do
       assert present?(doc, "#owner-combobox[data-results='Aucun résultat']")
+    end
+
+    test "announces in a status the redraw leaves alone", %{doc: doc} do
       assert present?(doc, "#customer-status[role=status][phx-update=ignore]")
     end
 
@@ -864,10 +969,20 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "#team-combobox[data-results='2 trouvés']")
     end
 
-    test "a clear button, out of the Tab order, shows while there is a choice", %{doc: doc} do
-      assert present?(doc, "button#customer-clear[tabindex='-1']:not([hidden])")
-      assert text(doc, "#customer-clear") == "Clear"
+    test "the clear button is out of the Tab order", %{doc: doc} do
+      assert present?(doc, "button#customer-clear[tabindex='-1']")
+    end
+
+    test "the clear button shows only while there is a choice", %{doc: doc} do
+      assert present?(doc, "button#customer-clear:not([hidden])")
       assert present?(doc, "button#owner-clear[hidden]")
+    end
+
+    test "the clear button reads Clear by default", %{doc: doc} do
+      assert text(doc, "#customer-clear") == "Clear"
+    end
+
+    test "the clear button reads a supplied clear_label", %{doc: doc} do
       assert text(doc, "#owner-clear") == "Effacer"
     end
 
@@ -976,14 +1091,20 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "#regions[role=tree][aria-multiselectable=true]")
     end
 
-    test "each node is a treeitem named by its words, with its level, position and set size",
-         %{doc: doc} do
+    test "each node is a treeitem named by its words", %{doc: doc} do
       assert present?(
                doc,
-               "#files > li#files-node-docs[role=treeitem][aria-level='1'][aria-posinset='1'][aria-setsize='5'][aria-labelledby=files-node-docs-words]"
+               "#files > li#files-node-docs[role=treeitem][aria-labelledby=files-node-docs-words]"
              )
 
       assert text(doc, "#files-node-docs-words") == "docs"
+    end
+
+    test "each node reports its place in the tree", %{doc: doc} do
+      assert present?(
+               doc,
+               "#files > li#files-node-docs[aria-level='1'][aria-posinset='1'][aria-setsize='5']"
+             )
 
       assert present?(
                doc,
@@ -991,36 +1112,45 @@ defmodule Armature.Components.OrganismsTest do
              )
     end
 
-    test "every node has a selected state, true or false, in both modes", %{doc: doc} do
+    test "every node states whether it is selected", %{doc: doc} do
       assert attribute(doc, "#files-node-readme", "aria-selected") == "true"
       assert attribute(doc, "#files-node-docs", "aria-selected") == "false"
       assert attribute(doc, "#regions-node-docs", "aria-selected") == "false"
       refute present?(doc, "[role=treeitem]:not([aria-selected])")
     end
 
-    test "a parent is expanded or collapsed and an end node has no expanded state", %{doc: doc} do
+    test "a parent states whether it is expanded", %{doc: doc} do
       assert attribute(doc, "#files-node-docs", "aria-expanded") == "true"
       assert attribute(doc, "#files-node-lib", "aria-expanded") == "false"
+    end
+
+    test "an end node has no expanded state", %{doc: doc} do
       refute present?(doc, "#files-node-mix[aria-expanded]")
       refute present?(doc, "#files-node-readme[aria-expanded]")
     end
 
-    test "a collapsed parent renders no children, though they can be selected", %{doc: doc} do
+    # The app node is selected, which does not reveal it.
+    test "a collapsed parent renders no children", %{doc: doc} do
       refute present?(doc, "#files-node-lib [role=group]")
       refute present?(doc, "#files-node-app")
     end
 
-    test "an expanded parent whose children are not loaded is busy and described by Loading",
-         %{doc: doc} do
-      assert present?(
-               doc,
-               "#files-node-archive[aria-busy=true][aria-describedby=files-node-archive-loading]"
-             )
+    test "an expanded parent is busy only while its children are not loaded", %{doc: doc} do
+      assert present?(doc, "#files-node-archive[aria-busy=true]")
+      refute present?(doc, "#files-node-docs[aria-busy]")
+    end
 
+    test "a busy parent is described by Loading", %{doc: doc} do
+      assert present?(doc, "#files-node-archive[aria-describedby=files-node-archive-loading]")
       assert text(doc, "#files-node-archive-loading[hidden]") == "Loading"
+    end
+
+    test "a busy parent shows a spinner in place of its chevron", %{doc: doc} do
       assert present?(doc, "#files-node-archive .armature-tree-toggle .armature-spinner-ring")
       refute present?(doc, "#files-node-archive .armature-tree-toggle .armature-icon")
-      refute present?(doc, "#files-node-docs[aria-busy]")
+    end
+
+    test "a busy parent reads a supplied loading_text", %{doc: doc} do
       assert text(doc, "#regions-node-archive-loading") == "Chargement"
     end
 
@@ -1031,18 +1161,23 @@ defmodule Armature.Components.OrganismsTest do
       assert text(doc, "#regions-node-scratch-empty") == "Vide"
     end
 
-    test "a parent shows its chevron and an end node keeps the space empty", %{doc: doc} do
+    test "a parent shows its chevron", %{doc: doc} do
       assert present?(
                doc,
                "#files-node-lib > .armature-tree-row > .armature-tree-toggle[aria-hidden=true] .armature-icon"
              )
+    end
 
+    test "an end node keeps the chevron's space empty", %{doc: doc} do
       refute present?(doc, "#files-node-mix .armature-tree-toggle > *")
     end
 
-    test "the Tab stop is the first visible selected node, else the first node", %{doc: doc} do
+    test "the Tab stop is the first visible selected node", %{doc: doc} do
       assert attribute(doc, "#files-node-readme", "tabindex") == "0"
       assert length(LazyHTML.to_tree(LazyHTML.query(doc, "#files [tabindex='0']"))) == 1
+    end
+
+    test "the Tab stop is the first node when none is selected", %{doc: doc} do
       assert attribute(doc, "#regions-node-docs", "tabindex") == "0"
       assert attribute(doc, "#regions-node-lib", "tabindex") == "-1"
     end
@@ -1127,25 +1262,30 @@ defmodule Armature.Components.OrganismsTest do
       assert text(doc, "#files-caption") == "Files"
     end
 
-    test "each visible node is a row with its level, position and set size, named by its first cell",
-         %{doc: doc} do
+    test "each row reports its node's place in the tree", %{doc: doc} do
       assert present?(
                doc,
-               "tr#files-row-docs[aria-level='1'][aria-posinset='1'][aria-setsize='5'][aria-labelledby=files-row-docs-words]"
+               "tr#files-row-docs[aria-level='1'][aria-posinset='1'][aria-setsize='5']"
              )
 
       assert present?(
                doc,
                "tr#files-row-readme[aria-level='2'][aria-posinset='2'][aria-setsize='2']"
              )
+    end
 
+    test "each row is named by its first cell", %{doc: doc} do
+      assert present?(doc, "tr#files-row-docs[aria-labelledby=files-row-docs-words]")
       assert present?(doc, "tr#files-row-docs > th[scope=row]:first-child #files-row-docs-words")
       assert text(doc, "#files-row-docs-words") == "docs"
     end
 
-    test "rows are flat and in order, and a collapsed parent renders no children", %{doc: doc} do
+    test "visible nodes are sibling rows in tree order", %{doc: doc} do
       keys = doc |> LazyHTML.query("#files tbody tr") |> LazyHTML.attribute("data-key")
       assert keys == ~w(docs guide readme lib archive scratch mix)
+    end
+
+    test "a collapsed parent renders no children", %{doc: doc} do
       refute present?(doc, "#files-row-app")
     end
 
@@ -1160,42 +1300,72 @@ defmodule Armature.Components.OrganismsTest do
       assert length(spacers) == 1
     end
 
-    test "every body row has a selected state and a parent row an expanded state", %{doc: doc} do
+    test "a row states whether it is selected", %{doc: doc} do
       assert attribute(doc, "#files-row-readme", "aria-selected") == "true"
-      assert present?(doc, "#files-row-readme.armature-row-selected")
       assert attribute(doc, "#files-row-docs", "aria-selected") == "false"
+    end
+
+    test "the selected row has the selected style", %{doc: doc} do
+      assert present?(doc, "#files-row-readme.armature-row-selected")
+    end
+
+    test "a parent row states whether it is expanded", %{doc: doc} do
       assert attribute(doc, "#files-row-docs", "aria-expanded") == "true"
       assert attribute(doc, "#files-row-lib", "aria-expanded") == "false"
+    end
+
+    test "an end row has no expanded state", %{doc: doc} do
       refute present?(doc, "#files-row-mix[aria-expanded]")
     end
 
-    test "a busy parent row is described by Loading and an empty one by Empty", %{doc: doc} do
-      assert present?(
-               doc,
-               "#files-row-archive[aria-busy=true][aria-describedby=files-row-archive-loading]"
-             )
+    test "an expanded parent row whose children are not loaded is busy", %{doc: doc} do
+      assert present?(doc, "#files-row-archive[aria-busy=true]")
+    end
 
+    test "a busy parent row is described by Loading", %{doc: doc} do
+      assert present?(doc, "#files-row-archive[aria-describedby=files-row-archive-loading]")
       assert text(doc, "#files-row-archive-loading[hidden]") == "Loading"
+    end
+
+    test "a busy parent row shows a spinner", %{doc: doc} do
       assert present?(doc, "#files-row-archive .armature-spinner-ring")
+    end
+
+    test "an expanded parent row with no children is described by Empty", %{doc: doc} do
       assert present?(doc, "#files-row-scratch[aria-describedby=files-row-scratch-empty]")
       assert text(doc, "#files-row-scratch-empty") == "Empty"
+    end
+
+    test "a busy parent row reads a supplied loading_text", %{doc: doc} do
       assert text(doc, "#others-row-archive-loading") == "Chargement"
+    end
+
+    test "an empty parent row reads a supplied empty_text", %{doc: doc} do
       assert text(doc, "#others-row-scratch-empty") == "Vide"
     end
 
-    test "the Tab stop is the selected row, else the first row", %{doc: doc} do
+    test "the Tab stop is the selected row", %{doc: doc} do
       assert attribute(doc, "#files-row-readme", "tabindex") == "0"
       assert attribute(doc, "#files-row-docs", "tabindex") == "-1"
+    end
+
+    test "the Tab stop is the first row when none is selected", %{doc: doc} do
       assert attribute(doc, "#others-row-docs", "tabindex") == "0"
+    end
+
+    test "no body cell is a Tab stop", %{doc: doc} do
       refute present?(doc, "#files tbody :is(th, td)[tabindex='0']")
     end
 
-    test "a sort column has a sort button and the sorted column its direction", %{doc: doc} do
-      assert present?(
-               doc,
-               "#files thead th[aria-sort=ascending] button[phx-click=files-sort][phx-value-key=name]"
-             )
+    test "a sortable column has a button that sends the sort event", %{doc: doc} do
+      assert present?(doc, "#files thead th button[phx-click=files-sort][phx-value-key=name]")
+    end
 
+    test "the sorted column states its direction", %{doc: doc} do
+      assert present?(doc, "#files thead th[aria-sort=ascending] button[phx-value-key=name]")
+    end
+
+    test "an unsortable column's heading is focusable for the hook", %{doc: doc} do
       assert present?(doc, "#files thead th:not([aria-sort])[tabindex='-1'] span")
     end
 
@@ -1237,14 +1407,23 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "keeps the native date input with its label, hint and bounds", %{doc: doc} do
+    test "takes its behaviour from the date picker hook", %{doc: doc} do
       assert present?(doc, "#due-picker[phx-hook=ArmatureDatePicker]")
+    end
 
-      assert present?(
-               doc,
-               "input#due[type=date][name=due][value='2027-03-10'][min='2027-03-05'][max='2027-06-20'][aria-describedby=due-hint]"
-             )
+    test "keeps the native date input", %{doc: doc} do
+      assert present?(doc, "input#due[type=date][name=due][value='2027-03-10']")
+    end
 
+    test "the input carries its bounds", %{doc: doc} do
+      assert present?(doc, "input#due[min='2027-03-05'][max='2027-06-20']")
+    end
+
+    test "the input is described by its hint", %{doc: doc} do
+      assert present?(doc, "input#due[aria-describedby=due-hint]")
+    end
+
+    test "the input is labelled by its label", %{doc: doc} do
       assert text(doc, "label[for=due]") == "Due date"
     end
 
@@ -1262,11 +1441,23 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "button#start-open[title='Pick a start']")
     end
 
-    test "shows the input's month with its date selected and bounds disabled", %{doc: doc} do
+    test "the calendar shows the input's month", %{doc: doc} do
       assert text(doc, "#due-calendar-heading") == "March 2027"
+    end
+
+    test "the calendar selects the input's date", %{doc: doc} do
       assert present?(doc, "#due-calendar [aria-selected=true] > [data-date='2027-03-10']")
+    end
+
+    test "the calendar disables a day before min", %{doc: doc} do
       assert present?(doc, "#due-calendar [data-date='2027-03-04'][aria-disabled=true]")
+    end
+
+    test "the calendar's days send no event", %{doc: doc} do
       refute present?(doc, "#due-calendar [data-date][phx-click]")
+    end
+
+    test "the calendar carries the navigate event", %{doc: doc} do
       assert present?(doc, "#due-calendar[data-navigate-event=due-month]")
     end
 
@@ -1320,19 +1511,25 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "is a named, horizontal tab list on the tabs hook", %{doc: doc} do
+    test "takes its keyboard model from the tabs hook", %{doc: doc} do
       assert present?(doc, "div#beam.armature-tabs[phx-hook=ArmatureTabs]")
-      refute present?(doc, "#beam.armature-tabs-vertical")
-
-      assert present?(
-               doc,
-               "#beam > [role=tablist][aria-label='Runtime graph groups'][aria-orientation=horizontal]"
-             )
     end
 
-    test "renders one tab per slot, in order, with its label", %{doc: doc} do
+    test "is horizontal by default", %{doc: doc} do
+      refute present?(doc, "#beam.armature-tabs-vertical")
+      assert present?(doc, "#beam > [role=tablist][aria-orientation=horizontal]")
+    end
+
+    test "is a tab list named by its label", %{doc: doc} do
+      assert present?(doc, "#beam > [role=tablist][aria-label='Runtime graph groups']")
+    end
+
+    test "each tab shows its label", %{doc: doc} do
       assert text(doc, "#beam-tab-summary") == "Summary"
       assert text(doc, "#beam-tab-memory") == "Memory"
+    end
+
+    test "the first slot is the first tab", %{doc: doc} do
       assert text(doc, "#beam [role=tab]:first-child") == "Summary"
     end
 
@@ -1357,10 +1554,13 @@ defmodule Armature.Components.OrganismsTest do
       end
     end
 
-    test "shows only the selected tab's panel, and renders only its content", %{doc: doc} do
+    test "shows only the selected tab's panel", %{doc: doc} do
       assert present?(doc, "#beam-panel-memory:not([hidden])")
-      assert text(doc, "#beam-panel-memory") == "Memory graphs"
       assert present?(doc, "#beam-panel-summary[hidden]")
+    end
+
+    test "renders only the selected tab's content", %{doc: doc} do
+      assert text(doc, "#beam-panel-memory") == "Memory graphs"
       assert text(doc, "#beam-panel-summary") == ""
     end
 
@@ -1400,10 +1600,12 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "puts errors in an assertive region and other kinds in a polite one", %{doc: doc} do
+    test "puts an error in the assertive region", %{doc: doc} do
       assert text(doc, "#toasts-alerts[role=alert] #toasts-error .armature-notice-body > div") ==
                "Could not publish."
+    end
 
+    test "puts an info toast in the polite region", %{doc: doc} do
       assert text(doc, "#toasts-statuses[role=status] #toasts-info .armature-notice") ==
                "Saved."
     end
@@ -1414,16 +1616,19 @@ defmodule Armature.Components.OrganismsTest do
       refute present?(doc, "#quiet [data-armature-toast]")
     end
 
-    test "shows only the info, success, warning and error flash keys", %{doc: doc} do
+    test "ignores a flash key that is not a toast kind", %{doc: doc} do
       assert doc |> LazyHTML.query("#toasts [data-armature-toast]") |> Enum.count() == 2
     end
 
-    test "gives each kind its notice tone, info the neutral one", %{doc: doc} do
+    test "gives an error the error tone", %{doc: doc} do
       assert present?(doc, "#toasts-error .armature-notice.armature-tone-error")
+    end
+
+    test "gives an info toast the neutral tone", %{doc: doc} do
       assert present?(doc, "#toasts-info .armature-notice.armature-tone-neutral")
     end
 
-    test "orders the kinds warning, success, info in the polite region" do
+    test "orders the polite region from warning through success to info" do
       doc =
         document(fn assigns ->
           ~H"""
@@ -1447,13 +1652,18 @@ defmodule Armature.Components.OrganismsTest do
       refute present?(doc, "#toasts-info[data-armature-sticky]")
     end
 
-    test "names each dismiss button and clears its flash key", %{doc: doc} do
+    test "names a dismiss button Dismiss", %{doc: doc} do
       assert text(doc, "#toasts-info-dismiss .armature-sr-only") == "Dismiss"
+    end
 
-      assert [
-               ["push", %{"event" => "lv:clear-flash", "value" => %{"key" => "info"}}],
-               ["hide", %{"to" => "#toasts-info"}]
-             ] = doc |> attribute("#toasts-info-dismiss", "phx-click") |> JSON.decode!()
+    test "a dismiss button clears its flash key", %{doc: doc} do
+      assert [["push", %{"event" => "lv:clear-flash", "value" => %{"key" => "info"}}], _hide] =
+               doc |> attribute("#toasts-info-dismiss", "phx-click") |> JSON.decode!()
+    end
+
+    test "a dismiss button hides its toast", %{doc: doc} do
+      assert [_push, ["hide", %{"to" => "#toasts-info"}]] =
+               doc |> attribute("#toasts-info-dismiss", "phx-click") |> JSON.decode!()
     end
 
     test "sends the caller's clear event when given one" do
@@ -1518,7 +1728,7 @@ defmodule Armature.Components.OrganismsTest do
       assert present?(doc, "#sort-menu[aria-labelledby=sort-trigger]")
     end
 
-    test "needs a label or text, not both" do
+    test "needs exactly one of label or text" do
       for attrs <- [%{}, %{label: "Sort records", text: "Sort"}] do
         assert_raise ArgumentError, fn ->
           document(
@@ -1555,7 +1765,7 @@ defmodule Armature.Components.OrganismsTest do
       assert doc |> LazyHTML.query("#row-menu [role=menuitem]") |> Enum.count() == 3
     end
 
-    test "an item sends its event and values", %{doc: doc} do
+    test "an item sends its event with its values", %{doc: doc} do
       assert present?(doc, "#rename[phx-click=rename][phx-value-id=R-1]")
     end
 
@@ -1657,8 +1867,10 @@ defmodule Armature.Components.OrganismsTest do
     test "the picker prompts for a destination by default", %{doc: doc} do
       assert text(doc, "#components-choice option[value='']") == "Choose a destination"
     end
+  end
 
-    test "renders a supplied prompt and hint" do
+  describe "grouped_nav given its own words" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -1673,7 +1885,14 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
+      %{doc: doc}
+    end
+
+    test "renders a supplied prompt", %{doc: doc} do
       assert text(doc, "#pages-choice option[value='']") == "Seite wählen"
+    end
+
+    test "renders a supplied hint", %{doc: doc} do
       assert text(doc, "#pages-hint") == "Die Auswahl öffnet die Seite."
     end
   end
@@ -1808,53 +2027,91 @@ defmodule Armature.Components.OrganismsTest do
           )
         )
 
-    test "a feed named by its label, holding articles labelled by their byline and described by their body" do
+    test "carries its load event to the feed hook" do
       doc = feed_with([])
 
       assert attribute(doc, "#activity", "phx-hook") == "ArmatureFeed"
       assert attribute(doc, "#activity", "data-load-event") == "activity-load"
-      assert attribute(doc, "#activity-articles[role=feed]", "aria-label") == "Activity"
-      refute present?(doc, "[role=feed][aria-busy]")
+    end
 
-      article = "#activity-articles > article#activity-article-b[tabindex='0'][data-key=b]"
+    test "is a feed named by its label" do
+      assert attribute(feed_with([]), "#activity-articles[role=feed]", "aria-label") == "Activity"
+    end
+
+    test "is not busy when nothing is loading" do
+      refute present?(feed_with([]), "[role=feed][aria-busy]")
+    end
+
+    test "each article is a Tab stop" do
+      assert present?(
+               feed_with([]),
+               "#activity-articles > article#activity-article-b[tabindex='0']"
+             )
+    end
+
+    test "each article is labelled by its byline" do
+      doc = feed_with([])
+
+      article = "#activity-articles > article#activity-article-b[data-key=b]"
       assert attribute(doc, article, "aria-labelledby") == "activity-article-b-byline"
-      assert attribute(doc, article, "aria-describedby") == "activity-article-b-body"
       assert text(doc, "#activity-article-b-byline") == "Alan"
+    end
+
+    test "each article is described by its body" do
+      doc = feed_with([])
+
+      article = "#activity-articles > article#activity-article-b[data-key=b]"
+      assert attribute(doc, article, "aria-describedby") == "activity-article-b-body"
       assert text(doc, "#activity-article-b-body") == "closed a question"
     end
 
-    test "each article has its position and the feed's size, which is unknown while more can load" do
-      doc = feed_with([])
-      assert attribute(doc, "#activity-article-b", "aria-posinset") == "2"
-      assert attribute(doc, "#activity-article-b", "aria-setsize") == "2"
+    test "each article has its position in the feed" do
+      assert attribute(feed_with([]), "#activity-article-b", "aria-posinset") == "2"
+    end
 
-      for more <- [[more_before: true], [more_after: true]] do
-        doc = feed_with(more)
-        assert attribute(doc, "#activity-article-a", "aria-setsize") == "-1"
+    test "each article has the feed's size" do
+      assert attribute(feed_with([]), "#activity-article-b", "aria-setsize") == "2"
+    end
 
-        assert attribute(
-                 doc,
-                 "#activity",
-                 "data-more-#{if more[:more_before], do: "before", else: "after"}"
-               ) == "true"
+    for more_end <- ~w(before after) do
+      @tag more: [{:"more_#{more_end}", true}]
+      test "the feed's size is unknown while more can load #{more_end}", %{more: more} do
+        assert attribute(feed_with(more), "#activity-article-a", "aria-setsize") == "-1"
+      end
+
+      @tag more: [{:"more_#{more_end}", true}]
+      test "tells the hook that more can load #{more_end}", %{more: more} do
+        assert attribute(feed_with(more), "#activity", "data-more-#{unquote(more_end)}") == "true"
       end
     end
 
-    test "loading makes the feed busy and shows Loading at the end that loads" do
+    test "loading makes the feed busy" do
       doc = feed_with(more_after: true, loading: "after")
       assert attribute(doc, "[role=feed]", "aria-busy") == "true"
+    end
+
+    test "loading more after shows Loading only below the articles" do
+      doc = feed_with(more_after: true, loading: "after")
       assert text(doc, "#activity-loading-after [role=status]") == "Loading"
       refute present?(doc, "#activity-loading-before")
       assert present?(doc, "#activity-articles + #activity-loading-after")
+    end
 
+    test "loading more before shows its loading row only above the articles" do
       doc = feed_with(more_before: true, loading: "before")
       assert present?(doc, "#activity-loading-before + #activity-articles")
       refute present?(doc, "#activity-loading-after")
     end
 
-    test "No items shows only when there are no articles and no more to load" do
+    test "a feed without articles shows No items" do
       assert text(feed_with(articles: []), "#activity-empty") == "No items"
+    end
+
+    test "a feed without articles hides No items while more can load" do
       refute present?(feed_with(articles: [], more_after: true), "#activity-empty")
+    end
+
+    test "a feed with articles hides No items" do
       refute present?(feed_with([]), "#activity-empty")
     end
 
@@ -1885,8 +2142,8 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
-  describe "composer" do
-    test "a labelled text area with the hook and hint, then a send button that submits" do
+  describe "composer on a form field" do
+    setup do
       form = Phoenix.Component.to_form(%{"text" => "Hello"}, as: :compose)
 
       doc =
@@ -1898,23 +2155,48 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
+      %{doc: doc}
+    end
+
+    test "the text area is labelled by its label", %{doc: doc} do
       assert text(doc, ".armature-composer label[for=compose_text]") == "Message to Ada"
+    end
+
+    test "the text area takes its keyboard model from the composer hook", %{doc: doc} do
       assert attribute(doc, "textarea#compose_text", "phx-hook") == "ArmatureComposer"
+    end
+
+    test "the text area takes its name from the field", %{doc: doc} do
       assert attribute(doc, "textarea#compose_text", "name") == "compose[text]"
+    end
+
+    test "the text area shows the field's value", %{doc: doc} do
+      assert text(doc, "textarea#compose_text") == "Hello"
+    end
+
+    test "the text area takes a maxlength", %{doc: doc} do
       assert attribute(doc, "textarea#compose_text", "maxlength") == "8000"
+    end
+
+    test "the text area is described by the keyboard hint", %{doc: doc} do
       assert attribute(doc, "textarea#compose_text", "aria-describedby") == "compose_text-hint"
       assert text(doc, "#compose_text-hint") == "Enter sends. Shift+Enter starts a new line."
-      assert text(doc, "textarea#compose_text") == "Hello"
+    end
 
+    test "the send button submits the form", %{doc: doc} do
       assert present?(
                doc,
                ".armature-composer-actions > button#compose_text-send[type=submit]:not([disabled])"
              )
-
-      assert text(doc, "#compose_text-send") == "Send"
     end
 
-    test "its words are parameters, and send_disabled disables the button" do
+    test "the send button reads Send", %{doc: doc} do
+      assert text(doc, "#compose_text-send") == "Send"
+    end
+  end
+
+  describe "composer given its options" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -1930,13 +2212,31 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
-      assert text(doc, "#box-hint") == "Entrée envoie."
-      assert text(doc, "#box-send") == "Envoyer"
-      assert present?(doc, "#box-send[disabled]")
-      assert attribute(doc, "#box", "aria-describedby") == "box-hint box-errors"
-      assert attribute(doc, "#box", "aria-invalid") == "true"
+      %{doc: doc}
     end
 
+    test "reads a supplied hint_text", %{doc: doc} do
+      assert text(doc, "#box-hint") == "Entrée envoie."
+    end
+
+    test "the send button reads a supplied send_text", %{doc: doc} do
+      assert text(doc, "#box-send") == "Envoyer"
+    end
+
+    test "send_disabled disables the send button", %{doc: doc} do
+      assert present?(doc, "#box-send[disabled]")
+    end
+
+    test "is described by its hint before its errors", %{doc: doc} do
+      assert attribute(doc, "#box", "aria-describedby") == "box-hint box-errors"
+    end
+
+    test "is invalid when it has errors", %{doc: doc} do
+      assert attribute(doc, "#box", "aria-invalid") == "true"
+    end
+  end
+
+  describe "composer" do
     test "needs an id when no form field is given" do
       assert_raise ArgumentError, ~r/composer requires an id/, fn ->
         document(fn assigns ->
@@ -1976,42 +2276,59 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc}
     end
 
-    test "is a list named by its label and described by a visible hint", %{doc: doc} do
+    test "is a list named by its label", %{doc: doc} do
       assert attribute(doc, "ol#queues-list[role=list]", "aria-label") == "Queue order"
+    end
+
+    test "is described by a visible hint", %{doc: doc} do
       assert attribute(doc, "#queues-list", "aria-describedby") == "queues-hint"
       assert text(doc, "p#queues-hint.armature-hint") =~ "To move an item, press Space or Enter"
     end
 
-    test "each item is a list item in the given order, with its position and label", %{doc: doc} do
-      assert present?(
-               doc,
-               "#queues-list > li#q-inbox[data-armature-position='1'][data-label=Inbox]"
-             )
+    test "each item is a list item with its position in the given order", %{doc: doc} do
+      assert present?(doc, "#queues-list > li#q-inbox[data-armature-position='1']")
+      assert present?(doc, "#queues-list > li#q-invoices[data-armature-position='2']")
+    end
 
-      assert present?(
-               doc,
-               "#queues-list > li#q-invoices[data-armature-position='2'][data-label=Invoices]"
-             )
+    test "each item carries its label for the hook", %{doc: doc} do
+      assert present?(doc, "#queues-list > li#q-inbox[data-label=Inbox]")
+      assert present?(doc, "#queues-list > li#q-invoices[data-label=Invoices]")
+    end
 
+    test "an item renders the caller's content", %{doc: doc} do
       assert text(doc, "#q-inbox .armature-reorderable-content em") == "12 open"
     end
 
-    test "each item has a move button, a toggle named for it and described by the hint", %{
-      doc: doc
-    } do
-      button = "#q-invoices > button#q-invoices-move[data-armature-move][aria-pressed=false]"
-      assert text(doc, "#{button} .armature-sr-only") == "Move Invoices"
-      assert attribute(doc, button, "aria-describedby") == "queues-hint"
+    test "each item's move button is an unpressed toggle", %{doc: doc} do
+      assert present?(
+               doc,
+               "#q-invoices > button#q-invoices-move[data-armature-move][aria-pressed=false]"
+             )
+    end
+
+    test "each item's move button is named for it", %{doc: doc} do
+      assert text(doc, "#q-invoices-move .armature-sr-only") == "Move Invoices"
+    end
+
+    test "each item's move button is described by the hint", %{doc: doc} do
+      assert attribute(doc, "#q-invoices-move", "aria-describedby") == "queues-hint"
+    end
+
+    test "the move button's icon is decorative", %{doc: doc} do
       assert present?(doc, "#q-invoices-move .armature-icon[aria-hidden=true]")
     end
 
-    test "carries the hook, the event and the announcement words", %{doc: doc} do
+    test "carries its reorder event to the reorderable list hook", %{doc: doc} do
       assert attribute(doc, "#queues", "phx-hook") == "ArmatureReorderableList"
       assert attribute(doc, "#queues", "data-reorder-event") == "reorder"
+    end
 
+    test "carries the words that announce a move", %{doc: doc} do
       assert attribute(doc, "#queues", "data-moved") ==
                "Moved %{label} to position %{position} of %{count}."
+    end
 
+    test "carries the words that announce a cancelled move", %{doc: doc} do
       assert attribute(doc, "#queues", "data-cancelled") =~ "is back at position"
     end
 
@@ -2060,15 +2377,21 @@ defmodule Armature.Components.OrganismsTest do
       %{doc: doc, upload: upload}
     end
 
-    test "is a group named by its title and described by its hint", %{doc: doc} do
+    test "is a group named by its title", %{doc: doc} do
       assert present?(doc, "#documents[role=group][aria-labelledby=documents-title]")
       assert text(doc, "#documents-title") == "Drop files here"
+    end
+
+    test "is described by its hint", %{doc: doc} do
       assert attribute(doc, "#documents", "aria-describedby") == "documents-hint"
       assert text(doc, "#documents-hint") == "PDF, up to 2 MB."
     end
 
-    test "is the upload's drop target, with the drop zone hook", %{doc: doc, upload: upload} do
+    test "is the upload's drop target", %{doc: doc, upload: upload} do
       assert attribute(doc, "#documents", "phx-drop-target") == upload.ref
+    end
+
+    test "takes its behaviour from the drop zone hook", %{doc: doc} do
       assert attribute(doc, "#documents", "phx-hook") == "ArmatureDropZone"
     end
 
@@ -2088,11 +2411,17 @@ defmodule Armature.Components.OrganismsTest do
       refute present?(doc, "#documents input[aria-invalid]")
     end
 
-    test "errors describe the group and the control, and make it invalid", %{doc: doc} do
+    test "errors describe the group", %{doc: doc} do
       assert attribute(doc, "#refused", "aria-describedby") == "refused-errors"
-      assert attribute(doc, "#refused input[type=file]", "aria-describedby") == "refused-errors"
-      assert present?(doc, "#refused input[aria-invalid=true]")
       assert text(doc, "#refused-errors") == "Attach up to two files."
+    end
+
+    test "errors describe the control", %{doc: doc} do
+      assert attribute(doc, "#refused input[type=file]", "aria-describedby") == "refused-errors"
+    end
+
+    test "errors make the control invalid", %{doc: doc} do
+      assert present?(doc, "#refused input[aria-invalid=true]")
     end
 
     test "every word is a parameter", %{doc: doc} do
@@ -2106,8 +2435,8 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
-  describe "attachments" do
-    test "a named group holding a list of files, a ready file with an href named by a link" do
+  describe "attachments with ready files" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -2118,16 +2447,53 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
-      assert attribute(doc, "#files[role=group][tabindex='-1']", "aria-label") == "Files"
-      assert attribute(doc, "#files", "phx-hook") == "ArmatureAttachments"
-      assert attribute(doc, "#files > ul > li#f1 a#f1-name", "href") == "/files/a.pdf"
-      assert text(doc, "#f1 .armature-attachment-details") =~ ~r/PDF\s+2 MB/
-      assert text(doc, "#f2 span#f2-name") == "b.pdf"
-      refute present?(doc, "#f2 a, #f2 .armature-attachment-details, #f1 button, #files-empty")
-      assert present?(doc, "#f1.armature-attachment-ready > .armature-icon")
+      %{doc: doc}
     end
 
-    test "an upload is progress named by the uploading words; an error has its words and the alert icon" do
+    test "is a focusable group named by its label", %{doc: doc} do
+      assert attribute(doc, "#files[role=group][tabindex='-1']", "aria-label") == "Files"
+    end
+
+    test "takes its behaviour from the attachments hook", %{doc: doc} do
+      assert attribute(doc, "#files", "phx-hook") == "ArmatureAttachments"
+    end
+
+    test "holds its files in a list", %{doc: doc} do
+      assert present?(doc, "#files > ul > li#f1")
+    end
+
+    test "a file with an href is named by a link", %{doc: doc} do
+      assert attribute(doc, "#files > ul > li#f1 a#f1-name", "href") == "/files/a.pdf"
+    end
+
+    test "a file without an href is named by plain text", %{doc: doc} do
+      assert text(doc, "#f2 span#f2-name") == "b.pdf"
+      refute present?(doc, "#f2 a")
+    end
+
+    test "a file's details give its kind before its size", %{doc: doc} do
+      assert text(doc, "#f1 .armature-attachment-details") =~ ~r/PDF\s+2 MB/
+    end
+
+    test "a file given no kind or size has no details", %{doc: doc} do
+      refute present?(doc, "#f2 .armature-attachment-details")
+    end
+
+    test "a file has no button without a remove event", %{doc: doc} do
+      refute present?(doc, "#f1 button")
+    end
+
+    test "a group with files shows no empty words", %{doc: doc} do
+      refute present?(doc, "#files-empty")
+    end
+
+    test "a ready file shows an icon", %{doc: doc} do
+      assert present?(doc, "#f1.armature-attachment-ready > .armature-icon")
+    end
+  end
+
+  describe "attachments with unfinished files" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -2139,15 +2505,68 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
-      assert text(doc, "#up-progress-label") == "Envoi de photo.jpg"
-      assert attribute(doc, "#up-progress-bar", "value") == "40"
-      refute present?(doc, "#up a, #up-name, #bad a")
-      refute present?(doc, "#busy-progress-bar[value]")
-      assert text(doc, "#bad-name") == "big.xlsx"
-      assert text(doc, "#bad .armature-attachment-error-words") == "Too large."
-      assert present?(doc, "#bad.armature-attachment-error")
+      %{doc: doc}
     end
 
+    test "an upload's progress is named by the uploading words", %{doc: doc} do
+      assert text(doc, "#up-progress-label") == "Envoi de photo.jpg"
+    end
+
+    test "an upload's progress bar has its value", %{doc: doc} do
+      assert attribute(doc, "#up-progress-bar", "value") == "40"
+    end
+
+    test "an upload without a known progress has no value", %{doc: doc} do
+      refute present?(doc, "#busy-progress-bar[value]")
+    end
+
+    test "an upload has no link", %{doc: doc} do
+      refute present?(doc, "#up a")
+    end
+
+    test "an upload has no name element beside its progress", %{doc: doc} do
+      refute present?(doc, "#up-name")
+    end
+
+    test "a failed file has no link", %{doc: doc} do
+      refute present?(doc, "#bad a")
+    end
+
+    test "a failed file keeps its name", %{doc: doc} do
+      assert text(doc, "#bad-name") == "big.xlsx"
+    end
+
+    test "a failed file shows its error words", %{doc: doc} do
+      assert text(doc, "#bad .armature-attachment-error-words") == "Too large."
+    end
+
+    test "a failed file has the error style", %{doc: doc} do
+      assert present?(doc, "#bad.armature-attachment-error")
+    end
+  end
+
+  describe "attachments without files" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Organisms.attachments id="files" label="Files" empty_text="Aucun fichier." />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "renders no list", %{doc: doc} do
+      refute present?(doc, "#files ul")
+    end
+
+    test "shows its empty words", %{doc: doc} do
+      assert text(doc, "#files > #files-empty") == "Aucun fichier."
+    end
+  end
+
+  describe "attachments" do
     test "a remove event gives every file a remove button named by its words" do
       doc =
         document(fn assigns ->
@@ -2169,22 +2588,10 @@ defmodule Armature.Components.OrganismsTest do
       assert attribute(doc, "#f1-name", "data-armature-attachment-control") == "open"
       assert text(doc, "#f1-remove .armature-sr-only") == "Retirer a.pdf"
     end
-
-    test "with no files the group shows its empty words and no list" do
-      doc =
-        document(fn assigns ->
-          ~H"""
-          <Organisms.attachments id="files" label="Files" empty_text="Aucun fichier." />
-          """
-        end)
-
-      refute present?(doc, "#files ul")
-      assert text(doc, "#files > #files-empty") == "Aucun fichier."
-    end
   end
 
-  describe "conversation" do
-    test "a focusable log named by its label, with each message in a row carrying its id" do
+  describe "conversation with messages" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -2200,15 +2607,36 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
-      assert attribute(doc, "#chat", "phx-hook") == "ArmatureConversation"
-      assert attribute(doc, "#chat-log[role=log][tabindex='0']", "aria-label") == "Messages"
-      refute present?(doc, "#chat-log[phx-update]")
-      assert present?(doc, "#chat-log > #chat-a.armature-conversation-row > article")
-      assert text(doc, "#chat-b article .armature-message-words") == "Hi"
-      assert text(doc, "#chat-log > #chat-empty") == "Nothing has been said yet."
+      %{doc: doc}
     end
 
-    test "the jump control is a hidden button outside the log, with its words as parameters" do
+    test "takes its behaviour from the conversation hook", %{doc: doc} do
+      assert attribute(doc, "#chat", "phx-hook") == "ArmatureConversation"
+    end
+
+    test "is a focusable log named by its label", %{doc: doc} do
+      assert attribute(doc, "#chat-log[role=log][tabindex='0']", "aria-label") == "Messages"
+    end
+
+    test "a list of messages needs no phx-update", %{doc: doc} do
+      refute present?(doc, "#chat-log[phx-update]")
+    end
+
+    test "each message is in a row carrying its id", %{doc: doc} do
+      assert present?(doc, "#chat-log > #chat-a.armature-conversation-row > article")
+    end
+
+    test "each row renders its message", %{doc: doc} do
+      assert text(doc, "#chat-b article .armature-message-words") == "Hi"
+    end
+
+    test "the log carries its empty words while it has messages", %{doc: doc} do
+      assert text(doc, "#chat-log > #chat-empty") == "Nothing has been said yet."
+    end
+  end
+
+  describe "conversation given its own words" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -2227,15 +2655,39 @@ defmodule Armature.Components.OrganismsTest do
           """
         end)
 
-      assert present?(doc, "#chat > #chat-jump-bar[hidden] > button#chat-jump[type=button]")
-      refute present?(doc, "#chat-log #chat-jump")
-      assert text(doc, "#chat-jump-words") == "Aller au plus récent"
-      assert attribute(doc, "#chat", "data-jump-text") == "Aller au plus récent"
-      assert attribute(doc, "#chat", "data-new-message-text") == "1 nouveau message"
-      assert attribute(doc, "#chat", "data-new-messages-text") == "%{count} nouveaux messages"
-      assert text(doc, "#chat-empty") == "Rien encore."
+      %{doc: doc}
     end
 
+    test "the jump control is a hidden button", %{doc: doc} do
+      assert present?(doc, "#chat > #chat-jump-bar[hidden] > button#chat-jump[type=button]")
+    end
+
+    test "the jump control is outside the log", %{doc: doc} do
+      refute present?(doc, "#chat-log #chat-jump")
+    end
+
+    test "the jump control reads a supplied jump_text", %{doc: doc} do
+      assert text(doc, "#chat-jump-words") == "Aller au plus récent"
+    end
+
+    test "carries a supplied jump_text to the hook", %{doc: doc} do
+      assert attribute(doc, "#chat", "data-jump-text") == "Aller au plus récent"
+    end
+
+    test "carries a supplied new_message_text to the hook", %{doc: doc} do
+      assert attribute(doc, "#chat", "data-new-message-text") == "1 nouveau message"
+    end
+
+    test "carries a supplied new_messages_text to the hook", %{doc: doc} do
+      assert attribute(doc, "#chat", "data-new-messages-text") == "%{count} nouveaux messages"
+    end
+
+    test "an empty log reads a supplied empty_text", %{doc: doc} do
+      assert text(doc, "#chat-empty") == "Rien encore."
+    end
+  end
+
+  describe "conversation" do
     test "a stream fills the log through phx-update with the stream's ids" do
       socket =
         Phoenix.LiveView.stream(

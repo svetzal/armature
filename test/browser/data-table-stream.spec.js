@@ -42,10 +42,15 @@ test('Tab enters the grid on the selected row', async ({ page }) => {
   await expect(label(page, 'R-001')).toBeFocused();
 });
 
-test('Down moves to the next row and selects it', async ({ page }) => {
+test('Down moves focus to the next row', async ({ page }) => {
   await tabIntoGrid(page);
   await page.keyboard.press('ArrowDown');
   await expect(label(page, 'R-002')).toBeFocused();
+});
+
+test('Down selects the row it moves to', async ({ page }) => {
+  await tabIntoGrid(page);
+  await page.keyboard.press('ArrowDown');
   await expect(row(page, 'R-002')).toHaveAttribute('aria-selected', 'true');
   await expect(row(page, 'R-001')).toHaveAttribute('aria-selected', 'false');
 });
@@ -64,15 +69,23 @@ test('Ctrl+End reaches the last streamed cell', async ({ page }) => {
   await expect(cell(page, 'R-005', 1)).toBeFocused();
 });
 
-test('a sort heading re-streams the rows and keeps focus', async ({ page }) => {
-  await tabIntoGrid(page);
-  await page.keyboard.press('Control+Home');
-  await page.keyboard.press('Enter');
-  await expect(header(page, 0)).toHaveAttribute('aria-sort', 'descending');
-  await expect.poll(() => bodyIds(page)).toEqual(
-    ['R-005', 'R-004', 'R-003', 'R-002', 'R-001', 'R-006'].map(id => `example_stream_records-${id}`)
-  );
-  await expect(header(page, 0).locator('button')).toBeFocused();
+test.describe('Enter on a sort heading', () => {
+  test.beforeEach(async ({ page }) => {
+    await tabIntoGrid(page);
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => bodyIds(page)).toEqual(
+      ['R-005', 'R-004', 'R-003', 'R-002', 'R-001', 'R-006'].map(id => `example_stream_records-${id}`)
+    );
+  });
+
+  test('re-streams the rows in the order it reports', async ({ page }) => {
+    await expect(header(page, 0)).toHaveAttribute('aria-sort', 'descending');
+  });
+
+  test('keeps focus', async ({ page }) => {
+    await expect(header(page, 0).locator('button')).toBeFocused();
+  });
 });
 
 test('a click on a row selects it', async ({ page }) => {
@@ -94,9 +107,13 @@ test.describe('with every row removed', () => {
     await expect(grid(page)).toBeHidden();
   });
 
-  test('rows put back bring the table back and hide the words', async ({ page }) => {
+  test('rows put back bring the table back', async ({ page }) => {
     await page.locator('#example-stream-restore').click();
     await expect(row(page, 'R-006')).toBeVisible();
+  });
+
+  test('rows put back hide the words', async ({ page }) => {
+    await page.locator('#example-stream-restore').click();
     await expect(empty(page)).toBeHidden();
   });
 });

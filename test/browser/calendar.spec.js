@@ -19,40 +19,68 @@ async function focusDay(page, iso, ...keys) {
 }
 
 test.describe('semantics', () => {
-  test('a grid labelled by the month heading, which is a polite live region', async ({ page }) => {
+  test('the month heading names the grid', async ({ page }) => {
     await expect(page.getByRole('grid', { name: 'March 2027' })).toBeVisible();
+  });
+
+  test('the month heading is a polite live region', async ({ page }) => {
     await expect(heading(page)).toHaveAttribute('aria-live', 'polite');
   });
 
-  test('the week starts on Sunday, with the full weekday names as abbreviations', async ({ page }) => {
+  test('the week starts on Sunday', async ({ page }) => {
     const headers = page.locator('#example-calendar-grid th');
     await expect(headers).toHaveText(['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
+  });
+
+  test('a weekday header has the full weekday name as its abbreviation', async ({ page }) => {
+    const headers = page.locator('#example-calendar-grid th');
     await expect(headers.first()).toHaveAttribute('abbr', 'Sunday');
   });
 
-  test('today is the current date, and days outside the bounds are disabled', async ({ page }) => {
+  test('today is the current date', async ({ page }) => {
     await expect(day(page, '2027-03-18')).toHaveAttribute('aria-current', 'date');
+  });
+
+  test('the day before min is disabled', async ({ page }) => {
     await expect(day(page, '2027-03-04')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('min is not disabled', async ({ page }) => {
     await expect(day(page, '2027-03-05')).not.toHaveAttribute('aria-disabled', /.*/);
   });
 
-  test('the adjacent months fill the first and last weeks as hidden numbers, not buttons', async ({ page }) => {
+  test('the days of the adjacent months are not buttons', async ({ page }) => {
     await expect(day(page, '2027-02-28')).toHaveCount(0);
     await expect(day(page, '2027-04-01')).toHaveCount(0);
+  });
+
+  test('the numbers of the adjacent months fill the weeks at either end', async ({ page }) => {
     const outside = page.locator('#example-calendar-grid .armature-calendar-outside');
     await expect(outside).toHaveText(['28', '1', '2', '3']);
+  });
+
+  test('the numbers of the adjacent months are hidden from assistive technology', async ({ page }) => {
+    const outside = page.locator('#example-calendar-grid .armature-calendar-outside');
+    await expect(outside).toHaveCount(4);
     for (const cell of await outside.all()) await expect(cell).toHaveAttribute('aria-hidden', 'true');
   });
 });
 
 test.describe('Tab', () => {
-  test('Previous month, Next month and the grid are three Tab stops, the grid on today', async ({ page }) => {
+  test('Tab moves from Previous month to Next month', async ({ page }) => {
     await previous(page).focus();
     await page.keyboard.press('Tab');
     await expect(next(page)).toBeFocused();
+  });
+
+  test('Tab moves from Next month to today in the grid', async ({ page }) => {
+    await next(page).focus();
     await page.keyboard.press('Tab');
     await expect(day(page, '2027-03-18')).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
+  });
+
+  test('Shift+Tab moves from the grid to Next month', async ({ page }) => {
+    await focusDay(page, '2027-03-18', 'Shift+Tab');
     await expect(next(page)).toBeFocused();
   });
 
@@ -65,12 +93,11 @@ test.describe('Tab', () => {
     await expect(page.locator('#example-calendar-grid [tabindex="0"]')).toHaveCount(1);
   });
 
-  test('in a month without today or a chosen day, the Tab stop is the first enabled day', async ({ page }) => {
+  test('the Tab stop is the first enabled day in a month without today or a chosen day', async ({ page }) => {
     await next(page).click();
     await expect(heading(page)).toHaveText('April 2027');
     await expect(day(page, '2027-04-01')).toHaveAttribute('tabindex', '0');
   });
-
 });
 
 test.describe('arrows', () => {
@@ -80,21 +107,42 @@ test.describe('arrows', () => {
     ['ArrowDown', '2027-03-25'],
     ['ArrowUp', '2027-03-11'],
   ]) {
-    test(`${key} from 18 March moves to ${target} and makes it the Tab stop`, async ({ page }) => {
+    test(`${key} from 18 March moves focus to ${target}`, async ({ page }) => {
       await focusDay(page, '2027-03-18', key);
       await expect(day(page, target)).toBeFocused();
+    });
+
+    test(`${key} from 18 March moves the Tab stop to ${target}`, async ({ page }) => {
+      await focusDay(page, '2027-03-18', key);
       await expect(day(page, target)).toHaveAttribute('tabindex', '0');
       await expect(day(page, '2027-03-18')).toHaveAttribute('tabindex', '-1');
     });
   }
 
-  test('a move into the next month shows it and keeps focus on the day', async ({ page }) => {
-    await focusDay(page, '2027-03-25', 'ArrowDown');
-    await expect(heading(page)).toHaveText('April 2027');
-    await expect(day(page, '2027-04-01')).toBeFocused();
-    await page.keyboard.press('ArrowLeft');
-    await expect(heading(page)).toHaveText('March 2027');
-    await expect(day(page, '2027-03-31')).toBeFocused();
+  test.describe('across months', () => {
+    test.beforeEach(async ({ page }) => {
+      await focusDay(page, '2027-03-25', 'ArrowDown');
+    });
+
+    test('a move into the next month shows that month', async ({ page }) => {
+      await expect(heading(page)).toHaveText('April 2027');
+    });
+
+    test('a move into the next month keeps focus on the day', async ({ page }) => {
+      await expect(day(page, '2027-04-01')).toBeFocused();
+    });
+
+    test('a move into the previous month shows that month', async ({ page }) => {
+      await expect(day(page, '2027-04-01')).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(heading(page)).toHaveText('March 2027');
+    });
+
+    test('a move into the previous month keeps focus on the day', async ({ page }) => {
+      await expect(day(page, '2027-04-01')).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(day(page, '2027-03-31')).toBeFocused();
+    });
   });
 
   test('a disabled day is reachable', async ({ page }) => {
@@ -104,10 +152,13 @@ test.describe('arrows', () => {
 });
 
 test.describe('Home and End', () => {
-  test('Home goes to Sunday and End to Saturday of the week', async ({ page }) => {
+  test('Home goes to Sunday of the week', async ({ page }) => {
     await focusDay(page, '2027-03-18', 'Home');
     await expect(day(page, '2027-03-14')).toBeFocused();
-    await page.keyboard.press('End');
+  });
+
+  test('End goes to Saturday of the week', async ({ page }) => {
+    await focusDay(page, '2027-03-14', 'End');
     await expect(day(page, '2027-03-20')).toBeFocused();
   });
 
@@ -119,9 +170,14 @@ test.describe('Home and End', () => {
 });
 
 test.describe('Page Up and Page Down', () => {
-  test('Page Down and Page Up move by a month to the same day', async ({ page }) => {
+  test('Page Down moves to the same day of the next month', async ({ page }) => {
     await focusDay(page, '2027-03-18', 'PageDown');
     await expect(heading(page)).toHaveText('April 2027');
+    await expect(day(page, '2027-04-18')).toBeFocused();
+  });
+
+  test('Page Up moves to the same day of the previous month', async ({ page }) => {
+    await focusDay(page, '2027-03-18', 'PageDown');
     await expect(day(page, '2027-04-18')).toBeFocused();
     await page.keyboard.press('PageUp');
     await expect(heading(page)).toHaveText('March 2027');
@@ -151,11 +207,16 @@ test.describe('quick presses', () => {
 
 test.describe('choosing', () => {
   for (const key of ['Enter', ' ']) {
-    test(`${key === ' ' ? 'Space' : key} chooses the focused day and keeps focus on it`, async ({ page }) => {
+    test(`${key === ' ' ? 'Space' : key} chooses the focused day`, async ({ page }) => {
+      await focusDay(page, '2027-03-18', 'ArrowRight', key);
+      await expect(status(page)).toHaveText('Chosen: 2027-03-19.');
+      await expect(day(page, '2027-03-19').locator('xpath=..')).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test(`${key === ' ' ? 'Space' : key} keeps focus on the day it chooses`, async ({ page }) => {
       await focusDay(page, '2027-03-18', 'ArrowRight', key);
       await expect(status(page)).toHaveText('Chosen: 2027-03-19.');
       await expect(day(page, '2027-03-19')).toBeFocused();
-      await expect(day(page, '2027-03-19').locator('xpath=..')).toHaveAttribute('aria-selected', 'true');
     });
 
     test(`${key === ' ' ? 'Space' : key} on a disabled day does nothing`, async ({ page }) => {
@@ -178,18 +239,36 @@ test.describe('choosing', () => {
 
 test.describe('month buttons', () => {
   for (const key of ['Enter', ' ']) {
-    test(`${key === ' ' ? 'Space' : key} on a month button shows that month and keeps focus`, async ({ page }) => {
+    test(`${key === ' ' ? 'Space' : key} on Next month shows the next month`, async ({ page }) => {
+      await next(page).focus();
+      await page.keyboard.press(key);
+      await expect(heading(page)).toHaveText('April 2027');
+    });
+
+    test(`${key === ' ' ? 'Space' : key} on Next month keeps focus on the button`, async ({ page }) => {
       await next(page).focus();
       await page.keyboard.press(key);
       await expect(heading(page)).toHaveText('April 2027');
       await expect(next(page)).toBeFocused();
+    });
+
+    test(`${key === ' ' ? 'Space' : key} on Previous month shows the previous month`, async ({ page }) => {
+      await next(page).click();
+      await expect(heading(page)).toHaveText('April 2027');
+      await previous(page).focus();
+      await page.keyboard.press(key);
+      await expect(heading(page)).toHaveText('March 2027');
+    });
+
+    test(`${key === ' ' ? 'Space' : key} on Previous month keeps focus on the button`, async ({ page }) => {
+      await next(page).click();
+      await expect(heading(page)).toHaveText('April 2027');
       await previous(page).focus();
       await page.keyboard.press(key);
       await expect(heading(page)).toHaveText('March 2027');
       await expect(previous(page)).toBeFocused();
     });
   }
-
 });
 
 // March 2027 holds min, 5 March; June 2027 holds max, 20 June.
@@ -201,18 +280,25 @@ async function showJune(page) {
 }
 
 test.describe('month buttons at the bounds', () => {
-  test('in the month of min, Previous month is disabled and Next month is not', async ({ page }) => {
+  test('Previous month is disabled in the month of min', async ({ page }) => {
     await expect(previous(page)).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('Next month is not disabled in the month of min', async ({ page }) => {
     await expect(next(page)).not.toHaveAttribute('aria-disabled', /.*/);
   });
 
-  test('in the month of max, Next month is disabled and Previous month is not', async ({ page }) => {
+  test('Next month is disabled in the month of max', async ({ page }) => {
     await showJune(page);
     await expect(next(page)).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('Previous month is not disabled in the month of max', async ({ page }) => {
+    await showJune(page);
     await expect(previous(page)).not.toHaveAttribute('aria-disabled', /.*/);
   });
 
-  test('between the bounds, neither is disabled', async ({ page }) => {
+  test('neither month button is disabled between the bounds', async ({ page }) => {
     await next(page).click();
     await expect(heading(page)).toHaveText('April 2027');
     await expect(previous(page)).not.toHaveAttribute('aria-disabled', /.*/);
@@ -282,7 +368,7 @@ test.describe('keys at the bounds', () => {
     await expect(day(page, '2027-03-05')).toBeFocused();
   });
 
-  test('Shift+Page Up goes no earlier than min, in its month', async ({ page }) => {
+  test('Shift+Page Up goes no earlier than min', async ({ page }) => {
     await showJune(page);
     await focusDay(page, '2027-06-18', 'Shift+PageUp');
     await expect(heading(page)).toHaveText('March 2027');
@@ -296,13 +382,13 @@ test.describe('keys at the bounds', () => {
     await expect(day(page, '2027-06-20')).toBeFocused();
   });
 
-  test('Shift+Page Down goes no later than max, in its month', async ({ page }) => {
+  test('Shift+Page Down goes no later than max', async ({ page }) => {
     await focusDay(page, '2027-03-18', 'Shift+PageDown');
     await expect(heading(page)).toHaveText('June 2027');
     await expect(day(page, '2027-06-20')).toBeFocused();
   });
 
-  test('Page Up into the month of min keeps the same day, disabled but reachable', async ({ page }) => {
+  test('Page Up into the month of min reaches the same day when it is disabled', async ({ page }) => {
     await next(page).click();
     await expect(heading(page)).toHaveText('April 2027');
     await focusDay(page, '2027-04-02', 'PageUp');
@@ -317,7 +403,7 @@ test.describe('keys at the bounds', () => {
     ['ArrowUp', '2027-03-03', 'Up on 3 March'],
     ['Home', '2027-03-01', 'Home on 1 March'],
   ]) {
-    test(`${label} does nothing, as February has no day in the bounds`, async ({ page }) => {
+    test(`${label} does nothing because February has no day in the bounds`, async ({ page }) => {
       await focusDay(page, from, key);
       await expect(heading(page)).toHaveText('March 2027');
       await expect(day(page, from)).toBeFocused();
@@ -329,7 +415,7 @@ test.describe('keys at the bounds', () => {
     ['ArrowDown', '2027-06-28', 'Down on 28 June'],
     ['End', '2027-06-30', 'End on 30 June'],
   ]) {
-    test(`${label} does nothing, as July has no day in the bounds`, async ({ page }) => {
+    test(`${label} does nothing because July has no day in the bounds`, async ({ page }) => {
       await showJune(page);
       await focusDay(page, from, key);
       await expect(heading(page)).toHaveText('June 2027');
@@ -373,14 +459,24 @@ test.describe('appearance', () => {
     expect(shadow).toContain(cue);
   });
 
-  test('the selected day has the accent fill and on-accent words', async ({ page }) => {
-    await focusDay(page, '2027-03-19', 'Enter');
-    await expect(status(page)).toHaveText('Chosen: 2027-03-19.');
-    await page.mouse.move(0, 0);
-    const accent = await tokenValue(calendar(page), 'background-color', '--armature-accent');
-    const onAccent = await tokenValue(calendar(page), 'color', '--armature-on-accent');
-    const style = await day(page, '2027-03-19').evaluate(el => ({ fill: getComputedStyle(el).backgroundColor, words: getComputedStyle(el).color }));
-    expect(style).toEqual({ fill: accent, words: onAccent });
+  test.describe('the selected day', () => {
+    test.beforeEach(async ({ page }) => {
+      await focusDay(page, '2027-03-19', 'Enter');
+      await expect(status(page)).toHaveText('Chosen: 2027-03-19.');
+      await page.mouse.move(0, 0);
+    });
+
+    test('the selected day has the accent fill', async ({ page }) => {
+      const accent = await tokenValue(calendar(page), 'background-color', '--armature-accent');
+      const fill = await day(page, '2027-03-19').evaluate(el => getComputedStyle(el).backgroundColor);
+      expect(fill).toBe(accent);
+    });
+
+    test('the selected day has on-accent words', async ({ page }) => {
+      const onAccent = await tokenValue(calendar(page), 'color', '--armature-on-accent');
+      const words = await day(page, '2027-03-19').evaluate(el => getComputedStyle(el).color);
+      expect(words).toBe(onAccent);
+    });
   });
 
   test('a disabled day is muted with a line through it', async ({ page }) => {

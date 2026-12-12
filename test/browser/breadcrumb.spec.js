@@ -18,7 +18,13 @@ test.describe('semantics', () => {
     await expect(items(page)).toHaveCount(5);
   });
 
-  test('a screen reader reads only the pages and the list: the separators are hidden', async ({ page }) => {
+  test('the separators are hidden from a screen reader', async ({ page }) => {
+    const icons = trail(page).locator('.armature-icon');
+    await expect(icons).toHaveCount(ANCESTORS.length);
+    for (const icon of await icons.all()) await expect(icon).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('a screen reader reads the pages as a list in order', async ({ page }) => {
     await expect(trail(page)).toMatchAriaSnapshot(`
       - navigation "Breadcrumb":
         - list:
@@ -49,7 +55,7 @@ test.describe('semantics', () => {
 });
 
 test.describe('keys', () => {
-  test('Tab moves through the ancestors in order and passes over the current page', async ({ page }) => {
+  test('Tab moves through the ancestors in order', async ({ page }) => {
     await trail(page).getByRole('link').first().focus();
     const reached = [];
     for (let index = 0; index < ANCESTORS.length; index++) {
@@ -57,6 +63,12 @@ test.describe('keys', () => {
       reached.push(await page.evaluate(() => document.activeElement.textContent.trim()));
     }
     expect(reached).toEqual(ANCESTORS);
+  });
+
+  test('Tab from the last ancestor passes over the current page', async ({ page }) => {
+    const last = trail(page).getByRole('link').last();
+    await last.focus();
+    await expect(last).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(trail(page).locator(':focus')).toHaveCount(0);
   });
@@ -85,19 +97,32 @@ test.describe('keys', () => {
 
 test.describe('appearance', () => {
   for (const scheme of ['light', 'dark']) {
-    test(`ancestors are accent links and the current page is emphasised ink, in ${scheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
-      const scope = trail(page);
-      const accent = await tokenValue(scope, 'color', '--armature-accent');
-      const ink = await tokenValue(scope, 'color', '--armature-ink');
-      const muted = await tokenValue(scope, 'color', '--armature-muted');
-      const link = scope.getByRole('link', { name: 'Home' });
-      await expect(link).toHaveCSS('color', accent);
-      await expect(link).toHaveCSS('text-decoration-line', 'underline');
-      await expect(current(page)).toHaveCSS('color', ink);
-      await expect(current(page)).toHaveCSS('font-weight', await tokenValue(scope, 'font-weight', '--armature-weight-emphasis'));
-      await expect(current(page)).toHaveCSS('text-decoration-line', 'none');
-      await expect(scope.locator('.armature-icon').first()).toHaveCSS('color', muted);
+    test.describe(`in ${scheme}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+      });
+
+      test(`an ancestor is an underlined accent link in ${scheme}`, async ({ page }) => {
+        const scope = trail(page);
+        const link = scope.getByRole('link', { name: 'Home' });
+        await expect(link).toHaveCSS('color', await tokenValue(scope, 'color', '--armature-accent'));
+        await expect(link).toHaveCSS('text-decoration-line', 'underline');
+      });
+
+      test(`the current page is emphasised ink in ${scheme}`, async ({ page }) => {
+        const scope = trail(page);
+        await expect(current(page)).toHaveCSS('color', await tokenValue(scope, 'color', '--armature-ink'));
+        await expect(current(page)).toHaveCSS('font-weight', await tokenValue(scope, 'font-weight', '--armature-weight-emphasis'));
+      });
+
+      test(`the current page has no underline in ${scheme}`, async ({ page }) => {
+        await expect(current(page)).toHaveCSS('text-decoration-line', 'none');
+      });
+
+      test(`a separator is muted in ${scheme}`, async ({ page }) => {
+        const scope = trail(page);
+        await expect(scope.locator('.armature-icon').first()).toHaveCSS('color', await tokenValue(scope, 'color', '--armature-muted'));
+      });
     });
   }
 
@@ -126,28 +151,43 @@ test.describe('appearance', () => {
     await expect(link).toHaveCSS('font-family', /Barlow/);
   });
 
-  test('a chevron sits between items, small and spaced, and none follows the current page', async ({ page }) => {
-    const scope = trail(page);
-    const small = parseFloat(await tokenValue(scope, 'width', '--armature-text-small'));
-    const space = await tokenValue(scope, 'margin-left', '--armature-space-1');
-    const icons = scope.locator('.armature-icon');
+  test('a chevron sits after each ancestor', async ({ page }) => {
+    await expect(trail(page).locator('.armature-icon')).toHaveCount(ANCESTORS.length);
+    await expect(items(page).first().locator('.armature-icon')).toHaveCount(1);
+  });
+
+  test('no chevron follows the current page', async ({ page }) => {
+    await expect(items(page).last().locator('.armature-icon')).toHaveCount(0);
+  });
+
+  test('a chevron is the size of small text', async ({ page }) => {
+    const small = parseFloat(await tokenValue(trail(page), 'width', '--armature-text-small'));
+    const icons = trail(page).locator('.armature-icon');
     await expect(icons).toHaveCount(ANCESTORS.length);
     for (const icon of await icons.all()) {
       const box = await icon.locator('svg').boundingBox();
       expect(box.width).toBeCloseTo(small, 1);
       expect(box.height).toBeCloseTo(small, 1);
+    }
+  });
+
+  test('a chevron has the small space on each side', async ({ page }) => {
+    const space = await tokenValue(trail(page), 'margin-left', '--armature-space-1');
+    const icons = trail(page).locator('.armature-icon');
+    await expect(icons).toHaveCount(ANCESTORS.length);
+    for (const icon of await icons.all()) {
       await expect(icon).toHaveCSS('margin-left', space);
       await expect(icon).toHaveCSS('margin-right', space);
     }
-    await expect(items(page).last().locator('.armature-icon')).toHaveCount(0);
-    await expect(items(page).first().locator('.armature-icon')).toHaveCount(1);
   });
 
-  test('the chevron points toward the inline end, so the other way in a right-to-left page', async ({ page }) => {
-    const icon = trail(page).locator('.armature-icon').first();
-    await expect(icon).toHaveCSS('transform', 'none');
+  test('the chevron points right in a left-to-right page', async ({ page }) => {
+    await expect(trail(page).locator('.armature-icon').first()).toHaveCSS('transform', 'none');
+  });
+
+  test('the chevron points left in a right-to-left page', async ({ page }) => {
     await trail(page).evaluate(el => el.setAttribute('dir', 'rtl'));
-    await expect(icon).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
+    await expect(trail(page).locator('.armature-icon').first()).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
   });
 });
 
@@ -156,21 +196,26 @@ test.describe('a narrow screen', () => {
     await page.setViewportSize({ width: 320, height: 640 });
   });
 
-  test('the trail wraps onto more lines between items and never scrolls sideways', async ({ page }) => {
-    const list = trail(page).locator('> ol');
+  test('the trail wraps onto more lines between items', async ({ page }) => {
     const tops = new Set();
     for (const item of await items(page).all()) tops.add(Math.round((await item.boundingBox()).y));
     expect(tops.size).toBeGreaterThan(1);
-    const { scroll, client } = await list.evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+  });
+
+  test('the trail never scrolls sideways', async ({ page }) => {
+    const { scroll, client } = await trail(page).locator('> ol').evaluate(el => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     expect(scroll).toBeLessThanOrEqual(client);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test("a long item's words wrap within it, and every item shows whole", async ({ page }) => {
-    const list = await trail(page).locator('> ol').boundingBox();
+  test("a long item's words wrap within it", async ({ page }) => {
     const long = trail(page).getByRole('link', { name: ANCESTORS[2] });
     const lineHeight = await long.evaluate(el => parseFloat(getComputedStyle(el).lineHeight));
     expect((await long.boundingBox()).height).toBeGreaterThan(lineHeight * 1.5);
+  });
+
+  test('every item shows whole', async ({ page }) => {
+    const list = await trail(page).locator('> ol').boundingBox();
     for (const item of await items(page).all()) {
       await expect(item).toBeVisible();
       const box = await item.boundingBox();
@@ -184,20 +229,32 @@ test.describe('a narrow screen', () => {
 test.describe('a coarse pointer', () => {
   test.use({ hasTouch: true });
 
-  test('the gaps between items are equal: each link is as wide as its words, and keeps the target height', async ({ page }) => {
-    const target = parseFloat(await tokenValue(trail(page), 'height', '--armature-target-size'));
-    expect(target).toBe(44);
-    const gaps = [];
-    for (const item of (await items(page).all()).slice(0, ANCESTORS.length)) {
+  const ancestorItems = async page => (await items(page).all()).slice(0, ANCESTORS.length);
+
+  test('each link is as wide as its words', async ({ page }) => {
+    for (const item of await ancestorItems(page)) {
       const link = item.getByRole('link');
       const words = await link.evaluate(el => {
         const range = document.createRange();
         range.selectNodeContents(el);
         return range.getBoundingClientRect().width;
       });
-      const box = await link.boundingBox();
-      expect(box.width).toBeCloseTo(words, 0);
-      expect(box.height).toBeGreaterThanOrEqual(target);
+      expect((await link.boundingBox()).width).toBeCloseTo(words, 0);
+    }
+  });
+
+  test('each link is at least the larger target size tall', async ({ page }) => {
+    const target = parseFloat(await tokenValue(trail(page), 'height', '--armature-target-size'));
+    expect(target).toBe(44);
+    for (const item of await ancestorItems(page)) {
+      expect((await item.getByRole('link').boundingBox()).height).toBeGreaterThanOrEqual(target);
+    }
+  });
+
+  test('the gaps between items are equal', async ({ page }) => {
+    const gaps = [];
+    for (const item of await ancestorItems(page)) {
+      const box = await item.getByRole('link').boundingBox();
       const icon = await item.locator('.armature-icon').boundingBox();
       gaps.push(Math.round((icon.x - (box.x + box.width)) * 10) / 10);
     }

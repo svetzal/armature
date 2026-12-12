@@ -24,21 +24,37 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('semantics', () => {
-  test('a group named by its title and described by its hint', async ({ page }) => {
+  test('the zone is a group named by its title', async ({ page }) => {
+    await expect(zone(page)).toBeVisible();
+  });
+
+  test('the zone is described by its hint', async ({ page }) => {
     await expect(zone(page)).toHaveAccessibleDescription('PDF, image or text, up to 2 MB each and three files.');
   });
 
-  test('the control is a file input named Choose files, described by the hint', async ({ page }) => {
+  test('the control is a file input named Choose files', async ({ page }) => {
     await expect(choose(page)).toHaveAccessibleName('Choose files');
+  });
+
+  test('the control is described by the hint', async ({ page }) => {
     await expect(choose(page)).toHaveAccessibleDescription('PDF, image or text, up to 2 MB each and three files.');
+  });
+
+  test('the control lists PDF among the types it accepts', async ({ page }) => {
     await expect(choose(page)).toHaveAttribute('accept', /\.pdf/);
+  });
+
+  test('the control is not invalid at rest', async ({ page }) => {
     await expect(choose(page)).not.toHaveAttribute('aria-invalid', /.*/);
   });
 });
 
 test.describe('keys', () => {
-  test('the control is one Tab stop, and the zone is not', async ({ page }) => {
+  test('the zone is not a Tab stop', async ({ page }) => {
     await expect(zone(page)).not.toHaveAttribute('tabindex', /.*/);
+  });
+
+  test('the control is a Tab stop', async ({ page }) => {
     await page.locator('#catalogue-uses a').first().focus();
     await page.keyboard.press('Shift+Tab');
     await expect(choose(page)).toBeFocused();
@@ -88,13 +104,24 @@ test.describe('behaviour', () => {
     await expect(entry).toContainText('Only a PDF, image or text file can be attached.');
   });
 
-  test('too many files is a refusal the zone describes, and the control is invalid', async ({ page }) => {
-    await choose(page).setInputFiles(['a', 'b', 'c', 'd'].map(name => file(`${name}.txt`, 'text/plain')));
-    await expect(page.locator('#example-drop-zone-errors')).toHaveText('Attach up to three files.');
-    await expect(zone(page)).toHaveAccessibleDescription(
-      'PDF, image or text, up to 2 MB each and three files. Attach up to three files.'
-    );
-    await expect(choose(page)).toHaveAttribute('aria-invalid', 'true');
+  test.describe('too many files', () => {
+    test.beforeEach(async ({ page }) => {
+      await choose(page).setInputFiles(['a', 'b', 'c', 'd'].map(name => file(`${name}.txt`, 'text/plain')));
+    });
+
+    test('are refused in words', async ({ page }) => {
+      await expect(page.locator('#example-drop-zone-errors')).toHaveText('Attach up to three files.');
+    });
+
+    test('add the refusal to the description of the zone', async ({ page }) => {
+      await expect(zone(page)).toHaveAccessibleDescription(
+        'PDF, image or text, up to 2 MB each and three files. Attach up to three files.'
+      );
+    });
+
+    test('make the control invalid', async ({ page }) => {
+      await expect(choose(page)).toHaveAttribute('aria-invalid', 'true');
+    });
   });
 
   test("a file's remove button cancels it", async ({ page }) => {
@@ -162,11 +189,18 @@ test.describe('appearance', () => {
     }
   });
 
-  test('the control looks like the secondary button and meets the target size', async ({ page }) => {
+  test('the control has the paper surface of the secondary button', async ({ page }) => {
     const label = page.locator('.armature-drop-zone-choose');
     const paper = await tokenValue(label, 'background-color', '--armature-paper');
     await expect(label).toHaveCSS('background-color', paper);
+  });
+
+  test('the control meets the target size', async ({ page }) => {
+    const label = page.locator('.armature-drop-zone-choose');
     expect((await label.boundingBox()).height).toBeGreaterThanOrEqual(24);
+  });
+
+  test('the native file input is out of the flow', async ({ page }) => {
     expect(await style(choose(page), 'position')).toBe('absolute');
   });
 });

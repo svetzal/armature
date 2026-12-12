@@ -50,18 +50,33 @@ for (const theme of ['light', 'dark']) {
     await expect(page.locator('#invalid')).toMatchAriaSnapshot('- textbox "Required name" [invalid]');
   });
 
-  test(`disabled, invalid and selected controls expose visible state cues (${theme})`, async ({ page }) => {
+  test(`disabled controls have a visible dashed border (${theme})`, async ({ page }) => {
     await page.goto(`/fixtures?theme=${theme}`);
     for (const selector of ['#disabled', '#disabled-input']) {
       const disabled = await styles(page.locator(selector));
       expect(disabled.border).toBe('dashed');
-      expect(disabled.color).not.toBe(disabled.background);
       expect(disabled.borderColor).not.toBe(disabled.background);
     }
+  });
+
+  test(`disabled controls keep visible words (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
+    for (const selector of ['#disabled', '#disabled-input']) {
+      const disabled = await styles(page.locator(selector));
+      expect(disabled.color).not.toBe(disabled.background);
+    }
+  });
+
+  test(`an invalid control looks different from a valid one (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     const invalid = await styles(page.locator('#invalid'));
     const valid = await styles(page.locator('#valid'));
     expect(invalid.shadow).not.toBe('none');
     expect(invalid.borderColor).not.toBe(valid.borderColor);
+  });
+
+  test(`the chosen theme is a raised thumb among the other choices (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     // The chosen theme is a raised thumb: a bordered paper surface with a
     // shadow, while the other choices sit unbordered on the track.
     const chosen = await styles(page.locator(`label:has(> #theme-one-${theme})`));
@@ -72,27 +87,56 @@ for (const theme of ['light', 'dark']) {
     expect(other.shadow).toBe('none');
     expect(chosen.background).not.toBe(other.background);
     expect(chosen.color).not.toBe(other.color);
+  });
+
+  test(`only the selected row is marked selected (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     await expect(page.locator('#records-r1')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#records-r2')).toHaveAttribute('aria-selected', 'false');
-    expect((await styles(page.locator('#records-r1 td').first())).shadow).not.toBe('none');
-    expect((await styles(page.locator('#records-r1'))).background)
-      .not.toBe((await styles(page.locator('#records-r2'))).background);
+  });
+
+  test(`a row outlines itself while its button has focus (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     await page.locator('#records-r1 button').focus();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
     await visibleFocus(page.locator('#records-r1 button'));
     expect((await styles(page.locator('#records-r1'))).outline).toBe('solid');
+  });
+
+  test(`numeric cells line up their digits at the inline end (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     const numeric = await page.locator('#records-r1 td').last().evaluate(el => {
       const s = getComputedStyle(el); return [s.textAlign, s.fontVariantNumeric];
     });
     expect(numeric).toEqual(['end', 'tabular-nums']);
+  });
+
+  test(`a row label has no button surface of its own (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     const rowLabel = await styles(page.locator('#records-r1 button'));
     expect(rowLabel.border).toBe('none');
     expect(rowLabel.background).toBe('rgba(0, 0, 0, 0)');
-    // Zebra striping, hover and selection each remain visible in both themes.
+  });
+
+  // Zebra striping, hover and selection each remain visible in both themes.
+  test(`a selected row shows a selection cue (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
+    expect((await styles(page.locator('#records-r1 td').first())).shadow).not.toBe('none');
+    expect((await styles(page.locator('#records-r1'))).background)
+      .not.toBe((await styles(page.locator('#records-r2'))).background);
+  });
+
+  test(`rows are striped (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
     const even = page.locator('#records-r2');
     const odd = page.locator('#records-r3');
     expect((await styles(even)).background).not.toBe((await styles(odd)).background);
+  });
+
+  test(`hover changes the surface of a row (${theme})`, async ({ page }) => {
+    await page.goto(`/fixtures?theme=${theme}`);
+    const odd = page.locator('#records-r3');
     const beforeHover = (await styles(odd)).background;
     await odd.hover();
     await expect.poll(async () => (await styles(odd)).background).not.toBe(beforeHover);
@@ -124,9 +168,9 @@ for (const theme of ['light', 'dark']) {
     }
   });
 
-  test(`targets meet AA on desktop and 44px at narrow widths (${theme})`, async ({ page }) => {
-    await page.goto(`/fixtures?theme=${theme}`);
-    for (const width of [1280, 320]) {
+  for (const [width, size] of [[1280, 'AA'], [320, '44px']]) {
+    test(`targets meet the ${size} size in a ${width}px viewport (${theme})`, async ({ page }) => {
+      await page.goto(`/fixtures?theme=${theme}`);
       await page.setViewportSize({ width, height: 900 });
       for (const selector of ['#enabled', '#valid', '#invalid', '#theme-one-auto', '#theme-one-dark',
         '#records thead .armature-button', '#records-r1 button', '#shell-rail nav a']) {
@@ -135,74 +179,121 @@ for (const theme of ['light', 'dark']) {
         expect(r.width, selector).toBeGreaterThanOrEqual(minimum);
         expect(r.height, selector).toBeGreaterThanOrEqual(minimum);
       }
-    }
-  });
+    });
+  }
 
-  test(`reduced motion removes effective animations and transitions (${theme})`, async ({ page }) => {
+  test(`reduced motion removes effective animations (${theme})`, async ({ page }) => {
     await page.goto(`/fixtures?theme=${theme}`);
     const button = page.locator('#enabled');
     expect((await styles(button)).animation).toBeGreaterThan(0);
-    expect((await styles(button)).transition).toBeGreaterThan(0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect.poll(async () => (await styles(button)).animation).toBe(0);
-    expect((await styles(button)).transition).toBe(0);
     expect((await styles(button)).iterations).toBe('1');
   });
 
-  test(`forced colours distinguish selection, focus and invalid states without colour (${theme})`, async ({ page }) => {
-    await page.emulateMedia({ forcedColors: 'active' });
+  test(`reduced motion removes effective transitions (${theme})`, async ({ page }) => {
     await page.goto(`/fixtures?theme=${theme}`);
-    const selected = page.locator('#selected');
-    const selection = await styles(selected);
-    expect(selection.outline).toBe('solid');
-    expect(selection.offset).toBeLessThan(0);
-    await selected.focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await visibleFocus(selected);
-    const focusedSelection = await styles(selected);
-    expect(focusedSelection.outline).toBe('double');
-    expect(focusedSelection.offset).toBeGreaterThan(0);
-    const invalid = page.locator('#invalid');
-    expect((await styles(invalid)).outline).toBe('dashed');
-    await invalid.focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await visibleFocus(invalid);
-    expect((await styles(invalid)).outline).toBe('solid');
-    expect((await styles(page.locator('#disabled'))).border).toBe('dashed');
-    expect((await styles(page.locator('#shell-rail nav a'))).border).toBe('solid');
-    expect((await styles(page.locator('#single'))).appearance).toBe('auto');
-    const wrapper = page.locator('.armature-select-wrap').filter({ has: page.locator('#single') });
-    expect((await styles(wrapper, '::after')).content).toBe('none');
-    const chosen = page.locator(`label:has(> #theme-one-${theme})`);
-    expect((await styles(chosen)).outline).toBe('solid');
-    expect((await styles(chosen)).offset).toBeLessThan(0);
-    expect((await styles(page.locator('label:has(> #theme-one-auto)'))).outline).toBe('none');
-    await page.locator(`#theme-one-${theme}`).focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await visibleFocus(page.locator(`#theme-one-${theme}`), chosen);
-    expect((await styles(chosen)).outline).toBe('double');
-    expect((await styles(chosen)).offset).toBeGreaterThan(0);
+    const button = page.locator('#enabled');
+    expect((await styles(button)).transition).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(async () => (await styles(button)).transition).toBe(0);
+  });
+
+  test.describe(`forced colours (${theme})`, () => {
+    const chosen = page => page.locator(`label:has(> #theme-one-${theme})`);
+
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await page.goto(`/fixtures?theme=${theme}`);
+    });
+
+    test('outline a selected control inside its edge', async ({ page }) => {
+      const selection = await styles(page.locator('#selected'));
+      expect(selection.outline).toBe('solid');
+      expect(selection.offset).toBeLessThan(0);
+    });
+
+    test('double the outline of a selected control outside its edge while it has focus', async ({ page }) => {
+      const selected = page.locator('#selected');
+      await selected.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await visibleFocus(selected);
+      const focusedSelection = await styles(selected);
+      expect(focusedSelection.outline).toBe('double');
+      expect(focusedSelection.offset).toBeGreaterThan(0);
+    });
+
+    test('dash the outline of an invalid control', async ({ page }) => {
+      expect((await styles(page.locator('#invalid'))).outline).toBe('dashed');
+    });
+
+    test('draw a solid outline on an invalid control while it has focus', async ({ page }) => {
+      const invalid = page.locator('#invalid');
+      await invalid.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await visibleFocus(invalid);
+      expect((await styles(invalid)).outline).toBe('solid');
+    });
+
+    test('dash the border of a disabled control', async ({ page }) => {
+      expect((await styles(page.locator('#disabled'))).border).toBe('dashed');
+    });
+
+    test('draw a border on the current navigation link', async ({ page }) => {
+      expect((await styles(page.locator('#shell-rail nav a'))).border).toBe('solid');
+    });
+
+    test('give a select back its native arrow', async ({ page }) => {
+      expect((await styles(page.locator('#single'))).appearance).toBe('auto');
+      const wrapper = page.locator('.armature-select-wrap').filter({ has: page.locator('#single') });
+      expect((await styles(wrapper, '::after')).content).toBe('none');
+    });
+
+    test('outline only the chosen theme inside its edge', async ({ page }) => {
+      expect((await styles(chosen(page))).outline).toBe('solid');
+      expect((await styles(chosen(page))).offset).toBeLessThan(0);
+      expect((await styles(page.locator('label:has(> #theme-one-auto)'))).outline).toBe('none');
+    });
+
+    test('double the outline of the chosen theme outside its edge while it has focus', async ({ page }) => {
+      await page.locator(`#theme-one-${theme}`).focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await visibleFocus(page.locator(`#theme-one-${theme}`), chosen(page));
+      expect((await styles(chosen(page))).outline).toBe('double');
+      expect((await styles(chosen(page))).offset).toBeGreaterThan(0);
+    });
   });
 }
 
-test('native single and multiple selects and checkbox retain usable geometry', async ({ page }) => {
+test('a single select draws its own chevron', async ({ page }) => {
   await page.goto('/fixtures');
   const choice = page.locator('#single');
   expect((await styles(choice)).appearance).toBe('none');
   const chevron = await styles(page.locator('.armature-select-wrap').filter({ has: choice }), '::after');
   expect(chevron.content).toBe('""');
   expect(chevron.borderColor).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('a multiple select keeps its native look', async ({ page }) => {
+  await page.goto('/fixtures');
   expect((await styles(page.locator('#list'))).appearance).toBe('auto');
   expect((await styles(page.locator('.armature-select-wrap').filter({ has: page.locator('#list') }), '::after')).content).toBe('none');
-  const checkbox = page.getByRole('checkbox', { name: 'Include record' });
-  const r = await checkbox.boundingBox();
+});
+
+test('a checkbox is a small square', async ({ page }) => {
+  await page.goto('/fixtures');
+  const r = await page.getByRole('checkbox', { name: 'Include record' }).boundingBox();
   expect(r.width).toBe(r.height);
   expect(r.width).toBeLessThan(24);
+});
+
+test('a click on the words of a checkbox checks it', async ({ page }) => {
+  await page.goto('/fixtures');
   await page.getByText('Include record', { exact: true }).click();
-  await expect(checkbox).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Include record' })).toBeChecked();
 });
 
 test.describe('coarse pointer', () => {

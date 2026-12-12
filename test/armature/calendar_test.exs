@@ -3,16 +3,29 @@ defmodule Armature.CalendarTest do
 
   alias Armature.Calendar
 
-  describe "weeks/2" do
-    test "fills the first and last weeks with the adjacent months' days, from Sunday" do
-      weeks = Calendar.weeks(~D[2027-03-18], 7)
-
-      assert length(weeks) == 5
-      assert Enum.all?(weeks, &(length(&1) == 7))
-      assert hd(hd(weeks)) == ~D[2027-02-28]
-      assert List.last(List.last(weeks)) == ~D[2027-04-03]
+  describe "weeks/2 from Sunday" do
+    setup do
+      %{weeks: Calendar.weeks(~D[2027-03-18], 7)}
     end
 
+    test "gives a month that spans five weeks five rows", %{weeks: weeks} do
+      assert length(weeks) == 5
+    end
+
+    test "gives every week seven days", %{weeks: weeks} do
+      assert Enum.all?(weeks, &(length(&1) == 7))
+    end
+
+    test "fills the first week from the Sunday in the previous month", %{weeks: weeks} do
+      assert hd(hd(weeks)) == ~D[2027-02-28]
+    end
+
+    test "fills the last week to the Saturday in the next month", %{weeks: weeks} do
+      assert List.last(List.last(weeks)) == ~D[2027-04-03]
+    end
+  end
+
+  describe "weeks/2" do
     test "starts each week on the ISO day it is given" do
       weeks = Calendar.weeks(~D[2027-03-01], 1)
 
@@ -30,12 +43,23 @@ defmodule Armature.CalendarTest do
     assert Calendar.weekday_order(1) == [1, 2, 3, 4, 5, 6, 7]
   end
 
-  test "in_range?/3 includes both bounds and ignores a missing one" do
-    assert Calendar.in_range?(~D[2027-03-05], ~D[2027-03-05], ~D[2027-03-20])
-    assert Calendar.in_range?(~D[2027-03-20], ~D[2027-03-05], ~D[2027-03-20])
-    refute Calendar.in_range?(~D[2027-03-04], ~D[2027-03-05], nil)
-    refute Calendar.in_range?(~D[2027-03-21], nil, ~D[2027-03-20])
-    assert Calendar.in_range?(~D[1999-01-01], nil, nil)
+  describe "in_range?/3" do
+    test "includes the bounds themselves" do
+      assert Calendar.in_range?(~D[2027-03-05], ~D[2027-03-05], ~D[2027-03-20])
+      assert Calendar.in_range?(~D[2027-03-20], ~D[2027-03-05], ~D[2027-03-20])
+    end
+
+    test "excludes a day before min when max is missing" do
+      refute Calendar.in_range?(~D[2027-03-04], ~D[2027-03-05], nil)
+    end
+
+    test "excludes a day after max when min is missing" do
+      refute Calendar.in_range?(~D[2027-03-21], nil, ~D[2027-03-20])
+    end
+
+    test "includes any day when no bound is given" do
+      assert Calendar.in_range?(~D[1999-01-01], nil, nil)
+    end
   end
 
   describe "tab_stop/5" do
@@ -44,7 +68,7 @@ defmodule Armature.CalendarTest do
                ~D[2027-03-09]
     end
 
-    test "is today when the month shows it and not the selected day" do
+    test "is today when the month shows it but hides the selected day" do
       assert Calendar.tab_stop(~D[2027-03-01], ~D[2027-04-09], ~D[2027-03-18], nil, nil) ==
                ~D[2027-03-18]
     end
@@ -61,13 +85,17 @@ defmodule Armature.CalendarTest do
   end
 
   describe "bound_month/3" do
-    test "holds a month within the months of min and max" do
+    test "raises a month before min to the month of min" do
       assert Calendar.bound_month(~D[2027-01-18], ~D[2027-03-05], ~D[2027-06-20]) ==
                ~D[2027-03-01]
+    end
 
+    test "lowers a month after max to the month of max" do
       assert Calendar.bound_month(~D[2027-09-18], ~D[2027-03-05], ~D[2027-06-20]) ==
                ~D[2027-06-01]
+    end
 
+    test "keeps a month inside the bounds" do
       assert Calendar.bound_month(~D[2027-04-18], ~D[2027-03-05], ~D[2027-06-20]) ==
                ~D[2027-04-01]
     end

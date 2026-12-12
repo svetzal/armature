@@ -32,103 +32,191 @@ async function thumbX(page, id, share) {
   return box.x + thumb / 2 + share * (box.width - thumb);
 }
 
+async function middleY(page, id) {
+  const box = await slider(page, id).boundingBox();
+  return box.y + box.height / 2;
+}
+
 test.describe('semantics', () => {
-  test('a slider named by its label, with its value text, range and hint', async ({ page }) => {
-    const brightness = page.getByRole('slider', { name: 'Brightness' });
-    await expect(brightness).toHaveAttribute('aria-valuetext', '40%');
-    await expect(brightness).toHaveAccessibleDescription('Applies to every screen.');
-    const distance = page.getByRole('slider', { name: 'Search distance' });
-    await expect(distance).toHaveAttribute('aria-valuetext', '12 km');
-    await expect(distance).toHaveAttribute('min', '0');
-    await expect(distance).toHaveAttribute('max', '50');
+  test('a slider is named by its label', async ({ page }) => {
+    await expect(page.getByRole('slider', { name: 'Brightness' })).toHaveId('example-brightness');
+    await expect(page.getByRole('slider', { name: 'Search distance' })).toHaveId('example-distance');
+  });
+
+  test('a slider exposes its value text', async ({ page }) => {
+    await expect(page.getByRole('slider', { name: 'Brightness' })).toHaveAttribute('aria-valuetext', '40%');
+    await expect(page.getByRole('slider', { name: 'Search distance' })).toHaveAttribute('aria-valuetext', '12 km');
+  });
+
+  test('a slider shows its value in words', async ({ page }) => {
     await expect(words(page, 'brightness')).toHaveText('40%');
   });
 
-  test('a slider is invalid and described by its errors while it has them', async ({ page }) => {
+  test('a slider exposes its range', async ({ page }) => {
+    const distance = page.getByRole('slider', { name: 'Search distance' });
+    await expect(distance).toHaveAttribute('min', '0');
+    await expect(distance).toHaveAttribute('max', '50');
+  });
+
+  test('a slider is described by its hint', async ({ page }) => {
+    await expect(page.getByRole('slider', { name: 'Brightness' })).toHaveAccessibleDescription('Applies to every screen.');
+  });
+
+  test('a slider is invalid while it has errors', async ({ page }) => {
     await slider(page, 'distance').focus();
     await press(page, 'End');
     await expectValue(page, 'distance', 50, ' km');
     await expect(slider(page, 'distance')).toHaveAttribute('aria-invalid', 'true');
-    await expect(slider(page, 'distance')).toHaveAccessibleDescription('Choose 40 km or less.');
     await press(page, 'Home');
     await expect(slider(page, 'distance')).not.toHaveAttribute('aria-invalid', /.*/);
+  });
+
+  test('a slider is described by its errors', async ({ page }) => {
+    await slider(page, 'distance').focus();
+    await press(page, 'End');
+    await expect(slider(page, 'distance')).toHaveAccessibleDescription('Choose 40 km or less.');
   });
 });
 
 test.describe('keys', () => {
-  test('each slider is one Tab stop, and a disabled slider is none', async ({ page }) => {
+  test('each slider is one Tab stop', async ({ page }) => {
     await slider(page, 'brightness').focus();
     await press(page, 'Tab');
     expect(await focused(page)).toBe('example-distance');
-    await press(page, 'Tab');
-    expect(await focused(page)).not.toBe('example-volume');
-    await expect(slider(page, 'volume')).toBeDisabled();
   });
 
-  test('Right and Up increase by a step, Left and Down decrease, and the server receives each', async ({ page }) => {
+  test('a disabled slider is no Tab stop', async ({ page }) => {
+    await expect(slider(page, 'volume')).toBeDisabled();
+    await slider(page, 'distance').focus();
+    await expect(slider(page, 'distance')).toBeFocused();
+    await press(page, 'Tab');
+    expect(await focused(page)).not.toBe('example-volume');
+  });
+
+  for (const { name, key, verb, value } of [
+    { name: 'Right', key: 'ArrowRight', verb: 'increases', value: 45 },
+    { name: 'Up', key: 'ArrowUp', verb: 'increases', value: 45 },
+    { name: 'Left', key: 'ArrowLeft', verb: 'decreases', value: 35 },
+    { name: 'Down', key: 'ArrowDown', verb: 'decreases', value: 35 },
+  ]) {
+    test(`${name} ${verb} by a step`, async ({ page }) => {
+      await slider(page, 'brightness').focus();
+      await press(page, key);
+      await expectValue(page, 'brightness', value, '%');
+    });
+  }
+
+  test('the server receives a step', async ({ page }) => {
     await slider(page, 'brightness').focus();
     await press(page, 'ArrowRight');
-    await expectValue(page, 'brightness', 45, '%');
     await expect(received(page)).toHaveText('The server has brightness 45% and distance 12 km.');
-    await press(page, 'ArrowUp');
-    await expectValue(page, 'brightness', 50, '%');
-    await press(page, 'ArrowLeft', 'ArrowDown', 'ArrowDown');
+  });
+
+  test('the server receives the last of several quick steps', async ({ page }) => {
+    await slider(page, 'brightness').focus();
+    await press(page, 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowDown');
     await expectValue(page, 'brightness', 35, '%');
     await expect(received(page)).toHaveText('The server has brightness 35% and distance 12 km.');
   });
 
-  test('Page Up and Page Down move a tenth of the range, and at least a step', async ({ page }) => {
+  test('Page Up increases by a tenth of the range', async ({ page }) => {
     await slider(page, 'brightness').focus();
     await press(page, 'PageUp');
     await expectValue(page, 'brightness', 50, '%');
-    await press(page, 'PageDown', 'PageDown');
-    await expectValue(page, 'brightness', 30, '%');
     await slider(page, 'distance').focus();
     await press(page, 'PageUp');
     await expectValue(page, 'distance', 17, ' km');
   });
 
-  test('Home and End set the ends, where every key stops', async ({ page }) => {
+  test('Page Down decreases by a tenth of the range', async ({ page }) => {
+    await slider(page, 'brightness').focus();
+    await press(page, 'PageDown');
+    await expectValue(page, 'brightness', 30, '%');
+  });
+
+  test('End sets the maximum', async ({ page }) => {
+    await slider(page, 'brightness').focus();
+    await press(page, 'End');
+    await expectValue(page, 'brightness', 100, '%');
+  });
+
+  test('Home sets the minimum', async ({ page }) => {
+    await slider(page, 'brightness').focus();
+    await press(page, 'Home');
+    await expectValue(page, 'brightness', 0, '%');
+  });
+
+  test('every increasing key stops at the maximum', async ({ page }) => {
     await slider(page, 'brightness').focus();
     await press(page, 'End', 'ArrowRight', 'ArrowUp', 'PageUp');
     await expectValue(page, 'brightness', 100, '%');
+  });
+
+  test('every decreasing key stops at the minimum', async ({ page }) => {
+    await slider(page, 'brightness').focus();
     await press(page, 'Home', 'ArrowLeft', 'ArrowDown', 'PageDown');
     await expectValue(page, 'brightness', 0, '%');
+  });
+
+  test('the server receives the minimum', async ({ page }) => {
+    await slider(page, 'brightness').focus();
+    await press(page, 'Home');
     await expect(received(page)).toHaveText('The server has brightness 0% and distance 12 km.');
   });
 
-  test('in a right-to-left page Left increases and Right decreases', async ({ page }) => {
+  test('in a right-to-left page Left increases by a step', async ({ page }) => {
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await slider(page, 'brightness').focus();
     await press(page, 'ArrowLeft');
     await expectValue(page, 'brightness', 45, '%');
-    await press(page, 'ArrowRight', 'ArrowRight');
+  });
+
+  test('in a right-to-left page Right decreases by a step', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await slider(page, 'brightness').focus();
+    await press(page, 'ArrowRight');
     await expectValue(page, 'brightness', 35, '%');
+  });
+
+  test('in a right-to-left page Up increases by a step', async ({ page }) => {
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await slider(page, 'brightness').focus();
     await press(page, 'ArrowUp');
-    await expectValue(page, 'brightness', 40, '%');
+    await expectValue(page, 'brightness', 45, '%');
   });
 });
 
 test.describe('pointer', () => {
-  test('a press on the track moves the thumb there, on a step', async ({ page }) => {
+  test('a press on the track moves the thumb to the nearest step', async ({ page }) => {
     await slider(page, 'brightness').scrollIntoViewIfNeeded();
-    const box = await slider(page, 'brightness').boundingBox();
-    await page.mouse.click(await thumbX(page, 'brightness', 0.76), box.y + box.height / 2);
+    await page.mouse.click(await thumbX(page, 'brightness', 0.76), await middleY(page, 'brightness'));
     await expectValue(page, 'brightness', 75, '%');
+  });
+
+  test('the server receives a press on the track', async ({ page }) => {
+    await slider(page, 'brightness').scrollIntoViewIfNeeded();
+    await page.mouse.click(await thumbX(page, 'brightness', 0.76), await middleY(page, 'brightness'));
     await expect(received(page)).toHaveText('The server has brightness 75% and distance 12 km.');
   });
 
-  test('a drag moves the thumb with the pointer, and the value words follow', async ({ page }) => {
-    await slider(page, 'brightness').scrollIntoViewIfNeeded();
-    const box = await slider(page, 'brightness').boundingBox();
-    const y = box.y + box.height / 2;
-    await page.mouse.move(await thumbX(page, 'brightness', 0.4), y);
-    await page.mouse.down();
-    await page.mouse.move(await thumbX(page, 'brightness', 0.3), y, { steps: 4 });
-    await expect(words(page, 'brightness')).toHaveText('30%');
-    await page.mouse.move(await thumbX(page, 'brightness', 0.2), y, { steps: 4 });
-    await page.mouse.up();
-    await expectValue(page, 'brightness', 20, '%');
+  test.describe('a drag', () => {
+    test.beforeEach(async ({ page }) => {
+      await slider(page, 'brightness').scrollIntoViewIfNeeded();
+      const y = await middleY(page, 'brightness');
+      await page.mouse.move(await thumbX(page, 'brightness', 0.4), y);
+      await page.mouse.down();
+      await page.mouse.move(await thumbX(page, 'brightness', 0.3), y, { steps: 4 });
+    });
+
+    test('changes the value words before the pointer lifts', async ({ page }) => {
+      await expect(words(page, 'brightness')).toHaveText('30%');
+    });
+
+    test('leaves the thumb where the pointer lifts', async ({ page }) => {
+      await page.mouse.move(await thumbX(page, 'brightness', 0.2), await middleY(page, 'brightness'), { steps: 4 });
+      await page.mouse.up();
+      await expectValue(page, 'brightness', 20, '%');
+    });
   });
 });
 
@@ -143,21 +231,38 @@ test.describe('appearance', () => {
     expect(await words(page, 'brightness').evaluate(el => getComputedStyle(el).fontVariantNumeric)).toBe('tabular-nums');
   });
 
-  test('a space-1 track in line, filled in accent from the minimum to the thumb, at least target-size tall', async ({ page }) => {
+  test('the track is space-1 tall', async ({ page }) => {
     const field = page.locator('#example-brightness-slider');
     const track = field.locator('.armature-slider-track');
-    const fill = field.locator('.armature-slider-fill');
     expect((await track.boundingBox()).height).toBeCloseTo(await px(field, '--armature-space-1'), 0);
+  });
+
+  test('the track is the line colour', async ({ page }) => {
+    const field = page.locator('#example-brightness-slider');
+    const track = field.locator('.armature-slider-track');
     expect(await track.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenValue(field, 'color', '--armature-line'));
+  });
+
+  test('the fill is the accent colour', async ({ page }) => {
+    const field = page.locator('#example-brightness-slider');
+    const fill = field.locator('.armature-slider-fill');
     expect(await fill.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await tokenValue(field, 'color', '--armature-accent'));
+  });
+
+  test('the fill ends at the thumb', async ({ page }) => {
+    const fill = page.locator('#example-brightness-slider .armature-slider-fill');
     const fillBox = await fill.boundingBox();
     expect(fillBox.x + fillBox.width).toBeCloseTo(await thumbX(page, 'brightness', 0.4), 0);
-    expect((await slider(page, 'brightness').boundingBox()).height).toBeGreaterThanOrEqual(await px(field, '--armature-target-size'));
     await slider(page, 'brightness').focus();
     await press(page, 'End');
     await expect(words(page, 'brightness')).toHaveText('100%');
     const full = await fill.boundingBox();
     expect(full.x + full.width).toBeCloseTo(await thumbX(page, 'brightness', 1), 0);
+  });
+
+  test('a slider is at least target-size tall', async ({ page }) => {
+    const field = page.locator('#example-brightness-slider');
+    expect((await slider(page, 'brightness').boundingBox()).height).toBeGreaterThanOrEqual(await px(field, '--armature-target-size'));
   });
 
   test('in a right-to-left page the fill runs from the right', async ({ page }) => {
@@ -169,28 +274,41 @@ test.describe('appearance', () => {
     expect(fill.width).toBeCloseTo(await px(field, '--armature-space-2') + 0.4 * (box.width - await px(field, '--armature-space-4')), 0);
   });
 
-  test('an invalid slider draws the error border of other invalid inputs, at twice the border width', async ({ page }) => {
-    await slider(page, 'distance').focus();
-    await press(page, 'End');
-    await expect(slider(page, 'distance')).toHaveAttribute('aria-invalid', 'true');
-    const field = page.locator('#example-distance-slider');
-    const error = await tokenValue(field, 'color', '--armature-error-emphasis');
-    const border = await px(field, '--armature-border-width');
-    const style = await slider(page, 'distance').evaluate(el => {
+  test.describe('an invalid slider', () => {
+    const field = page => page.locator('#example-distance-slider');
+    const border = page => slider(page, 'distance').evaluate(el => {
       const s = getComputedStyle(el);
       return { width: parseFloat(s.borderTopWidth), colour: s.borderTopColor, shadow: s.boxShadow };
     });
-    expect(style.width).toBeCloseTo(border, 0);
-    expect(style.colour).toBe(error);
-    expect(style.shadow).toContain('inset');
-    expect(style.shadow).toContain(error);
+
+    test.beforeEach(async ({ page }) => {
+      await slider(page, 'distance').focus();
+      await press(page, 'End');
+      await expect(slider(page, 'distance')).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    test('has a border in the error colour', async ({ page }) => {
+      const error = await tokenValue(field(page), 'color', '--armature-error-emphasis');
+      expect((await border(page)).colour).toBe(error);
+    });
+
+    test('thickens its border with an inset error shadow', async ({ page }) => {
+      const error = await tokenValue(field(page), 'color', '--armature-error-emphasis');
+      const style = await border(page);
+      expect(style.width).toBeCloseTo(await px(field(page), '--armature-border-width'), 0);
+      expect(style.shadow).toContain('inset');
+      expect(style.shadow).toContain(error);
+    });
   });
 
-  test('a disabled slider has a muted fill, label and value', async ({ page }) => {
-    const field = page.locator('#example-volume-slider');
-    const muted = await tokenValue(field, 'color', '--armature-muted');
-    expect(await field.locator('.armature-slider-fill').evaluate(el => getComputedStyle(el).backgroundColor)).toBe(muted);
-    expect(await words(page, 'volume').evaluate(el => getComputedStyle(el).color)).toBe(muted);
-    expect(await page.locator('label[for=example-volume]').evaluate(el => getComputedStyle(el).color)).toBe(muted);
-  });
+  for (const { part, selector, property } of [
+    { part: 'fill', selector: '#example-volume-slider .armature-slider-fill', property: 'backgroundColor' },
+    { part: 'label', selector: 'label[for=example-volume]', property: 'color' },
+    { part: 'value', selector: '#example-volume-value', property: 'color' },
+  ]) {
+    test(`a disabled slider has a muted ${part}`, async ({ page }) => {
+      const muted = await tokenValue(page.locator('#example-volume-slider'), 'color', '--armature-muted');
+      expect(await page.locator(selector).evaluate((el, name) => getComputedStyle(el)[name], property)).toBe(muted);
+    });
+  }
 });

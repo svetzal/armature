@@ -201,7 +201,7 @@ defmodule Armature.Components.TemplatesTest do
       assert declared_attrs(:table_inspector, paging) == declared_attrs(:pagination, paging)
     end
 
-    test "declares the toolbar words and query as table_toolbar does" do
+    test "declares the toolbar attributes as table_toolbar does" do
       words = ~w(search_label clear_label count_label query)a
       assert declared_attrs(:table_inspector, words) == declared_attrs(:table_toolbar, words)
     end
@@ -533,11 +533,18 @@ defmodule Armature.Components.TemplatesTest do
     end
   end
 
-  test "a list_inspector with no query and no items shows its empty words" do
-    doc = list_document(%{items: [], query: ""})
+  describe "a list_inspector without items when nothing is searched" do
+    setup do
+      %{doc: list_document(%{items: [], query: ""})}
+    end
 
-    refute present?(doc, "#trees-no-results")
-    assert text(doc, "#trees-empty") == "No records to display."
+    test "shows no search result words", %{doc: doc} do
+      refute present?(doc, "#trees-no-results")
+    end
+
+    test "shows its empty words", %{doc: doc} do
+      assert text(doc, "#trees-empty") == "No records to display."
+    end
   end
 
   test "a list_inspector shows a supplied empty_label" do

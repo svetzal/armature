@@ -241,12 +241,14 @@ defmodule Armature.Components.MoleculesTest do
       %{doc: doc}
     end
 
-    test "is a checkbox with the switch role, before its label", %{doc: doc} do
+    test "is a checkbox with the switch role", %{doc: doc} do
       assert present?(
                doc,
                ".armature-check.armature-switch > input#updates[type=checkbox][role=switch]"
              )
+    end
 
+    test "puts its label after the control", %{doc: doc} do
       assert present?(doc, ".armature-switch > input#updates + label[for=updates]")
     end
 
@@ -262,7 +264,7 @@ defmodule Armature.Components.MoleculesTest do
   end
 
   describe "field trailing slot" do
-    test "puts the input and the trailing controls in one row" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -272,7 +274,14 @@ defmodule Armature.Components.MoleculesTest do
           """
         end)
 
+      %{doc: doc}
+    end
+
+    test "puts the trailing controls beside the input in one row", %{doc: doc} do
       assert present?(doc, ".armature-control-row > input#due[type=date] + button#extra")
+    end
+
+    test "keeps the field's label", %{doc: doc} do
       assert present?(doc, "label[for=due]")
     end
   end
@@ -296,13 +305,16 @@ defmodule Armature.Components.MoleculesTest do
       %{doc: doc}
     end
 
-    test "is a navigation landmark named Breadcrumb by default, holding an ordered list",
-         %{doc: doc} do
-      assert present?(doc, "nav#trail[aria-label=Breadcrumb] > ol > li")
+    test "is a navigation landmark named Breadcrumb by default", %{doc: doc} do
+      assert present?(doc, "nav#trail[aria-label=Breadcrumb]")
+    end
+
+    test "holds its items in an ordered list", %{doc: doc} do
+      assert present?(doc, "nav#trail > ol > li")
       assert doc |> LazyHTML.query("#trail li") |> Enum.count() == 3
     end
 
-    test "each ancestor is a link to its page, in order", %{doc: doc} do
+    test "the ancestors link to their pages in order", %{doc: doc} do
       assert present?(doc, "#trail li:nth-child(1) > a.armature-link[href='/customers']")
       assert present?(doc, "#trail li:nth-child(2) > a.armature-link[href='/customers/ada']")
       assert text(doc, "#trail li:nth-child(1) > a") == "Customers"
@@ -323,8 +335,11 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "#trail li:last-child .armature-icon")
     end
 
-    test "a trail of one item shows only the current page, with the given name", %{doc: doc} do
+    test "takes a given name", %{doc: doc} do
       assert present?(doc, "nav#short[aria-label=\"Fil d'Ariane\"]")
+    end
+
+    test "a trail of one item shows only the current page", %{doc: doc} do
       assert doc |> LazyHTML.query("#short li") |> Enum.count() == 1
       assert present?(doc, "#short li > span[aria-current=page]")
       refute present?(doc, "#short a, #short .armature-icon")
@@ -348,18 +363,28 @@ defmodule Armature.Components.MoleculesTest do
       %{doc: doc}
     end
 
-    test "an open section's button is expanded and controls the content below it", %{doc: doc} do
-      assert present?(
-               doc,
-               "#shipping > button#shipping-button[aria-expanded=true][aria-controls=shipping-content]"
-             )
+    test "an open section's button is expanded", %{doc: doc} do
+      assert present?(doc, "#shipping > button#shipping-button[aria-expanded=true]")
+    end
 
-      assert text(doc, "#shipping-button") == "Shipping"
+    test "an open section's button controls the content below it", %{doc: doc} do
+      assert present?(doc, "#shipping > button#shipping-button[aria-controls=shipping-content]")
       assert text(doc, "#shipping > #shipping-content") == "Two working days."
     end
 
-    test "a closed section is collapsed and renders no content", %{doc: doc} do
-      assert present?(doc, "#returns-button[aria-expanded=false][aria-controls=returns-content]")
+    test "the button is named by the section's label", %{doc: doc} do
+      assert text(doc, "#shipping-button") == "Shipping"
+    end
+
+    test "a closed section's button is collapsed", %{doc: doc} do
+      assert present?(doc, "#returns-button[aria-expanded=false]")
+    end
+
+    test "a closed section's button still points at its content", %{doc: doc} do
+      assert present?(doc, "#returns-button[aria-controls=returns-content]")
+    end
+
+    test "a closed section renders no content", %{doc: doc} do
       refute present?(doc, "#returns-content")
     end
 
@@ -403,7 +428,7 @@ defmodule Armature.Components.MoleculesTest do
       assert text(doc, "fieldset#delivery.armature-radio-group > legend") == "Delivery"
     end
 
-    test "renders one labelled native radio per option, in order", %{doc: doc} do
+    test "renders each option as a labelled native radio", %{doc: doc} do
       for {label, value, index} <- [{"Standard", "standard", 0}, {"Express", "express", 1}] do
         assert present?(
                  doc,
@@ -424,8 +449,11 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "#delivery-0[disabled]")
     end
 
-    test "the hint and errors describe the group", %{doc: doc} do
+    test "the hint describes the group", %{doc: doc} do
       assert attribute(doc, "#delivery", "aria-describedby") == "delivery-hint"
+    end
+
+    test "the errors describe the group", %{doc: doc} do
       assert attribute(doc, "#contact", "aria-describedby") == "contact-errors"
       assert text(doc, "#contact-errors") == "Choose one."
     end
@@ -441,9 +469,12 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "fieldset#delivery[disabled]")
     end
 
-    test "the list layout is the default, with no cards", %{doc: doc} do
+    test "draws no cards by default", %{doc: doc} do
       refute present?(doc, "#delivery.armature-radio-cards")
       refute present?(doc, "#delivery .armature-radio-card")
+    end
+
+    test "options without descriptions render none", %{doc: doc} do
       refute present?(doc, "#delivery [aria-describedby]")
       refute present?(doc, "#delivery .armature-radio-description")
     end
@@ -653,9 +684,14 @@ defmodule Armature.Components.MoleculesTest do
       assert text(doc, "#untitled .armature-sr-only") == "Attention"
     end
 
-    test "a neutral notice has no icon and no tone words", %{notice: notice} do
+    test "a neutral notice has no icon", %{notice: notice} do
       doc = notice.("neutral", nil)
-      refute present?(doc, "#untitled .armature-icon, #untitled .armature-sr-only")
+      refute present?(doc, "#untitled .armature-icon")
+    end
+
+    test "a neutral notice has no tone words", %{notice: notice} do
+      doc = notice.("neutral", nil)
+      refute present?(doc, "#untitled .armature-sr-only")
     end
   end
 
@@ -752,20 +788,32 @@ defmodule Armature.Components.MoleculesTest do
       assert present?(doc, "dialog#remove[aria-describedby=remove-description]")
     end
 
-    test "tells the hook whether it is open, without the native open attribute", %{doc: doc} do
+    test "tells the hook whether it is open", %{doc: doc} do
       assert present?(doc, "dialog#remove[data-armature-open=true]")
       assert present?(doc, "dialog#closed[data-armature-open=false]")
+    end
+
+    test "leaves out the native open attribute", %{doc: doc} do
       refute present?(doc, "dialog[open]")
     end
 
-    test "puts Cancel before Confirm, each with its event", %{doc: doc} do
+    test "puts Cancel before Confirm", %{doc: doc} do
       assert text(doc, "#remove button:first-of-type") == "Cancel"
+    end
 
-      assert present?(
-               doc,
-               "button#remove-cancel.armature-button-secondary[phx-click=keep][data-armature-dismiss]"
-             )
+    test "Cancel sends its event", %{doc: doc} do
+      assert present?(doc, "button#remove-cancel[phx-click=keep]")
+    end
 
+    test "Cancel is a secondary button", %{doc: doc} do
+      assert present?(doc, "button#remove-cancel.armature-button-secondary")
+    end
+
+    test "marks Cancel as the button that dismisses the dialog", %{doc: doc} do
+      assert present?(doc, "button#remove-cancel[data-armature-dismiss]")
+    end
+
+    test "Confirm sends its event", %{doc: doc} do
       assert text(doc, "button#remove-confirm[phx-click=remove]") == "Remove"
     end
 
@@ -983,9 +1031,11 @@ defmodule Armature.Components.MoleculesTest do
       assert text(doc, ".armature-toolbar-actions button") == "Export"
     end
 
-    test "the clear button is a clear action for the search, under the ArmatureSearch hook",
-         %{doc: doc} do
+    test "attaches the ArmatureSearch hook", %{doc: doc} do
       assert present?(doc, "#tools[phx-hook=ArmatureSearch]")
+    end
+
+    test "the clear button names the search input it clears", %{doc: doc} do
       assert present?(doc, "#tools-clear[data-clears=tools-search]")
     end
 
@@ -1281,7 +1331,7 @@ defmodule Armature.Components.MoleculesTest do
       assert present?(doc, "#theme legend.armature-sr-only")
     end
 
-    test "offers auto, light and dark as radios named theme", %{doc: doc} do
+    test "offers the three themes as radios named theme", %{doc: doc} do
       values =
         for {"input", attributes, _} <-
               doc |> LazyHTML.query("#theme input[type=radio][name=theme]") |> LazyHTML.to_tree(),
@@ -1508,10 +1558,10 @@ defmodule Armature.Components.MoleculesTest do
       assert present?(doc, "#add[data-armature-icon-button]")
     end
 
-    test "accepts the same types and variants as button" do
-      for name <- [:type, :variant] do
-        [{^name, _, _, _, values}] = declared_attrs(:icon_button, [name])
-        [{^name, _, _, _, ^values}] = declared_attrs(:button, [name])
+    for name <- [:type, :variant] do
+      test "accepts the same #{name} values as button" do
+        [{unquote(name), _, _, _, values}] = declared_attrs(:icon_button, [unquote(name)])
+        [{unquote(name), _, _, _, ^values}] = declared_attrs(:button, [unquote(name)])
       end
     end
   end
@@ -1526,7 +1576,7 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
-  test "an icon button refuses both an icon name and an inline SVG" do
+  test "an icon button with an icon name refuses an inline SVG" do
     assert_raise ArgumentError, ~r/not both/, fn ->
       document(fn assigns ->
         ~H|<Molecules.icon_button icon="x" label="Close"><svg /></Molecules.icon_button>|
@@ -1640,40 +1690,6 @@ defmodule Armature.Components.MoleculesTest do
       end)
     end
 
-    test "a slider labelled in a row with its value and unit, over a filled track" do
-      doc = slider_doc(%{})
-
-      assert present?(
-               doc,
-               ".armature-slider-label-row > label[for=level] + #level-value[aria-hidden=true]"
-             )
-
-      assert text(doc, "#level-value") == "40%"
-
-      assert present?(
-               doc,
-               "#level-slider.armature-slider.armature-slider-at-40[phx-hook=ArmatureSlider][data-unit='%'] > .armature-slider-track[aria-hidden=true] > .armature-slider-fill"
-             )
-
-      assert present?(
-               doc,
-               "#level-slider > input#level[type=range][name=level][value='40'][aria-valuetext='40%'][aria-describedby=level-hint]"
-             )
-
-      refute present?(doc, ".armature-field > label")
-    end
-
-    test "the range, step and errors reach the input" do
-      doc = slider_doc(%{value: "30", min: "20", max: "60", step: "10", errors: ["Too dim."]})
-
-      assert present?(
-               doc,
-               "input#level[min='20'][max='60'][step='10'][aria-invalid=true][aria-describedby='level-hint level-errors']"
-             )
-
-      assert present?(doc, "#level-slider.armature-slider-at-25")
-    end
-
     test "a value outside the range shows at the nearest end" do
       assert present?(
                slider_doc(%{value: "140"}),
@@ -1686,7 +1702,7 @@ defmodule Armature.Components.MoleculesTest do
              )
     end
 
-    test "with no value the slider sits in the middle of the range, on a step" do
+    test "with no value the slider sits on the step nearest the middle of the range" do
       doc = slider_doc(%{value: nil, min: "0", max: "10", step: "4"})
       assert present?(doc, "input#level[value='4']")
       assert text(doc, "#level-value") == "4%"
@@ -1713,6 +1729,81 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "field with type range by default" do
+    setup do
+      %{doc: slider_doc(%{})}
+    end
+
+    test "puts its value after its label in one row", %{doc: doc} do
+      assert present?(doc, ".armature-slider-label-row > label[for=level] + #level-value")
+    end
+
+    test "has no label outside that row", %{doc: doc} do
+      refute present?(doc, ".armature-field > label")
+    end
+
+    test "shows its value with its unit", %{doc: doc} do
+      assert text(doc, "#level-value") == "40%"
+    end
+
+    test "hides the shown value from assistive technology", %{doc: doc} do
+      assert present?(doc, "#level-value[aria-hidden=true]")
+    end
+
+    test "fills a decorative track up to its value", %{doc: doc} do
+      assert present?(
+               doc,
+               "#level-slider.armature-slider.armature-slider-at-40 > .armature-slider-track[aria-hidden=true] > .armature-slider-fill"
+             )
+    end
+
+    test "attaches the slider hook", %{doc: doc} do
+      assert present?(doc, "#level-slider[phx-hook=ArmatureSlider]")
+    end
+
+    test "gives the hook its unit", %{doc: doc} do
+      assert present?(doc, "#level-slider[data-unit='%']")
+    end
+
+    test "is a native range input holding its value", %{doc: doc} do
+      assert present?(doc, "#level-slider > input#level[type=range][name=level][value='40']")
+    end
+
+    test "gives its value with its unit as value text", %{doc: doc} do
+      assert present?(doc, "input#level[aria-valuetext='40%']")
+    end
+
+    test "is described by its hint", %{doc: doc} do
+      assert present?(doc, "input#level[aria-describedby=level-hint]")
+    end
+  end
+
+  describe "field with type range given limits" do
+    setup do
+      %{doc: slider_doc(%{value: "30", min: "20", max: "60", step: "10", errors: ["Too dim."]})}
+    end
+
+    test "passes the range to the input", %{doc: doc} do
+      assert present?(doc, "input#level[min='20'][max='60']")
+    end
+
+    test "passes the step to the input", %{doc: doc} do
+      assert present?(doc, "input#level[step='10']")
+    end
+
+    test "errors mark the input invalid", %{doc: doc} do
+      assert present?(doc, "input#level[aria-invalid=true]")
+    end
+
+    test "errors describe the input after its hint", %{doc: doc} do
+      assert present?(doc, "input#level[aria-describedby='level-hint level-errors']")
+    end
+
+    test "fills the track by the value's place in the range", %{doc: doc} do
+      assert present?(doc, "#level-slider.armature-slider-at-25")
+    end
+  end
+
   describe "trace" do
     test "collapsed by default: a disclosure that controls no rendered steps" do
       doc =
@@ -1730,8 +1821,10 @@ defmodule Armature.Components.MoleculesTest do
       assert attribute(doc, "#t-button", "phx-value-id") == "t"
       refute present?(doc, "#t-steps")
     end
+  end
 
-    test "open: an ordered list of steps with their state words, a detailed step a disclosure" do
+  describe "an open trace" do
+    setup do
       doc =
         document(fn assigns ->
           ~H"""
@@ -1756,73 +1849,55 @@ defmodule Armature.Components.MoleculesTest do
           """
         end)
 
+      %{doc: doc}
+    end
+
+    test "lists its steps in an ordered list", %{doc: doc} do
       assert present?(doc, "ol#t-steps[role=list] > li#s1 + li#s2 + li#s3")
+    end
+
+    test "an open step's button is expanded", %{doc: doc} do
       assert attribute(doc, "#s1-button", "aria-expanded") == "true"
+    end
+
+    test "an open step shows its details", %{doc: doc} do
+      assert text(doc, "#s1-details") == "Details"
+    end
+
+    test "a closed step's button is collapsed", %{doc: doc} do
+      assert attribute(doc, "#s2-button", "aria-expanded") == "false"
+    end
+
+    test "a closed step renders no details", %{doc: doc} do
+      refute present?(doc, "#s2-details")
+    end
+
+    test "a step's button sends the step event with the step's id", %{doc: doc} do
       assert attribute(doc, "#s1-button", "phx-click") == "step"
       assert attribute(doc, "#s1-button", "phx-value-id") == "s1"
-      assert text(doc, "#s1-details") == "Details"
-      assert attribute(doc, "#s2-button", "aria-expanded") == "false"
-      refute present?(doc, "#s2-details")
+    end
+
+    test "a step without details shows its title without a button", %{doc: doc} do
       refute present?(doc, "#s3-button")
       assert text(doc, "#s3 .armature-step-title") == "Draft"
+    end
+
+    test "the state words are parameters", %{doc: doc} do
       assert text(doc, "#s1 .armature-step-state") == "Fini"
       assert text(doc, "#s2 .armature-step-state") == "Échec"
+      assert text(doc, "#s3 .armature-step-state") == "En cours"
+    end
+
+    test "a running step's words are a status", %{doc: doc} do
       assert text(doc, "#s3 .armature-step-state [role=status]") == "En cours"
+    end
+
+    test "a failed step takes the error treatment", %{doc: doc} do
       assert present?(doc, "#s2.armature-step-error")
     end
   end
 
   describe "message" do
-    test "a start message is an article reading speaker, time, words, status and note" do
-      doc =
-        document(fn assigns ->
-          ~H"""
-          <Molecules.message
-            id="m"
-            from="Ada"
-            time="10:42"
-            datetime="2026-12-08T10:42:00Z"
-            body={Enum.join(["one", "two"], "\n")}
-            status="Not sent"
-            status_tone="error"
-          >
-            <:note><a href="#retry">Retry</a></:note>
-          </Molecules.message>
-          """
-        end)
-
-      assert present?(doc, "article#m.armature-message.armature-message-start")
-
-      assert Enum.map(children(doc, "#m"), fn {_tag, attrs, _} ->
-               attrs |> List.keyfind("class", 0) |> elem(1)
-             end) == [
-               "armature-message-byline",
-               "armature-message-words",
-               "armature-message-status armature-message-status-error",
-               "armature-message-note"
-             ]
-
-      assert text(doc, "#m .armature-message-from") == "Ada"
-      assert attribute(doc, "#m time", "datetime") == "2026-12-08T10:42:00Z"
-      assert text(doc, "#m time") == "10:42"
-      assert text(doc, "#m .armature-message-words") == "one\ntwo"
-      assert text(doc, "#m .armature-message-status") == "Not sent"
-      refute present?(doc, "#m [aria-live], #m[aria-live], #m [role]")
-    end
-
-    test "an end message sits at the end, and status and note are optional" do
-      doc =
-        document(fn assigns ->
-          ~H"""
-          <Molecules.message id="m" side="end" from="You">Thanks.</Molecules.message>
-          """
-        end)
-
-      assert present?(doc, "article#m.armature-message-end")
-      assert text(doc, "#m .armature-message-words") == "Thanks."
-      refute present?(doc, "#m time, #m .armature-message-status, #m .armature-message-note")
-    end
-
     test "a marker is a paragraph with no speaker" do
       doc =
         document(fn assigns ->
@@ -1850,11 +1925,14 @@ defmodule Armature.Components.MoleculesTest do
       end
     end
 
-    test "time and datetime come together" do
-      for {time, datetime} <- [{"10:42", nil}, {nil, "2026-12-08T10:42:00Z"}] do
+    for {given, missing, time, datetime} <- [
+          {"time", "datetime", "10:42", nil},
+          {"datetime", "time", nil, "2026-12-08T10:42:00Z"}
+        ] do
+      test "a #{given} without a #{missing} is an error" do
         assert_raise ArgumentError, ~r/together/, fn ->
           document(fn assigns ->
-            assigns = assign(assigns, time: time, datetime: datetime)
+            assigns = assign(assigns, time: unquote(time), datetime: unquote(datetime))
 
             ~H"""
             <Molecules.message from="Ada" time={@time} datetime={@datetime} body="Hello" />
@@ -1862,6 +1940,101 @@ defmodule Armature.Components.MoleculesTest do
           end)
         end
       end
+    end
+  end
+
+  describe "a start message" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.message
+            id="m"
+            from="Ada"
+            time="10:42"
+            datetime="2026-12-08T10:42:00Z"
+            body={Enum.join(["one", "two"], "\n")}
+            status="Not sent"
+            status_tone="error"
+          >
+            <:note><a href="#retry">Retry</a></:note>
+          </Molecules.message>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is an article", %{doc: doc} do
+      assert present?(doc, "article#m.armature-message")
+    end
+
+    test "sits at the start", %{doc: doc} do
+      assert present?(doc, "#m.armature-message-start")
+    end
+
+    test "reads its parts in order", %{doc: doc} do
+      assert Enum.map(children(doc, "#m"), fn {_tag, attrs, _} ->
+               attrs |> List.keyfind("class", 0) |> elem(1)
+             end) == [
+               "armature-message-byline",
+               "armature-message-words",
+               "armature-message-status armature-message-status-error",
+               "armature-message-note"
+             ]
+    end
+
+    test "names its speaker", %{doc: doc} do
+      assert text(doc, "#m .armature-message-from") == "Ada"
+    end
+
+    test "shows its time", %{doc: doc} do
+      assert text(doc, "#m time") == "10:42"
+    end
+
+    test "carries its moment in datetime", %{doc: doc} do
+      assert attribute(doc, "#m time", "datetime") == "2026-12-08T10:42:00Z"
+    end
+
+    test "keeps the line breaks in its words", %{doc: doc} do
+      assert text(doc, "#m .armature-message-words") == "one\ntwo"
+    end
+
+    test "shows its status", %{doc: doc} do
+      assert text(doc, "#m .armature-message-status") == "Not sent"
+    end
+
+    test "gives its status the status tone", %{doc: doc} do
+      assert present?(doc, "#m .armature-message-status.armature-message-status-error")
+    end
+
+    test "is not a live region", %{doc: doc} do
+      refute present?(doc, "#m [aria-live], #m[aria-live], #m [role]")
+    end
+  end
+
+  describe "an end message of words alone" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.message id="m" side="end" from="You">Thanks.</Molecules.message>
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "is an article at the end", %{doc: doc} do
+      assert present?(doc, "article#m.armature-message-end")
+    end
+
+    test "shows its words", %{doc: doc} do
+      assert text(doc, "#m .armature-message-words") == "Thanks."
+    end
+
+    test "leaves out every part it was not given", %{doc: doc} do
+      refute present?(doc, "#m time, #m .armature-message-status, #m .armature-message-note")
     end
   end
 
@@ -1896,23 +2069,32 @@ defmodule Armature.Components.MoleculesTest do
       refute present?(doc, "[data-role=plain][phx-hook]")
     end
 
-    test "with copy, a button follows it, named for what it copies", %{doc: doc} do
+    test "a copyable identifier shows its value", %{doc: doc} do
       assert text(doc, "#sha > code") == "9f2c4e1a"
+    end
+
+    test "the copy button is named for what it copies", %{doc: doc} do
       assert text(doc, "#sha-copy[type=button] .armature-sr-only") == "Copy commit SHA"
+    end
+
+    test "the copy button's icon is decorative", %{doc: doc} do
       assert present?(doc, "#sha-copy .armature-icon[aria-hidden=true]")
     end
 
-    test "with copy, an empty polite status follows the button and survives a redraw", %{doc: doc} do
-      assert present?(
-               doc,
-               "#sha-copy + #sha-status[role=status][aria-live=polite][phx-update=ignore]"
-             )
-
+    test "an empty polite status follows the copy button", %{doc: doc} do
+      assert present?(doc, "#sha-copy + #sha-status[role=status][aria-live=polite]")
       assert text(doc, "#sha-status") == ""
     end
 
-    test "with copy, the hook carries the words it says", %{doc: doc} do
+    test "the copy status survives a redraw", %{doc: doc} do
+      assert present?(doc, "#sha-status[phx-update=ignore]")
+    end
+
+    test "a copyable identifier attaches the copy hook", %{doc: doc} do
       assert present?(doc, "#sha[phx-hook=ArmatureCopy]")
+    end
+
+    test "gives the copy hook the words it says", %{doc: doc} do
       assert attribute(doc, "#sha", "data-copied") == "Copied"
 
       assert attribute(doc, "#sha", "data-failed") ==
@@ -1970,7 +2152,7 @@ defmodule Armature.Components.MoleculesTest do
       assert length(children(doc, "ol#launch")) == 4
     end
 
-    test "each step reads its number, title, state words, then detail", %{doc: doc} do
+    test "a step reads its parts in order", %{doc: doc} do
       assert text(doc, "li#copy") =~ ~r/^1\s+Copy\s+Done\s+Copied at noon\.$/
     end
 
@@ -1989,8 +2171,11 @@ defmodule Armature.Components.MoleculesTest do
       assert text(doc, "#confirm .armature-step-state") == "À venir"
     end
 
-    test "a running step's words are a polite status, and nothing else is live", %{doc: doc} do
+    test "a running step's words are a status", %{doc: doc} do
       assert text(doc, "#agent [role=status]") == "Running"
+    end
+
+    test "only a running step is live", %{doc: doc} do
       refute present?(doc, "#copy [role], #check [role], #open [role], #launch [aria-live]")
     end
 

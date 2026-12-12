@@ -81,7 +81,7 @@ test.describe('digits', () => {
     }
   });
 
-  test('a 1 waits for a second digit, which completes the month', async ({ page }) => {
+  test('a 1 in the month waits for a second digit', async ({ page }) => {
     const date = await mount(page, 'type="date"');
     await focusPart(page, date, 'Month');
     await page.keyboard.type('1');
@@ -90,7 +90,7 @@ test.describe('digits', () => {
     expect(await part(page, 'Month')).toBe(11);
   });
 
-  test('the year takes up to six digits, so four digits stay in the year', async ({ page }) => {
+  test('the year takes up to six digits', async ({ page }) => {
     const date = await mount(page, 'type="date"');
     await focusPart(page, date, 'Year');
     await page.keyboard.type('2028');
@@ -99,13 +99,17 @@ test.describe('digits', () => {
     expect(await part(page, 'Year')).toBe(20281);
     await page.keyboard.type('0');
     expect(await part(page, 'Year')).toBe(202810);
+  });
+
+  test('a digit after a six-digit year goes to the next part', async ({ page }) => {
+    const date = await mount(page, 'type="date"');
     const names = await partNames(page);
     const next = names[names.indexOf('Year') + 1];
-    if (next) {
-      await page.keyboard.type('5');
-      expect(await part(page, 'Year')).toBe(202810);
-      expect(await part(page, next)).toBe(5);
-    }
+    test.skip(!next, 'this locale puts the year last');
+    await focusPart(page, date, 'Year');
+    await page.keyboard.type('2028105');
+    expect(await part(page, 'Year')).toBe(202810);
+    expect(await part(page, next)).toBe(5);
   });
 
   test('a digit that completes an hour moves on to the minute', async ({ page }) => {
@@ -119,93 +123,111 @@ test.describe('digits', () => {
 
 test.describe('Backspace and Delete', () => {
   for (const key of ['Backspace', 'Delete']) {
-    test(`${key} empties the whole focused part, and the value`, async ({ page }) => {
-      const date = await mount(page, 'type="date" value="2028-03-15"');
-      await focusPart(page, date, 'Year');
-      await page.keyboard.press(key);
-      expect(await part(page, 'Year')).toBe(0);
-      expect(await part(page, 'Month')).toBe(3);
-      expect(await date.inputValue()).toBe('');
+    test.describe(key, () => {
+      test.beforeEach(async ({ page }) => {
+        const date = await mount(page, 'type="date" value="2028-03-15"');
+        await focusPart(page, date, 'Year');
+        await page.keyboard.press(key);
+      });
+
+      test(`${key} empties the whole focused part`, async ({ page }) => {
+        expect(await part(page, 'Year')).toBe(0);
+      });
+
+      test(`${key} leaves another part unchanged`, async ({ page }) => {
+        expect(await part(page, 'Month')).toBe(3);
+      });
+
+      test(`${key} empties the value`, async ({ page }) => {
+        expect(await page.locator('#probe').inputValue()).toBe('');
+      });
     });
   }
 });
 
 test.describe('an empty part', () => {
-  test('an empty month goes to 1 on Up and 12 on Down', async ({ page }) => {
-    const date = await mount(page, 'type="date"');
-    await focusPart(page, date, 'Month');
-    await page.keyboard.press('ArrowUp');
-    expect(await part(page, 'Month')).toBe(1);
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowDown');
-    expect(await part(page, 'Month')).toBe(12);
-  });
+  for (const [name, direction, value] of [
+    ['Month', 'Up', 1],
+    ['Month', 'Down', 12],
+    ['Day', 'Up', 1],
+    ['Day', 'Down', 31],
+  ]) {
+    test(`an empty ${name.toLowerCase()} goes to ${value} on ${direction}`, async ({ page }) => {
+      const date = await mount(page, 'type="date"');
+      await focusPart(page, date, name);
+      await page.keyboard.press(`Arrow${direction}`);
+      expect(await part(page, name)).toBe(value);
+    });
+  }
 
-  test('an empty day goes to 1 on Up and 31 on Down', async ({ page }) => {
-    const date = await mount(page, 'type="date"');
-    await focusPart(page, date, 'Day');
-    await page.keyboard.press('ArrowUp');
-    expect(await part(page, 'Day')).toBe(1);
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowDown');
-    expect(await part(page, 'Day')).toBe(31);
-  });
+  for (const [direction, extent, hours] of [
+    ['Up', 'least', { twelve: 1, twentyFour: 0 }],
+    ['Down', 'greatest', { twelve: 12, twentyFour: 23 }],
+  ]) {
+    test(`an empty hour goes to its ${extent} value on ${direction}`, async ({ page }) => {
+      const time = await mount(page, 'type="time"');
+      const expected = (await partNames(page)).includes('AM/PM') ? hours.twelve : hours.twentyFour;
+      await time.focus();
+      await page.keyboard.press(`Arrow${direction}`);
+      expect(await part(page, 'Hours')).toBe(expected);
+    });
+  }
 
-  test('an empty hour goes to its least value on Up and its greatest on Down', async ({ page }) => {
-    const time = await mount(page, 'type="time"');
-    const [least, greatest] = (await partNames(page)).includes('AM/PM') ? [1, 12] : [0, 23];
-    await time.focus();
-    await page.keyboard.press('ArrowUp');
-    expect(await part(page, 'Hours')).toBe(least);
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowDown');
-    expect(await part(page, 'Hours')).toBe(greatest);
-  });
-
-  test('an empty minute goes to 00 on Up and 59 on Down', async ({ page }) => {
-    // An empty minute and 00 both read 0, so the value tells them apart.
-    const time = await mount(page, 'type="time" value="09:15"');
-    await focusPart(page, time, 'Minutes');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowUp');
-    expect(await time.inputValue()).toBe('09:00');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowDown');
-    expect(await time.inputValue()).toBe('09:59');
-  });
+  for (const [direction, minute] of [['Up', '00'], ['Down', '59']]) {
+    test(`an empty minute goes to ${minute} on ${direction}`, async ({ page }) => {
+      // An empty minute and 00 both read 0, so the value tells them apart.
+      const time = await mount(page, 'type="time" value="09:15"');
+      await focusPart(page, time, 'Minutes');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.press(`Arrow${direction}`);
+      expect(await time.inputValue()).toBe(`09:${minute}`);
+    });
+  }
 
   const years = [
     ['no bounds', '', CURRENT_YEAR, CURRENT_YEAR],
     ['both bounds', 'min="2027-03-05" max="2029-06-20"', 2027, 2029],
-    ['only a min, before the current year', 'min="2027-03-05"', 2027, CURRENT_YEAR],
-    ['only a min, after the current year', 'min="2035-01-01"', 2035, 275760],
-    ['only a max, after the current year', 'max="2035-01-01"', CURRENT_YEAR, 2035],
-    ['only a max, before the current year', 'max="2029-06-20"', 1, 2029],
+    ['only a min before the current year', 'min="2027-03-05"', 2027, CURRENT_YEAR],
+    ['only a min after the current year', 'min="2035-01-01"', 2035, 275760],
+    ['only a max after the current year', 'max="2035-01-01"', CURRENT_YEAR, 2035],
+    ['only a max before the current year', 'max="2029-06-20"', 1, 2029],
   ];
 
   for (const [bounds, attributes, up, down] of years) {
-    test(`an empty year with ${bounds} goes to ${up} on Up and ${down} on Down`, async ({ page }) => {
-      const date = await mount(page, `type="date" ${attributes}`);
-      await focusPart(page, date, 'Year');
-      await page.keyboard.press('ArrowUp');
-      expect(await part(page, 'Year')).toBe(up);
-      await page.keyboard.press('Backspace');
-      await page.keyboard.press('ArrowDown');
-      expect(await part(page, 'Year')).toBe(down);
-    });
+    for (const [direction, year] of [['Up', up], ['Down', down]]) {
+      test(`an empty year with ${bounds} goes to ${year} on ${direction}`, async ({ page }) => {
+        const date = await mount(page, `type="date" ${attributes}`);
+        await focusPart(page, date, 'Year');
+        await page.keyboard.press(`Arrow${direction}`);
+        expect(await part(page, 'Year')).toBe(year);
+      });
+    }
   }
 });
 
 test.describe('day and month', () => {
-  test('the day wraps from 31 to 1 whatever the month, and a day the month lacks empties the value', async ({ page }) => {
+  // The day and the value after each step, from 28 February in a leap year.
+  async function stepDay(page) {
     const date = await mount(page, 'type="date" value="2028-02-28"');
     await focusPart(page, date, 'Day');
+    const days = [];
     const values = [];
     for (const key of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown']) {
       await page.keyboard.press(key);
-      values.push([await part(page, 'Day'), await date.inputValue()]);
+      days.push(await part(page, 'Day'));
+      values.push(await date.inputValue());
     }
-    expect(values).toEqual([[29, '2028-02-29'], [30, ''], [31, ''], [1, '2028-02-01'], [31, '']]);
+    return { days, values };
+  }
+
+  test('the day wraps from 31 to 1 whatever the month', async ({ page }) => {
+    const { days } = await stepDay(page);
+    expect(days).toEqual([29, 30, 31, 1, 31]);
+  });
+
+  test('a day the month lacks empties the value', async ({ page }) => {
+    const { values } = await stepDay(page);
+    expect(values).toEqual(['2028-02-29', '', '', '2028-02-01', '']);
   });
 
   test('changing the month never changes the day', async ({ page }) => {
@@ -234,7 +256,7 @@ test.describe('seconds', () => {
 });
 
 test.describe('date and time', () => {
-  test("the date's parts come first in the date's order, then the time's parts", async ({ page }) => {
+  test("the date's parts come before the time's parts", async ({ page }) => {
     await mount(page, 'type="date"');
     const dateNames = await partNames(page);
     await mount(page, 'type="time"');
@@ -272,18 +294,20 @@ test.describe('date and time', () => {
     expect(await moment.inputValue()).toBe('2028-03-15T10:00');
   });
 
-  test('an empty AM/PM goes to AM on Up and PM on Down', async ({ page }) => {
-    const moment = await mount(page, 'type="datetime-local"');
-    test.skip(!(await partNames(page)).includes('AM/PM'), 'this locale has a 24-hour clock');
-    await moment.fill('2028-03-15T10:30');
-    await focusPart(page, moment, 'AM/PM');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowUp');
-    expect(await moment.inputValue()).toBe('2028-03-15T10:30');
-    await page.keyboard.press('Backspace');
-    await page.keyboard.press('ArrowDown');
-    expect(await moment.inputValue()).toBe('2028-03-15T22:30');
-  });
+  for (const [direction, half, value] of [
+    ['Up', 'AM', '2028-03-15T10:30'],
+    ['Down', 'PM', '2028-03-15T22:30'],
+  ]) {
+    test(`an empty AM/PM goes to ${half} on ${direction}`, async ({ page }) => {
+      const moment = await mount(page, 'type="datetime-local"');
+      test.skip(!(await partNames(page)).includes('AM/PM'), 'this locale has a 24-hour clock');
+      await moment.fill('2028-03-15T10:30');
+      await focusPart(page, moment, 'AM/PM');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.press(`Arrow${direction}`);
+      expect(await moment.inputValue()).toBe(value);
+    });
+  }
 
   test('AM/PM switches between the halves of the day', async ({ page }) => {
     const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:30"');
@@ -299,30 +323,44 @@ test.describe('date and time', () => {
     ['a step that is not whole minutes', 'value="2028-03-15T10:30" step="1"', true],
     ['a step of whole minutes', 'value="2028-03-15T10:30" step="900"', false],
   ]) {
-    test(`a date and time ${shown ? 'shows' : 'hides'} seconds for ${label}`, async ({ page }) => {
+    test(`a datetime-local ${shown ? 'shows' : 'hides'} seconds for ${label}`, async ({ page }) => {
       await mount(page, `type="datetime-local" ${attributes}`);
       expect((await partNames(page)).includes('Seconds')).toBe(shown);
     });
   }
 
-  test('its value drops zero seconds, unlike a time', async ({ page }) => {
+  test('a datetime-local value drops zero seconds', async ({ page }) => {
     const moment = await mount(page, 'type="datetime-local" value="2028-03-15T10:30:00"');
     expect(await moment.inputValue()).toBe('2028-03-15T10:30');
+  });
+
+  test('a time value keeps zero seconds', async ({ page }) => {
     const time = await mount(page, 'type="time" value="10:30:00"');
     expect(await time.inputValue()).toBe('10:30:00');
   });
 
-  test('a comma and a space separate the date from the time, and a colon the hour from the minute', async ({ page }) => {
+  test('a comma-space separates the date from the time', async ({ page }) => {
     await mount(page, 'type="datetime-local" value="2028-03-15T10:30:15"');
     const shown = await layout(page);
     expect(shown[shown.indexOf('[Hours]') - 1]).toBe(', ');
-    expect(shown.slice(shown.indexOf('[Hours]'), shown.indexOf('[Seconds]') + 1)).toEqual(['[Hours]', ':', '[Minutes]', ':', '[Seconds]']);
-    // The space before AM/PM is the locale's: U+0020 from macOS, and U+202F
-    // NARROW NO-BREAK SPACE from Chromium's own en-US data on Linux.
-    if (shown.includes('[AM/PM]')) expect(shown[shown.indexOf('[AM/PM]') - 1]).toMatch(/^\p{Zs}$/u);
   });
 
-  test('on a year-first system, a hyphen separates the year, month and day', async ({ page }) => {
+  test("colons separate the time's digits", async ({ page }) => {
+    await mount(page, 'type="datetime-local" value="2028-03-15T10:30:15"');
+    const shown = await layout(page);
+    expect(shown.slice(shown.indexOf('[Hours]'), shown.indexOf('[Seconds]') + 1)).toEqual(['[Hours]', ':', '[Minutes]', ':', '[Seconds]']);
+  });
+
+  test('a space separates AM/PM from the time', async ({ page }) => {
+    await mount(page, 'type="datetime-local" value="2028-03-15T10:30:15"');
+    const shown = await layout(page);
+    test.skip(!shown.includes('[AM/PM]'), 'this locale has a 24-hour clock');
+    // The space before AM/PM is the locale's: U+0020 from macOS, and U+202F
+    // NARROW NO-BREAK SPACE from Chromium's own en-US data on Linux.
+    expect(shown[shown.indexOf('[AM/PM]') - 1]).toMatch(/^\p{Zs}$/u);
+  });
+
+  test("hyphens separate the date's parts on a year-first system", async ({ page }) => {
     await mount(page, 'type="datetime-local" value="2028-03-15T10:30"');
     const shown = await layout(page);
     test.skip(shown[0] !== '[Year]', 'this locale does not put the year first');
@@ -330,19 +368,26 @@ test.describe('date and time', () => {
   });
 
   for (const [type, day] of [['time', ''], ['datetime-local', '2028-03-15T']]) {
-    test(`a ${type} without seconds counts as :00 against min and max`, async ({ page }) => {
+    test(`a ${type} max without seconds counts as :00`, async ({ page }) => {
       const exact = await mount(page, `type="${type}" max="${day}10:30" value="${day}10:30:00"`);
       expect(await exact.evaluate(el => el.validity.rangeOverflow)).toBe(false);
       const after = await mount(page, `type="${type}" max="${day}10:30" value="${day}10:30:01"`);
       expect(await after.evaluate(el => el.validity.rangeOverflow)).toBe(true);
+    });
+
+    test(`a ${type} value without seconds counts as :00 against min`, async ({ page }) => {
       const atMin = await mount(page, `type="${type}" min="${day}10:30:00" value="${day}10:30"`);
       expect(await atMin.evaluate(el => el.validity.rangeUnderflow)).toBe(false);
     });
   }
 
-  test('a value before min is a range underflow and stays as entered', async ({ page }) => {
+  test('a value before min stays as entered', async ({ page }) => {
     const moment = await mount(page, 'type="datetime-local" min="2028-03-15T09:00" value="2028-03-15T08:30"');
     expect(await moment.inputValue()).toBe('2028-03-15T08:30');
+  });
+
+  test('a value before min is a range underflow', async ({ page }) => {
+    const moment = await mount(page, 'type="datetime-local" min="2028-03-15T09:00" value="2028-03-15T08:30"');
     expect(await moment.evaluate(el => el.validity.rangeUnderflow)).toBe(true);
   });
 });

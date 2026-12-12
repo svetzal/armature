@@ -28,8 +28,11 @@ test.describe('a search with no matches', () => {
     await expect(page.locator('#example-records-no-results')).toBeVisible();
   });
 
-  test('the empty state names the query and offers a named clear action', async ({ page }) => {
+  test('the empty state names the query', async ({ page }) => {
     await expect(page.locator('#example-records-no-results')).toContainText('No records match “no match”.');
+  });
+
+  test('the empty state offers a named clear action', async ({ page }) => {
     await expect(page.locator('#example-records-no-results-clear')).toHaveAccessibleName('Clear search');
   });
 
@@ -42,13 +45,22 @@ test.describe('a search with no matches', () => {
     await expect(search(page)).toHaveValue('');
   });
 
-  test('after clearing, typing searches again', async ({ page }) => {
-    await page.locator('#example-records-no-results-clear').focus();
-    await page.keyboard.press('Enter');
-    await expect(search(page)).toBeFocused();
-    await page.keyboard.type('R-173');
-    await expect(page.locator('#example-records-toolbar-count')).toHaveText('1 results');
-    await expect(page.locator('#example-records-selection')).toHaveText('Selected R-001, Example 037.');
+  test.describe('typing after a clear', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.locator('#example-records-no-results-clear').focus();
+      await page.keyboard.press('Enter');
+      await expect(search(page)).toBeFocused();
+      await page.keyboard.type('R-173');
+    });
+
+    test('searches again', async ({ page }) => {
+      await expect(page.locator('#example-records-toolbar-count')).toHaveText('1 results');
+    });
+
+    test('keeps the selection', async ({ page }) => {
+      await expect(page.locator('#example-records-toolbar-count')).toHaveText('1 results');
+      await expect(page.locator('#example-records-selection')).toHaveText('Selected R-001, Example 037.');
+    });
   });
 
   test('Tab reaches the clear action with a visible focus ring', async ({ page }) => {
@@ -124,30 +136,87 @@ test.describe('list_inspector', () => {
     expect(inList).toBe(false);
   });
 
-  test('an option is named by its label and described by its second line', async ({ page }) => {
+  test('an option is named by its label', async ({ page }) => {
     await narrow(page);
     await expect(option(page, 'R-173')).toHaveAccessibleName('Example 001');
+  });
+
+  test('an option is described by its second line', async ({ page }) => {
+    await narrow(page);
     await expect(option(page, 'R-173')).toHaveAccessibleDescription('R-173 · Group 2');
   });
 
-  test('Down moves to the next option and selects it', async ({ page }) => {
-    await narrow(page);
-    await tabIntoList(page);
-    await page.keyboard.press('ArrowDown');
-    await expect(option(page, 'R-065')).toBeFocused();
-    await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
-    await expect(selection(page)).toHaveText('Selected R-065, Example 005.');
-    await expect(page.locator('#example-list-inspector #example-selected-record')).toContainText('R-065');
-  });
+  test.describe('moving from the first option', () => {
+    test.beforeEach(async ({ page }) => {
+      await narrow(page);
+      await tabIntoList(page);
+    });
 
-  test('Up moves to the previous option and selects it', async ({ page }) => {
-    await narrow(page);
-    await tabIntoList(page);
-    await page.keyboard.press('ArrowDown');
-    await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
-    await page.keyboard.press('ArrowUp');
-    await expect(option(page, 'R-173')).toBeFocused();
-    await expect(option(page, 'R-173')).toHaveAttribute('aria-selected', 'true');
+    test('Down moves to the next option', async ({ page }) => {
+      await page.keyboard.press('ArrowDown');
+      await expect(option(page, 'R-065')).toBeFocused();
+    });
+
+    test('Down selects the next option', async ({ page }) => {
+      await page.keyboard.press('ArrowDown');
+      await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
+      await expect(selection(page)).toHaveText('Selected R-065, Example 005.');
+    });
+
+    test('Down shows the next option in the inspector', async ({ page }) => {
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('#example-list-inspector #example-selected-record')).toContainText('R-065');
+    });
+
+    test('Up moves to the previous option', async ({ page }) => {
+      await page.keyboard.press('ArrowDown');
+      await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowUp');
+      await expect(option(page, 'R-173')).toBeFocused();
+    });
+
+    test('Up selects the previous option', async ({ page }) => {
+      await page.keyboard.press('ArrowDown');
+      await expect(option(page, 'R-065')).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowUp');
+      await expect(option(page, 'R-173')).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('rapid arrows leave the focused option as the only selected one', async ({ page }) => {
+      for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowDown');
+      await expect(options(page).nth(3)).toBeFocused();
+      await expect(options(page).nth(3)).toHaveAttribute('aria-selected', 'true');
+      await expect(page.locator('#example-list-items [aria-selected="true"]')).toHaveCount(1);
+    });
+
+    test('End moves to the last option', async ({ page }) => {
+      await page.keyboard.press('End');
+      await expect(options(page).last()).toBeFocused();
+    });
+
+    test('End selects the last option', async ({ page }) => {
+      await page.keyboard.press('End');
+      await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('End scrolls the last option into view', async ({ page }) => {
+      await page.keyboard.press('End');
+      await expect(options(page).last()).toBeInViewport();
+    });
+
+    test('Home moves to the first option', async ({ page }) => {
+      await page.keyboard.press('End');
+      await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('Home');
+      await expect(options(page).first()).toBeFocused();
+    });
+
+    test('Home selects the first option', async ({ page }) => {
+      await page.keyboard.press('End');
+      await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('Home');
+      await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+    });
   });
 
   test('focus stays on the moved-to option across the re-render', async ({ page }) => {
@@ -157,27 +226,6 @@ test.describe('list_inspector', () => {
     await expect(selection(page)).toHaveText('Selected R-065, Example 005.');
     await expect(option(page, 'R-065')).toBeFocused();
     await expect(option(page, 'R-065')).toHaveAttribute('tabindex', '0');
-  });
-
-  test('rapid arrows end with focus and selection on the same option', async ({ page }) => {
-    await narrow(page);
-    await tabIntoList(page);
-    for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowDown');
-    await expect(options(page).nth(3)).toBeFocused();
-    await expect(options(page).nth(3)).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#example-list-items [aria-selected="true"]')).toHaveCount(1);
-  });
-
-  test('End and Home go to the last and first options', async ({ page }) => {
-    await narrow(page);
-    await tabIntoList(page);
-    await page.keyboard.press('End');
-    await expect(options(page).last()).toBeFocused();
-    await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
-    await expect(options(page).last()).toBeInViewport();
-    await page.keyboard.press('Home');
-    await expect(options(page).first()).toBeFocused();
-    await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
   });
 
   test('the arrows do not wrap at the ends', async ({ page }) => {
@@ -207,13 +255,20 @@ test.describe('list_inspector', () => {
     expect(outline).not.toBe('none');
   });
 
-  test('a selected option uses the selected-row surface and marker bar', async ({ page }) => {
+  test('a selected option uses the selected-row surface', async ({ page }) => {
     await narrow(page);
     await option(page, 'R-173').click();
     const selected = option(page, 'R-173');
     await expect(selected).toHaveAttribute('aria-selected', 'true');
     const surface = await tokenValue(selected, 'background-color', '--armature-selected');
     await expect(selected).toHaveCSS('background-color', surface);
+  });
+
+  test('a selected option has a marker bar', async ({ page }) => {
+    await narrow(page);
+    await option(page, 'R-173').click();
+    const selected = option(page, 'R-173');
+    await expect(selected).toHaveAttribute('aria-selected', 'true');
     await expect(selected).toHaveCSS('box-shadow', /inset/);
   });
 
@@ -228,12 +283,22 @@ test.describe('list_inspector', () => {
   });
 });
 
-test('list_row options in a listbox move and select with the arrow keys', async ({ page }) => {
-  await visitLive(page, '/ui?node=list_row');
-  const rows = page.locator('#example-list-rows [role=option]');
-  await expect(page.locator('#example-list-rows [role=option][tabindex="0"]')).toHaveCount(1);
-  await rows.first().focus();
-  await page.keyboard.press('End');
-  await expect(rows.last()).toBeFocused();
-  await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
+test.describe('list_row options in a listbox', () => {
+  const rows = page => page.locator('#example-list-rows [role=option]');
+
+  test.beforeEach(async ({ page }) => {
+    await visitLive(page, '/ui?node=list_row');
+    await expect(page.locator('#example-list-rows [role=option][tabindex="0"]')).toHaveCount(1);
+    await rows(page).first().focus();
+  });
+
+  test('End moves to the last option', async ({ page }) => {
+    await page.keyboard.press('End');
+    await expect(rows(page).last()).toBeFocused();
+  });
+
+  test('End selects the last option', async ({ page }) => {
+    await page.keyboard.press('End');
+    await expect(rows(page).last()).toHaveAttribute('aria-selected', 'true');
+  });
 });
