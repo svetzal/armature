@@ -193,6 +193,7 @@ defmodule Armature.Browser.Endpoint do
   use Phoenix.Endpoint, otp_app: :armature
   @session_options [store: :cookie, key: "browser", signing_salt: "browser"]
   socket("/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session_options]])
+  plug(Plug.Static, at: "/armature", from: "tmp/pages")
   plug(Plug.Static, at: "/assets", from: {:armature, "priv/static"})
   plug(Plug.Static, at: "/browser", from: "test/browser", only: ~w(connect.js fixtures.css))
   plug(Plug.Static, at: "/phoenix", from: {:phoenix, "priv/static"})

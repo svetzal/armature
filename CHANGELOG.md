@@ -8,6 +8,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+### Added
+
+- GitHub Actions publishes the [static component catalogue](https://vetzal.ca/armature/)
+  to GitHub Pages after validation on main. Each component has a direct link,
+  examples, usage notes and links to related components.
+
 ## [0.8.0] - 2026-12-12
 
 ### Upgrading from 0.7
