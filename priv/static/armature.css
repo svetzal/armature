@@ -313,9 +313,18 @@
   .armature-theme-switch fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: var(--armature-space-2); min-inline-size: var(--armature-space-zero); margin: var(--armature-space-zero); padding: var(--armature-space-zero); border: none; }
   /* A floated legend is not drawn into the fieldset border; it joins the row. */
   .armature-theme-switch legend { float: inline-start; padding: var(--armature-space-zero); }
-  /* A pill track holds the three choices. The track is one compact control
-     tall on a fine pointer: a target-size thumb inside a small inset. */
-  .armature-theme-switch-options {
+  .armature-segmented-control {
+    flex: 1;
+    min-inline-size: var(--armature-space-zero);
+    margin: var(--armature-space-zero);
+    padding: var(--armature-space-zero);
+    border: none;
+    font-family: var(--armature-font-sans);
+    font-size: var(--armature-text-control);
+    line-height: var(--armature-line-height);
+    font-weight: var(--armature-weight-emphasis);
+  }
+  .armature-segmented-control-options, .armature-theme-switch-options {
     display: inline-flex;
     align-items: center;
     gap: var(--armature-space-half);
@@ -325,9 +334,20 @@
     border-radius: var(--armature-radius-pill);
     background: var(--armature-recessed);
   }
-  /* Each choice is a pill a little wider than tall, at least the target size.
-     Its icon sits on the track, muted, until the choice is current. */
-  .armature-theme-switch-option {
+  .armature-segmented-control-options {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: stretch;
+    gap: var(--armature-space-zero);
+    padding: var(--armature-space-half);
+    border-color: var(--armature-control-border);
+  }
+  /* Short labels give their neighbours room on narrow screens. */
+  @media (width < 22.5rem) {
+    .armature-segmented-control-options { grid-auto-columns: auto; }
+  }
+  .armature-segmented-control-option {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -339,9 +359,16 @@
     color: var(--armature-muted);
     cursor: pointer;
   }
+  .armature-segmented-control .armature-segmented-control-option {
+    min-width: var(--armature-target-size);
+    padding: var(--armature-space-control) var(--armature-space-detail);
+    color: var(--armature-ink);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
   /* The radio covers the whole choice, border included, so the choice is its
      pointer target. The choice draws its state and focus instead. */
-  .armature-theme-switch-option > input {
+  .armature-segmented-control-option > input {
     position: absolute;
     inset: calc(var(--armature-border-width) * -1);
     margin: var(--armature-space-zero);
@@ -354,27 +381,42 @@
     background: none;
     cursor: inherit;
   }
-  .armature-theme-switch-option > input:focus-visible { outline: none; }
+  .armature-segmented-control-option > input:focus-visible { outline: none; }
   /* Only pointing eases in. A choice the page or keyboard makes, and a
      target that grows on a coarse pointer, change at once. */
-  .armature-theme-switch-option:not(:has(> input:checked)):hover {
+  .armature-segmented-control-option:has(> input:enabled:not(:checked)):hover {
     transition: all var(--armature-duration-fast) var(--armature-easing);
     background: color-mix(in srgb, var(--armature-recessed), var(--armature-ink) var(--armature-hover-mix));
     color: var(--armature-ink);
   }
-  /* The current choice is a raised thumb: a paper surface inside a control
-     boundary, with a soft shadow and an ink icon, so it does not rest on
-     colour alone. The border sits inside the fixed box, so nothing moves. */
-  .armature-theme-switch-option:has(> input:checked) {
+  /* Keep the theme switch icon on its raised paper surface. */
+  .armature-segmented-control-option:has(> input:checked) {
     border: var(--armature-border-width) solid var(--armature-control-border);
     background: var(--armature-paper);
     color: var(--armature-ink);
     box-shadow: var(--armature-space-zero) var(--armature-border-width) var(--armature-space-zero) var(--armature-shadow);
   }
+  .armature-segmented-control .armature-segmented-control-option:has(> input:checked) {
+    border: none;
+    box-shadow: inset var(--armature-space-zero) var(--armature-space-zero) var(--armature-space-zero) var(--armature-border-width) var(--armature-control-border);
+    background: var(--armature-accent);
+    color: var(--armature-on-accent);
+  }
+  .armature-segmented-control:disabled .armature-segmented-control-options {
+    border-style: dashed;
+  }
+  .armature-segmented-control:disabled .armature-segmented-control-option {
+    cursor: not-allowed;
+    color: var(--armature-muted);
+  }
+  .armature-segmented-control:disabled .armature-segmented-control-option:has(> input:checked) {
+    background: var(--armature-paper);
+    color: var(--armature-muted);
+  }
   /* The focus ring follows the pill at the standard offset. The gap keeps
      the ring off the thumb's border, so the ring is judged against the track
      and the surface beyond it, the pairs the contrast contract requires. */
-  .armature-theme-switch-option:has(> input:focus-visible) {
+  .armature-segmented-control-option:has(> input:focus-visible) {
     z-index: 1;
     outline: var(--armature-focus-width) solid var(--armature-focus);
     outline-offset: var(--armature-focus-offset);
@@ -384,12 +426,12 @@
      is a solid ring inside, focus a ring outside, a focused choice a double
      ring. The track keeps a visible boundary. */
   @media (forced-colors: active) {
-    .armature-theme-switch-options { border-color: var(--armature-control-border); }
-    .armature-theme-switch-option:has(> input:checked) {
+    .armature-segmented-control-options, .armature-theme-switch-options { border-color: var(--armature-control-border); }
+    .armature-segmented-control-option:has(> input:checked) {
       outline: var(--armature-focus-width) solid var(--armature-selected-cue);
       outline-offset: calc(var(--armature-focus-width) * -1);
     }
-    .armature-theme-switch-option:has(> input:checked:focus-visible) {
+    .armature-segmented-control-option:has(> input:checked:focus-visible) {
       outline: calc(var(--armature-focus-width) * 2) double var(--armature-focus);
       outline-offset: var(--armature-focus-offset);
     }

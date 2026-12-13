@@ -29,6 +29,7 @@ defmodule Armature.Catalogue.BaselineExamples do
     MoleculeDemos.Identifier,
     MoleculeDemos.NotesTable,
     MoleculeDemos.RadioGroup,
+    MoleculeDemos.SegmentedControl,
     MoleculeDemos.StepList,
     MoleculeDemos.Toolbar,
     MoleculeDemos.Trace,

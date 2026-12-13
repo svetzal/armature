@@ -9,7 +9,7 @@ application supplies the look and the components that are its own.
 
 [Browse the component catalogue](https://vetzal.ca/armature/)
 
-> **Status:** 0.9.0, early. The public surface can change between minor
+> **Status:** 0.10.0, early. The public surface can change between minor
 > versions until 1.0.0. See [CHARTER.md](CHARTER.md) for scope.
 
 [armature-egui](https://github.com/svetzal/armature-egui) is the sibling
@@ -35,7 +35,7 @@ Armature checks these rules in your test suite, not only in documentation.
 1. Add the dependency to `mix.exs`:
 
    ```elixir
-   {:armature, "~> 0.9"}
+   {:armature, "~> 0.10"}
    ```
 
 2. Set the token values in your own stylesheet. Each application looks like

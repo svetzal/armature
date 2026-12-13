@@ -31,6 +31,14 @@ defmodule Armature.UI.Registry do
         uses: [:eyebrow, :cluster]
       },
       %Node{
+        id: :segmented_control,
+        level: :molecule,
+        module: Molecules,
+        function: :segmented_control,
+        purpose: "One choice among short text options in a pill track.",
+        uses: [:input]
+      },
+      %Node{
         id: :theme_switch,
         level: :molecule,
         module: Molecules,

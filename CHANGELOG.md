@@ -8,6 +8,25 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-13
+
+### Upgrading from 0.9
+
+Refresh the stylesheet. The new `.armature-segmented-control` fieldset
+contains `.armature-segmented-control-options` and a label with
+`.armature-segmented-control-option` for each radio. Theme switch labels
+also gain `.armature-segmented-control-option` and retain their existing
+class. All existing attributes and calls still work. No hook is required.
+
+### Added
+
+- `segmented_control` offers one choice among short text options. The caller
+  supplies the group name, option labels and selected value. The native
+  radios share one Tab stop. The arrow keys select and wrap, and Space
+  chooses the focused option. The selected pill has an inset border and
+  accent fill. A dashed track marks a disabled group. The enclosing form
+  handles changes. The theme switch keeps its icons, labels and behaviour.
+
 ### Changed
 
 - The baseline examples are reorganised internally, one module for each
@@ -1477,7 +1496,8 @@ First release. The public surface can change in minor versions until 1.0.0.
   organisms, never themselves. Layouts use atoms only. Tokens are CSS custom
   properties, not registry nodes.
 
-[Unreleased]: https://github.com/svetzal/armature/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/svetzal/armature/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/svetzal/armature/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/svetzal/armature/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/svetzal/armature/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/svetzal/armature/compare/v0.6.1...v0.7.0

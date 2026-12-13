@@ -93,27 +93,23 @@ defmodule Armature.Components.Molecules do
       <fieldset>
         <legend class={[!@label_visible && "armature-sr-only"]}>{@label}</legend>
         <span class={["armature-theme-switch-options"]}>
-          <.theme_choice
-            id={@id}
-            value="auto"
-            name={@auto_label}
-            icon="monitor"
-            checked={@value == "auto"}
-          />
-          <.theme_choice
-            id={@id}
-            value="light"
-            name={@light_label}
-            icon="sun"
-            checked={@value == "light"}
-          />
-          <.theme_choice
-            id={@id}
-            value="dark"
-            name={@dark_label}
-            icon="moon"
-            checked={@value == "dark"}
-          />
+          <.segment
+            :for={
+              {value, label, icon} <- [
+                {"auto", @auto_label, "monitor"},
+                {"light", @light_label, "sun"},
+                {"dark", @dark_label, "moon"}
+              ]
+            }
+            id={@id <> "-" <> value}
+            name="theme"
+            value={value}
+            checked={@value == value}
+            title={label}
+          >
+            <Atoms.icon name={icon} />
+            <span class={["armature-sr-only"]}>{label}</span>
+          </.segment>
         </span>
       </fieldset>
       {render_slot(@inner_block)}
@@ -121,26 +117,55 @@ defmodule Armature.Components.Molecules do
     """
   end
 
+  @doc """
+  One choice among short text options. Pass `{label, value}` pairs with
+  distinct string values and set `value` to the current choice. The hidden
+  legend names the group. Native radios provide one Tab stop, arrow-key
+  selection and Space. Set `disabled` to lock the whole group.
+
+  The enclosing form receives the selected value under `name` on change.
+  """
+  attr(:id, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:name, :string, required: true)
+  attr(:options, :list, required: true)
+  attr(:value, :string, required: true)
+  attr(:disabled, :boolean, default: false)
+
+  def segmented_control(assigns) do
+    ~H"""
+    <fieldset id={@id} class={["armature-segmented-control"]} disabled={@disabled}>
+      <legend class={["armature-sr-only"]}>{@label}</legend>
+      <div class={["armature-segmented-control-options"]}>
+        <.segment
+          :for={{label, value} <- @options}
+          id={@id <> "-" <> value}
+          name={@name}
+          value={value}
+          checked={@value == value}
+        >
+          <span>{label}</span>
+        </.segment>
+      </div>
+    </fieldset>
+    """
+  end
+
   attr(:id, :string, required: true)
   attr(:value, :string, required: true)
   attr(:name, :string, required: true)
-  attr(:icon, :string, required: true)
+  attr(:title, :string, default: nil)
   attr(:checked, :boolean, required: true)
+  slot(:inner_block, required: true)
 
-  # The radio covers its whole choice, so the choice is its target; the
-  # name in words is the radio's label and the icon is decoration.
-  defp theme_choice(assigns) do
+  defp segment(assigns) do
     ~H"""
-    <label class={["armature-theme-switch-option"]} title={@name}>
-      <Atoms.input
-        type="radio"
-        id={@id <> "-" <> @value}
-        name="theme"
-        value={@value}
-        checked={@checked}
-      />
-      <Atoms.icon name={@icon} />
-      <span class={["armature-sr-only"]}>{@name}</span>
+    <label
+      class={["armature-segmented-control-option", @title && "armature-theme-switch-option"]}
+      title={@title}
+    >
+      <Atoms.input type="radio" id={@id} name={@name} value={@value} checked={@checked} />
+      {render_slot(@inner_block)}
     </label>
     """
   end

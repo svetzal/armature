@@ -59,6 +59,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 | `disclosure`, `collapsible` | Disclosure | One Tab stop. Enter and Space show or hide the content; focus stays on the button. While open, Tab moves into the content. Stacked as an accordion, each is its own Tab stop, with no arrow keys between them. |
 | `select`, `pagination` page size | Native select | Native. The page size acts on change. |
 | `grouped_nav` picker | Native select and button | The arrow keys change the select without navigating. Enter in the select, or Enter or Space on Go, opens the chosen page. Focus stays on the select or Go, as LiveView returns it after any form submit. |
+| `segmented_control` | Radio group | Tab visits the checked choice. Arrow keys move and select, wrapping at each end. Space selects the focused choice. |
 | `theme_switch` | Radio group | One Tab stop. The arrow keys move to the next or previous theme and choose it. |
 | `action_menu` | Menu button | Enter, Space or Down on the trigger opens the menu on the first item; Up opens it on the last. Down and Up move and wrap; Home and End go to the first and last item; a character moves to the next item that starts with it. Enter and Space activate and close. Escape closes and returns focus to the trigger; Tab closes and moves on. A disabled item is reached and does nothing. |
 | `dialog` | Dialog (modal) | Opening focuses `initial_focus`, else the first control after the title bar, else Close. Tab and Shift+Tab wrap. Escape closes. Closing returns focus to the opener, or to `return_focus` when the opener is gone. |
@@ -121,6 +122,7 @@ works with Tab, Enter and Space. armature-egui builds to the same keys.
 
 | Component | Uses | Purpose |
 | --- | --- | --- |
+| `segmented_control` | `input` | One choice among short text options in a pill track. |
 | `theme_switch` | `icon`, `input` | A segmented system, light or dark choice of native radios. |
 | `page_heading` | `eyebrow`, `cluster` | A page heading with context and actions. |
 | `field` | `label`, `input`, `select`, `textarea` | A labelled control with hint and validation. |
@@ -244,6 +246,32 @@ select, so navigating on change would leave the page at the first arrow
 press. Validate the destination against the supplied destinations before
 calling `push_patch` or `push_navigate`. Its optional
 content slot can supply guidance. Keep current selection in caller state.
+
+### Segmented control
+
+Use `segmented_control` for one choice among a few short labels. Give each
+option a distinct string value and set `value` to the current choice. The
+hidden legend names the group. Tab visits the checked choice, the arrow keys
+select and wrap, and Space selects the focused choice. A disabled group
+keeps its selection visible and skips keyboard focus.
+
+```heex
+<.form for={%{}} id="view-form" phx-change="choose-view">
+  <.segmented_control
+    id="calendar-view"
+    label="Calendar view"
+    name="view"
+    options={[{"Day", "day"}, {"Week", "week"}]}
+    value={@view}
+  />
+</.form>
+```
+
+The enclosing form sends `%{"view" => "week"}` when the person chooses Week.
+Validate the value and update `@view`. Pass `disabled={true}` to lock the
+control. With long descriptions, use `radio_group` instead.
+
+### Theme switch
 
 `theme_switch` is a three-way pill toggle: a `fieldset` whose `legend`
 carries `label` (default "Theme"), and three native radios named `theme` with

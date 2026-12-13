@@ -1349,6 +1349,39 @@ defmodule Armature.Components.MoleculesTest do
     end
   end
 
+  describe "segmented_control" do
+    setup do
+      doc =
+        document(fn assigns ->
+          ~H"""
+          <Molecules.segmented_control
+            id="view"
+            name="display"
+            label="View"
+            options={[{"List", "list"}, {"Calendar", "calendar"}]}
+            value="calendar"
+            disabled
+          />
+          """
+        end)
+
+      %{doc: doc}
+    end
+
+    test "the legend names the control without repeating its name on screen", %{doc: doc} do
+      assert text(doc, "#view > legend.armature-sr-only") == "View"
+    end
+
+    test "the selected radio submits its value under the supplied name", %{doc: doc} do
+      assert present?(doc, ~s(#view input[type=radio][name=display][value=calendar][checked]))
+      refute present?(doc, "#view-list[checked]")
+    end
+
+    test "the fieldset disables every choice", %{doc: doc} do
+      assert present?(doc, "fieldset#view[disabled]")
+    end
+  end
+
   describe "theme_switch" do
     setup do
       doc =
