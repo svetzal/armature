@@ -14,6 +14,11 @@ Until 1.0.0, a minor version can change the public surface.
   to GitHub Pages after validation on main. Each component has a direct link,
   examples, usage notes and links to related components.
 
+### Fixed
+
+- On a narrow screen, a wide table with a menu or icon button in its rows no
+  longer makes the whole page scroll sideways. Refresh the stylesheet.
+
 ## [0.8.0] - 2026-12-12
 
 ### Upgrading from 0.7

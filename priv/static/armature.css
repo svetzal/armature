@@ -1845,7 +1845,10 @@
     line-height: var(--armature-line-height);
   }
 
+  /* Positioned, so it also clips the hidden names of controls in cells that are
+     scrolled out of view. Otherwise they widen the page. */
   .armature-table-scroll, .armature-list-scroll {
+    position: relative;
     overflow: auto;
     max-height: calc(var(--armature-control-height) * 12);
     padding: calc(var(--armature-focus-width) + var(--armature-focus-offset));
