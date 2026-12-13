@@ -2,16 +2,23 @@ defmodule Armature.Catalogue.BaselineExamples.RecordBrowser do
   @moduledoc false
   # The synthetic record scenario shared by the data table, table toolbar,
   # pagination and inspector demonstrations at several levels.
+  @behaviour Armature.Catalogue.BaselineExamples.Demo
+
   use Phoenix.Component
+
+  alias Armature.Catalogue.BaselineExamples.SortOrder
   alias Armature.Catalogue.Records
   alias Armature.Components.Molecules
+
+  @impl true
+  def examples, do: %{}
 
   @doc false
   def description,
     do:
       "Synthetic records in compact density with local search, sorting, paging and selection. State carries across examples."
 
-  @doc false
+  @impl true
   def init do
     selected = Enum.min_by(Records.all(), & &1.name)
 
@@ -27,12 +34,15 @@ defmodule Armature.Catalogue.BaselineExamples.RecordBrowser do
     })
   end
 
-  @doc false
+  @impl true
+  def events, do: ~w(record_search record_sort record_page record_size record_select)
+
+  @impl true
   def handle_event("record_search", %{"query" => query}, state),
     do: refresh(%{state | query: query, page: 1})
 
   def handle_event("record_sort", %{"key" => key}, state) when key in ~w(name score) do
-    direction = if state.sort_by == key && state.sort_direction == "asc", do: "desc", else: "asc"
+    direction = SortOrder.next_direction(state.sort_by, state.sort_direction, key)
     refresh(%{state | sort_by: key, sort_direction: direction, page: 1})
   end
 

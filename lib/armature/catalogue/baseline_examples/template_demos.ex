@@ -1,31 +1,32 @@
 defmodule Armature.Catalogue.BaselineExamples.TemplateDemos do
   @moduledoc false
   # Template demonstrations. They read state the lower levels introduce.
+  @behaviour Armature.Catalogue.BaselineExamples.Demo
+
   use Phoenix.Component
+
   alias Armature.Catalogue.BaselineExamples.RecordBrowser
   alias Armature.Catalogue.BaselineExamples.OrganismDemos
   alias Armature.Components.Molecules
   alias Armature.Components.Organisms
   alias Armature.Components.Templates
 
-  @doc false
-  def example(:app_shell), do: %{render: &app_shell_demo/1}
-
-  def example(:table_inspector),
-    do: %{
-      description:
-        "Synthetic records in compact density with local search, sorting, paging and selection. Search for \"no match\" to see the empty state and clear it. State carries across examples.",
-      render: &table_inspector_demo/1
+  @impl true
+  def examples do
+    %{
+      app_shell: %{render: &app_shell_demo/1},
+      table_inspector: %{
+        description:
+          "Synthetic records in compact density with local search, sorting, paging and selection. Search for \"no match\" to see the empty state and clear it. State carries across examples.",
+        render: &table_inspector_demo/1
+      },
+      list_inspector: %{
+        description:
+          "Synthetic records as a searchable list beside their details. Search, select a record, then search for \"no match\" and clear it. State carries across examples.",
+        render: &list_inspector_demo/1
+      }
     }
-
-  def example(:list_inspector),
-    do: %{
-      description:
-        "Synthetic records as a searchable list beside their details. Search, select a record, then search for \"no match\" and clear it. State carries across examples.",
-      render: &list_inspector_demo/1
-    }
-
-  def example(_id), do: nil
+  end
 
   attr(:state, :map, required: true)
 

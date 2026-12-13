@@ -2,35 +2,36 @@ defmodule Armature.Catalogue.BaselineExamples.LayoutDemos do
   @moduledoc false
   # Layout demonstrations. Only the split's separator keeps state: the
   # position the application renders back, and how often it was reported.
+  @behaviour Armature.Catalogue.BaselineExamples.Demo
+
   use Phoenix.Component
+
   alias Armature.Components.Atoms
   alias Armature.Components.Layouts
 
   @arrangement "Resize the page to explore wrapping and arrangement."
 
-  @doc false
-  def example(:stack),
-    do: %{description: @arrangement, render: &stack_demo/1}
-
-  def example(:cluster),
-    do: %{description: @arrangement, render: &cluster_demo/1}
-
-  def example(:grid),
-    do: %{description: @arrangement, render: &grid_demo/1}
-
-  def example(:split),
-    do: %{
-      description:
-        "#{@arrangement} The second split has a separator: Tab to it, then Left and Right move it by 5%, Home and End to 20% and 80%; or drag it.",
-      render: &split_demo/1
+  @impl true
+  def examples do
+    %{
+      stack: %{description: @arrangement, render: &stack_demo/1},
+      cluster: %{description: @arrangement, render: &cluster_demo/1},
+      grid: %{description: @arrangement, render: &grid_demo/1},
+      split: %{
+        description:
+          "#{@arrangement} The second split has a separator: Tab to it, then Left and Right move it by 5%, Home and End to 20% and 80%; or drag it.",
+        render: &split_demo/1
+      }
     }
+  end
 
-  def example(_id), do: nil
-
-  @doc false
+  @impl true
   def init, do: %{split_value: 40, split_reports: 0}
 
-  @doc false
+  @impl true
+  def events, do: ~w(example:resize)
+
+  @impl true
   def handle_event("example:resize", %{"value" => value}, state) when is_integer(value),
     do: %{state | split_value: value, split_reports: state.split_reports + 1}
 

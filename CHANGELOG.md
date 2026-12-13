@@ -8,6 +8,12 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+### Changed
+
+- The baseline examples are reorganised internally, one module for each
+  demonstration that owns state. `Armature.Catalogue.BaselineExamples`, the
+  catalogue, every `#example-*` id and every event are unchanged.
+
 ## [0.9.0] - 2026-12-12
 
 ### Upgrading from 0.8
