@@ -108,6 +108,11 @@ contract. In this repository:
   events it introduces go in the `BaselineExamples` module for its level
   (`lib/armature/catalogue/baseline_examples/`). The Playwright specs drive
   its `#example-*` ids.
+- `usage-rules/skills/armature-design/` is the design skill that consumers
+  install. Its example screens are compiled and rendered by the tests. When
+  you change one, run `npx playwright test compositions` and look at the
+  screenshots in `test-results/`. Add an example only for a composition the
+  skill names.
 
 ## Versioning and releases
 

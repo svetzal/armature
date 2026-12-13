@@ -59,7 +59,7 @@ defmodule Armature.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
       files:
-        ~w(lib priv/static priv/catalogue priv/icons guides usage-rules.md .formatter.exs mix.exs README.md CHANGELOG.md LICENSE.md)
+        ~w(lib priv/static priv/catalogue priv/icons guides usage-rules.md usage-rules .formatter.exs mix.exs README.md CHANGELOG.md LICENSE.md)
     ]
   end
 

@@ -136,6 +136,36 @@ end
 defmodule Armature.Browser.Controller do
   use Phoenix.Controller, formats: [:html], layouts: []
 
+  # The design skill's examples, as the pages an agent copies them to make.
+  # Rendered once here, because rendering one compiles a module.
+  @compositions Map.new(Armature.Compositions.examples(), fn {title, _heex} ->
+                  {title, title |> Armature.Compositions.render() |> elem(0)}
+                end)
+
+  def composition(conn, %{"title" => title}) do
+    content =
+      Phoenix.HTML.raw([
+        ~s(<link rel="stylesheet" href="/compositions.css">),
+        Map.fetch!(@compositions, title)
+      ])
+
+    html(
+      conn,
+      Phoenix.HTML.Safe.to_iodata(
+        Armature.Browser.Layout.root(%{__changed__: nil, conn: conn, inner_content: content})
+      )
+    )
+  end
+
+  def composition_css(conn, _params) do
+    conn
+    |> put_resp_content_type("text/css")
+    |> send_resp(
+      200,
+      "body { margin: 0; background: var(--armature-canvas); }\n" <> Armature.Compositions.css()
+    )
+  end
+
   def index(conn, _params) do
     content = Armature.Browser.Fixtures.page(%{__changed__: nil})
 
@@ -173,6 +203,8 @@ defmodule Armature.Browser.Router do
   scope "/" do
     pipe_through([:browser, :strict])
     get("/fixtures", Armature.Browser.Controller, :index)
+    get("/compositions.css", Armature.Browser.Controller, :composition_css)
+    get("/compositions/:title", Armature.Browser.Controller, :composition)
   end
 
   scope "/" do

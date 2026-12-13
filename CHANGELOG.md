@@ -13,6 +13,10 @@ Until 1.0.0, a minor version can change the public surface.
 - GitHub Actions publishes the [static component catalogue](https://vetzal.ca/armature/)
   to GitHub Pages after validation on main. Each component has a direct link,
   examples, usage notes and links to related components.
+- The `armature-design` agent skill, in `usage-rules/skills/`, guides an agent
+  in composing a screen from Armature components. Its reference holds complete
+  example screens. To install it, add `skills: [package_skills: [:armature]]` to
+  `usage_rules` in your `mix.exs` and run `mix usage_rules.sync`.
 
 ### Fixed
 

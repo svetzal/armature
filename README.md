@@ -75,6 +75,26 @@ your `AGENTS.md` already carries (for example `"phoenix:html"`). Where an
 older rule tells agents to use Phoenix's generated core components, say in
 your own `AGENTS.md` that Armature's rules take precedence.
 
+### The design skill
+
+The rules say how to call each component. The `armature-design` skill says how
+to make a good screen from them: which composition suits the task, what to lead
+with, where a border is worth having, and how to judge the rendered result. Its
+reference holds complete example screens to copy from. Agents load it when they
+work on a screen, so it adds little to every other session. Add it with the
+`skills` option:
+
+```elixir
+usage_rules: [
+  file: "AGENTS.md",
+  usage_rules: [:armature],
+  skills: [package_skills: [:armature]]
+]
+```
+
+`mix usage_rules.sync` then writes it to `.claude/skills/armature-design/`. Set
+`location` in `skills` if your agent reads skills from another folder.
+
 ## Styles and optional Barlow fonts
 
 The sans token selects Barlow with a system fallback. Barlow 400 and 600 ship
