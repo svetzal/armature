@@ -24,6 +24,8 @@ defmodule Armature.MixProject do
         plt_local_path: "priv/plts",
         plt_core_path: "priv/plts"
       ],
+      # Fixtures the integration suite compiles on purpose, not test files.
+      test_ignore_filters: [~r{^integration_test/support/}],
       test_coverage: [
         summary: [threshold: 80],
         ignore_modules: [~r/^Example\./, First, Inner, Primitive]

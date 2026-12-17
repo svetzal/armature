@@ -1,31 +1,49 @@
 defmodule Armature.CatalogueStylesheetTest do
+  # Proves the catalogue stylesheet guards on inline CSS. The guards run
+  # against priv/catalogue/catalogue.css in
+  # integration_test/catalogue_stylesheet_files_test.exs.
   use ExUnit.Case, async: true
 
-  import Armature.CssGuards, only: [colour_literal?: 1]
+  import Armature.CssGuards
 
-  @stylesheet Path.expand("../priv/catalogue/catalogue.css", __DIR__)
-
-  setup do
-    {:ok, css: File.read!(@stylesheet)}
+  test "a contract token reference is known" do
+    assert unknown_properties(".example { color: var(--armature-ink); }") == MapSet.new()
   end
 
-  test "every custom property it references belongs to the token contract", %{css: css} do
-    contract = MapSet.new(Armature.Tokens.all(), & &1.name)
-    names = Regex.scan(~r/--[a-z][\w-]*/, css) |> List.flatten() |> MapSet.new()
-    assert MapSet.subset?(names, contract), inspect(MapSet.difference(names, contract))
+  test "a reference outside the token contract is reported" do
+    assert unknown_properties(".example { color: var(--example-ink); }") ==
+             MapSet.new(["--example-ink"])
   end
 
-  test "defines no custom properties", %{css: css} do
-    refute Regex.match?(~r/--[\w-]+\s*:/, css)
+  test "a custom property declaration is detected" do
+    assert defines_properties?(".example { --example-gap: 1rem; }")
   end
 
-  test "contains no colour literals", %{css: css} do
-    refute colour_literal?(Regex.replace(~r{/\*.*?\*/}s, css, ""))
+  test "a custom property reference is not a declaration" do
+    refute defines_properties?(".example { gap: var(--armature-space-4); }")
   end
 
-  test "uses declared variables instead of literal dimensions or durations", %{css: css} do
-    # Breakpoints cannot consume CSS custom properties; declarations still must.
-    declarations = Regex.replace(~r/@(?:media|container)[^{]+\{/, css, "")
-    refute Regex.match?(~r/\b\d*\.?\d+(?:px|rem|em|ms|s)\b/, declarations)
+  test "a colour literal in a declaration is detected" do
+    assert colour_literal_outside_comments?(".example { color: #123456; }")
+  end
+
+  test "a colour literal in a comment is ignored" do
+    refute colour_literal_outside_comments?(
+             "/* #123456 */ .example { color: var(--armature-ink); }"
+           )
+  end
+
+  test "a literal dimension in a declaration is detected" do
+    assert literal_dimension?(".example { gap: 12px; }")
+  end
+
+  test "a literal duration in a declaration is detected" do
+    assert literal_dimension?(".example { transition-duration: 150ms; }")
+  end
+
+  test "a breakpoint dimension is allowed" do
+    refute literal_dimension?(
+             "@media (max-width: 600px) { .example { gap: var(--armature-space-4); } }"
+           )
   end
 end

@@ -746,11 +746,8 @@ defmodule Armature.Components.AtomsTest do
       end
     end
 
-    test "ships Lucide's licence for the pinned version" do
-      licence = File.read!(Path.expand("../../priv/icons/LICENSE.txt", __DIR__))
+    test "the icon licence's directory ships in the Hex package" do
       assert "priv/icons" in Mix.Project.config()[:package][:files]
-      assert licence =~ "ISC License"
-      assert licence =~ "lucide-static npm package, version #{Armature.Icons.lucide_version()}"
     end
   end
 

@@ -1,30 +1,29 @@
 defmodule Armature.UsageRulesTest do
   # usage-rules.md is read by agents in consuming applications. Every name it
   # gives them must exist, or they will build against an API that is not there.
+  # These tests prove how names are read, on inline text;
+  # integration_test/usage_rules_files_test.exs holds the real file to them.
   use ExUnit.Case, async: true
 
-  @rules File.read!(Path.expand("../usage-rules.md", __DIR__))
-
-  # Backticked words that are values or HTML and CSS terms rather than
-  # component, attribute or slot names.
-  @values ~w(select textarea checkbox compact attr slot outline script head)
+  alias Armature.UsageRules
 
   test "the rules file ships in the Hex package" do
     files = Mix.Project.config()[:package][:files]
     assert "usage-rules.md" in files
   end
 
-  test "every Armature module named in the rules exists" do
-    for [module] <- Regex.scan(~r/\bArmature(?:\.[A-Z]\w*)+/, @rules) |> Enum.uniq() do
-      loaded =
-        try do
-          Code.ensure_loaded?(Module.safe_concat([module]))
-        rescue
-          ArgumentError -> false
-        end
+  test "module names are read once each" do
+    text = "Use `Armature.Components` and `Armature.Tokens.Values`, then `Armature.Components`."
 
-      assert loaded, "#{module} does not exist"
-    end
+    assert UsageRules.module_names(text) == ["Armature.Components", "Armature.Tokens.Values"]
+  end
+
+  test "an existing module is found" do
+    assert UsageRules.module_exists?("Armature.Tokens.Values")
+  end
+
+  test "a missing module is reported" do
+    refute UsageRules.module_exists?("Armature.ExampleMissing")
   end
 
   test "every function named in the rules is exported" do
@@ -54,37 +53,22 @@ defmodule Armature.UsageRulesTest do
         do: assert(callback in example_callbacks)
   end
 
-  test "every backticked name exists in the component API" do
-    components = Enum.flat_map(Armature.UI.Registry.modules(), & &1.__components__())
+  test "backticked names drop their attribute values" do
+    text = ~S(Set `variant="primary"` or `rows={@rows}` on `button`.)
 
-    known =
-      components
-      |> Enum.flat_map(fn {name, spec} ->
-        slot_attrs = Enum.flat_map(spec.slots, fn slot -> Enum.map(slot.attrs, & &1.name) end)
-        [name | Enum.map(spec.attrs, & &1.name) ++ Enum.map(spec.slots, & &1.name) ++ slot_attrs]
-      end)
-      |> Kernel.++(
-        Map.keys(%Armature.Registry.Node{
-          id: :x,
-          level: :atom,
-          module: X,
-          function: :x,
-          purpose: ""
-        })
-      )
-      |> Enum.map(&Atom.to_string/1)
-      |> MapSet.new()
+    assert UsageRules.backticked_names(text) == ["variant", "rows", "button"]
+  end
 
-    names =
-      ~r/`([a-z][a-z0-9_]*)(?:="[^"]*"|=\{[^}]*\})?`/
-      |> Regex.scan(@rules)
-      |> Enum.map(fn [_, name | _] -> name end)
-      |> Enum.uniq()
+  test "a component attribute name is known" do
+    assert UsageRules.unknown_names("Pass `label` to `button`.") == []
+  end
 
-    unknown = Enum.reject(names, &(&1 in known or &1 in @values))
+  test "a name outside the component API is reported" do
+    assert UsageRules.unknown_names("Pass `example_missing` to `button`.") == ["example_missing"]
+  end
 
-    assert unknown == [],
-           "names in usage-rules.md with no matching component, attr or slot: #{inspect(unknown)}"
+  test "an HTML term is not reported" do
+    assert UsageRules.unknown_names("Render a `textarea`.") == []
   end
 
   test "node fields named in the rules exist on the struct" do

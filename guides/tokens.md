@@ -42,8 +42,9 @@ to the reduced duration and limit animations in the base layer. Use
 `.armature-sr-only` for accessible labels, not for focusable controls.
 
 See the [README](../README.md#token-stylesheet) for imports, theme selection
-and consumer overrides. Tests read `priv/static/armature.css` directly; no
-parallel palette lives in Elixir or the tests.
+and consumer overrides. `Armature.Tokens.Values.defaults/0` returns
+`priv/static/armature.css` as text, compiled into the library, and the tests
+use it; no parallel palette lives in Elixir or the tests.
 
 ## Checking consumer overrides
 
@@ -55,7 +56,8 @@ test "token overrides preserve required contrast" do
 end
 ```
 
-`check!/1` reads Armature's defaults and then your files in order. It raises
+`check!/1` takes Armature's compiled-in defaults and then reads your files
+in order. It raises
 `ArgumentError` listing each failing context, foreground, background, actual
 ratio and required minimum. Unsupported or unresolved colours also fail.
 `Armature.Tokens.Values.read/1` returns a map with one entry per context in
@@ -69,7 +71,16 @@ media queries still apply). Each contains `:values` (resolved CSS custom
 properties) and `:pairs` (foreground, background, ratio, minimum, `pass?`
 and error).
 `Armature.Tokens.Values.evaluate/1` accepts the full stylesheet text,
-including the defaults, for tests that build CSS in memory.
+including the defaults, for tests that build CSS in memory and read no file:
+
+```elixir
+test "a darker ink keeps required contrast" do
+  css = Armature.Tokens.Values.defaults() <> ":root { --armature-ink: #000000; }"
+  results = Armature.Tokens.Values.evaluate(css)
+
+  assert Enum.all?(results.light.pairs, & &1.pass?)
+end
+```
 
 The evaluator supports token declarations on `:root`, the default automatic
 dark selector `:root:where(:not([data-armature-theme="light"]))`, the

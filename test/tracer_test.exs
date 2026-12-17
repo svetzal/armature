@@ -51,4 +51,52 @@ defmodule Armature.TracerTest do
       Macro.expand_once(quoted, __ENV__)
     end
   end
+
+  describe "inventory bookkeeping" do
+    setup do
+      %{empty: %{pending: %{}, compiled: %{}}}
+    end
+
+    test "a module that never completes is credited nothing", %{empty: empty} do
+      state = TestTracer.record(empty, {"/a_test.exs", Example.A}, {Example.First, :text})
+
+      assert TestTracer.identities(state, ["/a_test.exs"]) == MapSet.new()
+    end
+
+    test "a completed module is credited its calls", %{empty: empty} do
+      state =
+        empty
+        |> TestTracer.record({"/a_test.exs", Example.A}, {Example.First, :text})
+        |> TestTracer.complete({"/a_test.exs", Example.A})
+
+      assert TestTracer.identities(state, ["/a_test.exs"]) == MapSet.new([{Example.First, :text}])
+    end
+
+    test "only calls in listed files count", %{empty: empty} do
+      state =
+        empty
+        |> TestTracer.record({"/a_test.exs", Example.A}, {Example.First, :text})
+        |> TestTracer.complete({"/a_test.exs", Example.A})
+
+      assert TestTracer.identities(state, ["/b_test.exs"]) == MapSet.new()
+    end
+
+    test "two modules in one file contribute the union of their calls", %{empty: empty} do
+      state =
+        empty
+        |> TestTracer.record({"/a_test.exs", Example.A}, {Example.First, :text})
+        |> TestTracer.record({"/a_test.exs", Example.B}, {Example.Second, :text})
+        |> TestTracer.complete({"/a_test.exs", Example.A})
+        |> TestTracer.complete({"/a_test.exs", Example.B})
+
+      assert TestTracer.identities(state, ["/a_test.exs"]) ==
+               MapSet.new([{Example.First, :text}, {Example.Second, :text}])
+    end
+
+    test "a completed module with no calls is credited nothing", %{empty: empty} do
+      state = TestTracer.complete(empty, {"/a_test.exs", Example.A})
+
+      assert TestTracer.identities(state, ["/a_test.exs"]) == MapSet.new()
+    end
+  end
 end

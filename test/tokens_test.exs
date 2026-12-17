@@ -7,15 +7,12 @@ defmodule Armature.TokensTest do
   alias Armature.Tokens.Token
   alias Armature.Tokens.Values
 
-  @stylesheet Path.expand("../priv/static/armature.css", __DIR__)
-  @guide Path.expand("../guides/tokens.md", __DIR__)
-
   @light_selector ":root, [data-armature-theme=\"light\"]"
   @automatic_dark_selector ":root:where(:not([data-armature-theme=\"light\"]))"
   @explicit_dark_selector "[data-armature-theme=\"dark\"]"
 
   setup do
-    css = File.read!(@stylesheet)
+    css = Values.defaults()
 
     rules = Values.rules(css)
 
@@ -255,11 +252,11 @@ defmodule Armature.TokensTest do
     end
   end
 
-  test "guide table is generated from the contract" do
-    guide = File.read!(@guide)
-    [_, generated] = String.split(guide, "<!-- tokens:start -->\n")
-    [table, _] = String.split(generated, "<!-- tokens:end -->")
-    assert table == Tokens.markdown_table()
+  test "the markdown table has one row per contract token" do
+    [_header, _divider | rows] = String.split(Tokens.markdown_table(), "\n", trim: true)
+
+    assert Enum.map(rows, &(&1 |> String.split("`") |> Enum.at(1))) ==
+             Enum.map(Tokens.all(), & &1.name)
   end
 
   test "root token values match the reference", %{rules: rules} do
@@ -310,33 +307,6 @@ defmodule Armature.TokensTest do
       |> top_level_blocks()
 
     assert Enum.all?(top_level, &String.starts_with?(&1, "@layer")), inspect(top_level)
-  end
-
-  describe "optional Barlow stylesheet" do
-    setup do
-      {:ok, fonts_css: File.read!(Path.expand("../priv/static/armature-fonts.css", __DIR__))}
-    end
-
-    test "declares both weights with swap display", %{fonts_css: css} do
-      for weight <- [400, 600] do
-        assert css =~ "font-weight: #{weight}"
-        assert css =~ "fonts/barlow-#{weight}.woff2"
-      end
-
-      assert length(Regex.scan(~r/font-display: swap/, css)) == 2
-    end
-
-    test "ships real WOFF2 files for both weights" do
-      for weight <- [400, 600] do
-        assert File.read!(Path.expand("../priv/static/fonts/barlow-#{weight}.woff2", __DIR__))
-               |> binary_part(0, 4) == "wOF2"
-      end
-    end
-
-    test "ships the font licence" do
-      assert File.read!(Path.expand("../priv/static/fonts/OFL.txt", __DIR__)) =~
-               "SIL OPEN FONT LICENSE Version 1.1"
-    end
   end
 
   # The prelude of each top-level statement or block, found by tracking brace depth.

@@ -1,48 +1,28 @@
 defmodule Armature.CatalogueTest do
-  use ExUnit.Case
-  import Phoenix.ConnTest
-  import Phoenix.LiveViewTest
-  @endpoint Armature.CatalogueTest.Endpoint
+  use Armature.CatalogueCase
 
-  setup_all do
-    Application.put_env(:armature, @endpoint,
-      secret_key_base: String.duplicate("a", 64),
-      live_view: [signing_salt: "catalogue"],
-      server: false,
-      pubsub_server: Armature.CatalogueTest.PubSub
-    )
-
-    start_supervised!({Phoenix.PubSub, name: Armature.CatalogueTest.PubSub})
-    start_supervised!(@endpoint)
-    :ok
-  end
+  alias Armature.Catalogue.Fonts
 
   describe "fonts for previews" do
-    test "serves the font stylesheet below the catalogue's path" do
-      css = get(build_conn(), "/ui/armature-fonts/armature-fonts.css")
-      assert response(css, 200) =~ "fonts/barlow-600.woff2"
-      assert Plug.Conn.get_resp_header(css, "content-type") == ["text/css"]
+    test "the font stylesheet is served as CSS" do
+      assert Fonts.content_type("armature-fonts.css") == {:ok, "text/css"}
     end
 
     for weight <- [400, 600] do
-      test "serves the Barlow #{weight} face below the catalogue's path" do
-        font = get(build_conn(), "/ui/armature-fonts/fonts/barlow-#{unquote(weight)}.woff2")
-
-        assert response(font, 200) ==
-                 File.read!("priv/static/fonts/barlow-#{unquote(weight)}.woff2")
-
-        assert Plug.Conn.get_resp_header(font, "content-type") == ["font/woff2"]
+      test "the Barlow #{weight} face is served as WOFF2" do
+        assert Fonts.content_type("fonts/barlow-#{unquote(weight)}.woff2") ==
+                 {:ok, "font/woff2"}
       end
     end
 
-    test "serves nothing else" do
+    test "no other file is served" do
       for path <- ~w(armature.css fonts/OFL.txt ../mix.exs) do
-        assert response(get(build_conn(), "/ui/armature-fonts/" <> path), 404) == "Not found"
+        assert Fonts.content_type(path) == :error
       end
     end
 
     test "previews link the stylesheet below the catalogue's own path" do
-      {:ok, view, _html} = live(build_conn(), "/overrides?node=app_shell")
+      {:ok, view, _html} = live(build_conn(), "/second?node=app_shell")
 
       [srcdoc] =
         view
@@ -51,7 +31,7 @@ defmodule Armature.CatalogueTest do
         |> LazyHTML.from_fragment()
         |> LazyHTML.attribute("srcdoc")
 
-      assert srcdoc =~ ~s(href="/overrides/armature-fonts/armature-fonts.css")
+      assert srcdoc =~ ~s(href="/second/armature-fonts/armature-fonts.css")
     end
   end
 
@@ -274,25 +254,41 @@ defmodule Armature.CatalogueTest do
     assert has_element?(view, "p[role=status]", "Selected destination: #catalogue-used-by")
   end
 
-  test "configured consumer stylesheet changes server contrast results" do
-    {:ok, view, _html} = live(build_conn(), "/overrides?section=tokens")
-    ink_on_paper = "#catalogue-token-contrast-table-armature-ink-on-armature-paper"
+  describe "tokens page with consumer overrides" do
+    setup do
+      css = """
+      :root, [data-armature-theme="light"] {
+        --armature-ink: #ffffff;
+        --armature-paper: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root { --armature-ink: #e1eadf; --armature-paper: #20382f; }
+      }
+      """
 
-    assert has_element?(
-             view,
-             "#{ink_on_paper} td:nth-child(#{contrast_column(:light)})",
-             "1.00:1"
-           )
+      values = Armature.Tokens.Values.evaluate(Armature.Tokens.Values.defaults() <> "\n" <> css)
 
-    assert has_element?(view, "#{ink_on_paper} td:nth-child(#{contrast_column(:light)})", "Fail")
+      html =
+        render_component(&Armature.Catalogue.TokenPage.page/1, values: values, theme: "auto")
 
-    assert has_element?(
-             view,
-             "#{ink_on_paper} td:nth-child(#{contrast_column(:explicit_light)})",
-             "Fail"
-           )
+      {:ok, doc: LazyHTML.from_fragment(html)}
+    end
 
-    assert has_element?(view, "#{ink_on_paper} td:nth-child(#{contrast_column(:dark)})", "Pass")
+    test "a failing light override reports its ratio", %{doc: doc} do
+      assert ink_on_paper_cell(doc, :light) =~ "1.00:1"
+    end
+
+    test "a failing light override fails the light context", %{doc: doc} do
+      assert ink_on_paper_cell(doc, :light) =~ "Fail"
+    end
+
+    test "a failing light override fails the explicit light context", %{doc: doc} do
+      assert ink_on_paper_cell(doc, :explicit_light) =~ "Fail"
+    end
+
+    test "a light override leaves the dark context passing", %{doc: doc} do
+      assert ink_on_paper_cell(doc, :dark) =~ "Pass"
+    end
   end
 
   describe "tokens page" do
@@ -1080,6 +1076,15 @@ defmodule Armature.CatalogueTest do
 
   # Pair and Minimum precede the context columns of the contrast table.
   defp contrast_column(context), do: context_index(context) + 3
+
+  defp ink_on_paper_cell(doc, context) do
+    doc
+    |> LazyHTML.query(
+      "#catalogue-token-contrast-table-armature-ink-on-armature-paper " <>
+        "td:nth-child(#{contrast_column(context)})"
+    )
+    |> LazyHTML.text()
+  end
 
   defp context_index(context) do
     Armature.Tokens.Values.contexts() |> Keyword.keys() |> Enum.find_index(&(&1 == context))

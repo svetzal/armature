@@ -2,6 +2,10 @@
   configs: [
     %{
       name: "default",
+      files: %{
+        included: ["lib/", "test/", "integration_test/"],
+        excluded: [~r"/_build/", ~r"/deps/", ~r"/node_modules/"]
+      },
       strict: true,
       checks: [
         # Additional and reconfigured checks

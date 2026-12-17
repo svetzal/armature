@@ -112,6 +112,12 @@ defmodule Armature.CatalogueTest.Router do
       token_stylesheets: [Path.expand("../fixtures/catalogue-tokens.css", __DIR__)]
     )
 
+    armature_catalogue("/second",
+      registry: Armature.UI.Registry,
+      examples: Armature.Catalogue.BaselineExamples,
+      live_session_name: :second_catalogue
+    )
+
     armature_catalogue("/empty",
       registry: Armature.UI.Registry,
       examples: Armature.CatalogueTest.EmptyExamples,

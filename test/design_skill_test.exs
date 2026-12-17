@@ -1,41 +1,57 @@
 defmodule Armature.DesignSkillTest do
-  # The design skill ships in the package and agents copy its examples, so each
-  # example must compile against the components this release has, and render.
+  # The design skill ships in the package and agents copy its examples. These
+  # tests prove, on inline Markdown, how examples are read and rendered.
+  # integration_test/design_skill_files_test.exs holds the real skill to them.
   use ExUnit.Case, async: true
 
   alias Armature.Compositions
 
-  @skill Path.expand("../usage-rules/skills/armature-design", __DIR__)
+  @markdown """
+  # Compositions
+
+  ## Example page
+
+  ```heex
+  <h1>Example heading</h1>
+  ```
+
+  ```css
+  .example-layout { gap: var(--armature-space-4); }
+  ```
+
+  ## Second page
+
+  ```heex
+  <h1>Second heading</h1>
+  ```
+  """
 
   test "the skill ships in the Hex package" do
     assert "usage-rules" in Mix.Project.config()[:package][:files]
   end
 
-  test "the skill is named for its folder" do
-    assert File.read!(Path.join(@skill, "SKILL.md")) =~ ~r/\A---\nname: armature-design\n/
+  test "examples are read in document order" do
+    assert Enum.map(Compositions.examples(@markdown), &elem(&1, 0)) ==
+             ["Example page", "Second page"]
   end
 
-  test "every reference the skill links to exists" do
-    links = Regex.scan(~r/\]\((references\/[^)#]+)/, File.read!(Path.join(@skill, "SKILL.md")))
-
-    assert links != []
-    for [_, path] <- links, do: assert(File.exists?(Path.join(@skill, path)), path)
+  test "an example carries its HEEx source" do
+    assert {"Example page", "<h1>Example heading</h1>\n"} in Compositions.examples(@markdown)
   end
 
-  for {title, _source} <- Compositions.examples() do
-    test "the #{title} example renders without compiler warnings" do
-      {html, diagnostics} = Compositions.render(unquote(title))
-
-      assert diagnostics == []
-      assert html =~ "<h1"
-    end
+  test "the layouts are read from the first CSS block" do
+    assert Compositions.css(@markdown) =~ ".example-layout { gap: var(--armature-space-4); }"
   end
 
-  test "the examples use only tokens that Armature defines" do
-    stylesheet = File.read!(Path.expand("../priv/static/armature.css", __DIR__))
+  test "an example renders its markup" do
+    {html, _diagnostics} = Compositions.render(@markdown, "Second page")
 
-    for [token] <- Regex.scan(~r/--armature-[a-z0-9-]+/, Compositions.css()) do
-      assert stylesheet =~ "#{token}:", "#{token} is not defined"
-    end
+    assert html =~ "<h1>Second heading</h1>"
+  end
+
+  test "a clean example renders without compiler warnings" do
+    {_html, diagnostics} = Compositions.render(@markdown, "Example page")
+
+    assert diagnostics == []
   end
 end

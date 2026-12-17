@@ -2,8 +2,10 @@ defmodule Armature.Compositions do
   @moduledoc """
   Reads the worked examples from the design skill and renders them.
 
-  `test/design_skill_test.exs` checks that each one compiles, and
-  `test/browser/compositions.spec.js` opens them in a browser.
+  Each function that reads the skill has a form that takes the Markdown text
+  instead. `test/design_skill_test.exs` proves those on inline text,
+  `integration_test/design_skill_files_test.exs` checks that each real example
+  compiles, and `test/browser/compositions.spec.js` opens them in a browser.
   """
 
   @source Path.expand(
@@ -11,23 +13,32 @@ defmodule Armature.Compositions do
             __DIR__
           )
 
-  @doc "Each example's heading and HEEx source, in document order."
-  def examples do
-    for section <- Regex.split(~r/^## /m, File.read!(@source)),
+  @doc "Each example in the design skill, as `examples/1` reads it."
+  def examples, do: examples(source())
+
+  @doc "Each example's heading and HEEx source in the Markdown, in document order."
+  def examples(markdown) do
+    for section <- Regex.split(~r/^## /m, markdown),
         [_, heex] <- [Regex.run(~r/```heex\n(.*?)```/s, section)] do
       {section |> String.split("\n", parts: 2) |> hd(), heex}
     end
   end
 
-  @doc "The application layouts the examples use."
-  def css do
-    [_, css] = Regex.run(~r/```css\n(.*?)```/s, File.read!(@source))
+  @doc "The application layouts the design skill's examples use."
+  def css, do: css(source())
+
+  @doc "The first CSS block in the Markdown: the application layouts its examples use."
+  def css(markdown) do
+    [_, css] = Regex.run(~r/```css\n(.*?)```/s, markdown)
     css
   end
 
-  @doc "Compiles one example as a component and returns its HTML and any warnings."
-  def render(title) do
-    {^title, heex} = List.keyfind(examples(), title, 0)
+  @doc "Compiles one design skill example as a component; see `render/2`."
+  def render(title), do: render(source(), title)
+
+  @doc "Compiles one example in the Markdown as a component and returns its HTML and any warnings."
+  def render(markdown, title) do
+    {^title, heex} = List.keyfind(examples(markdown), title, 0)
 
     source = """
     defmodule Armature.Compositions.Page do
@@ -54,6 +65,8 @@ defmodule Armature.Compositions do
     :code.purge(module)
     {html, diagnostics}
   end
+
+  defp source, do: File.read!(@source)
 
   @current %{"Work queue" => "Requests", "Settings rows" => "Settings"}
 

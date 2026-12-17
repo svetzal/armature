@@ -2,9 +2,6 @@ defmodule Armature.Tokens.ValuesTest do
   use ExUnit.Case, async: true
   alias Armature.Tokens.Values
 
-  @defaults File.read!(Path.expand("../priv/static/armature.css", __DIR__))
-  @external_resource Path.expand("../priv/static/armature.css", __DIR__)
-
   test "evaluates a stylesheet string without touching the filesystem" do
     assert evaluate(":root { --armature-space-4: 3rem; }").light.values["--armature-space-4"] ==
              "3rem"
@@ -40,7 +37,7 @@ defmodule Armature.Tokens.ValuesTest do
   @empty_rules ":root {}\n@media (prefers-color-scheme: dark) { :root {} }\n"
 
   test "empty rules declare nothing" do
-    assert evaluate(@empty_rules).light.values == Values.evaluate(@defaults).light.values
+    assert evaluate(@empty_rules).light.values == Values.evaluate(Values.defaults()).light.values
   end
 
   test "empty rules do not stop evaluation" do
@@ -121,11 +118,12 @@ defmodule Armature.Tokens.ValuesTest do
   end
 
   test "a failing check reports the pair ratio against its requirement" do
-    path = tmp_stylesheet(":root { --armature-ink: #fff; --armature-paper: #ffffff; }")
+    failures =
+      ":root { --armature-ink: #fff; --armature-paper: #ffffff; }"
+      |> evaluate()
+      |> Values.failures()
 
-    assert_raise ArgumentError,
-                 ~r/light: --armature-ink on --armature-paper: 1.0:1, requires 4.5:1/,
-                 fn -> Values.check!([path]) end
+    assert "light: --armature-ink on --armature-paper: 1.0:1, requires 4.5:1" in failures
   end
 
   test "root inheritance does not override a declaration on an explicit container" do
@@ -133,7 +131,7 @@ defmodule Armature.Tokens.ValuesTest do
     assert results.light.values["--armature-ink"] == "#ffffff"
 
     assert results.explicit_light.values["--armature-ink"] ==
-             Values.evaluate(@defaults).light.values["--armature-ink"]
+             Values.evaluate(Values.defaults()).light.values["--armature-ink"]
   end
 
   test "a root override of a theme-independent token reaches an explicit theme container" do
@@ -251,16 +249,9 @@ defmodule Armature.Tokens.ValuesTest do
   end
 
   test "later stylesheets win over earlier ones" do
-    first = tmp_stylesheet(":root { --armature-space-4: 2rem; }")
-    second = tmp_stylesheet(":root { --armature-space-4: 3rem; }")
-    assert Values.read([first, second]).light.values["--armature-space-4"] == "3rem"
-  end
-
-  test "stylesheets are re-read on every call" do
-    path = tmp_stylesheet(":root { --armature-space-4: 2rem; }")
-    assert Values.read([path]).light.values["--armature-space-4"] == "2rem"
-    File.write!(path, ":root { --armature-space-4: 4rem; }")
-    assert Values.read([path]).light.values["--armature-space-4"] == "4rem"
+    first = ":root { --armature-space-4: 2rem; }"
+    second = ":root { --armature-space-4: 3rem; }"
+    assert evaluate(first <> "\n" <> second).light.values["--armature-space-4"] == "3rem"
   end
 
   describe "declarations the evaluator cannot evaluate" do
@@ -323,10 +314,10 @@ defmodule Armature.Tokens.ValuesTest do
       assert_ink_fails_everywhere(failures, "html")
     end
 
-    test "check! raises for a contract colour on an unsupported selector" do
-      path = tmp_stylesheet("html { --armature-ink: #fffefb; }")
+    test "a contract colour on an unsupported selector is named in the check failures" do
+      failures = "html { --armature-ink: #fffefb; }" |> evaluate() |> Values.failures()
 
-      assert_raise ArgumentError, ~r/html/, fn -> Values.check!([path]) end
+      assert Enum.any?(failures, &(&1 =~ "html"))
     end
 
     for css <- [".card { --card-gap: 1rem; }", "html { --my-brand: #fff; }"] do
@@ -467,16 +458,7 @@ defmodule Armature.Tokens.ValuesTest do
     end
   end
 
-  defp evaluate(css), do: Values.evaluate(@defaults <> "\n" <> css)
-
-  defp tmp_stylesheet(css) do
-    path =
-      Path.join(System.tmp_dir!(), "armature-tokens-#{System.unique_integer([:positive])}.css")
-
-    File.write!(path, css)
-    on_exit(fn -> File.rm(path) end)
-    path
-  end
+  defp evaluate(css), do: Values.evaluate(Values.defaults() <> "\n" <> css)
 
   defp ink_on_paper(result) do
     Enum.find(

@@ -20,7 +20,7 @@ defmodule Armature.Catalogue.Fonts do
   def call(%{path_params: %{"file" => segments}} = conn, _options) do
     file = Enum.join(segments, "/")
 
-    case Map.fetch(@files, file) do
+    case content_type(file) do
       {:ok, type} ->
         conn
         |> put_resp_content_type(type, nil)
@@ -30,4 +30,9 @@ defmodule Armature.Catalogue.Fonts do
         send_resp(conn, 404, "Not found")
     end
   end
+
+  @doc false
+  # The content type of a file this plug serves, or `:error` for any other path.
+  @spec content_type(String.t()) :: {:ok, String.t()} | :error
+  def content_type(file), do: Map.fetch(@files, file)
 end

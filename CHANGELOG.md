@@ -8,6 +8,22 @@ Until 1.0.0, a minor version can change the public surface.
 
 ## [Unreleased]
 
+### Added
+
+- `Armature.Tokens.Values.defaults/0` returns the shipped token stylesheet
+  (`priv/static/armature.css`) as text, compiled into the library. Prepend it
+  to your overrides and pass the result to `evaluate/1` to check token
+  contrast in a test that reads no file.
+
+### Changed
+
+- `Armature.Tokens.Values.read/1` and `check!/1` use the compiled-in defaults
+  instead of reading `priv/static/armature.css` on every call. Results are
+  unchanged; consumer stylesheet paths are still read on every call.
+- The test suite that runs on every build no longer reads, globs, writes or
+  compiles files. Checks against real files run in a separate suite:
+  `mix test test integration_test`.
+
 ## [0.10.0] - 2026-12-13
 
 ### Upgrading from 0.9

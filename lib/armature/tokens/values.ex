@@ -2,10 +2,11 @@ defmodule Armature.Tokens.Values do
   @moduledoc """
   Resolves the token stylesheet contract and checks its WCAG contrast pairs.
 
-  `evaluate/1` is the pure evaluator over stylesheet text. `read/1` is the
-  file-reading wrapper: it reads Armature's shipped defaults followed by
-  consumer stylesheet paths on every call and passes the joined text to
-  `evaluate/1`. The evaluator handles `:root`, theme attribute selectors,
+  `evaluate/1` is the pure evaluator over stylesheet text. `defaults/0` is
+  Armature's shipped stylesheet (`priv/static/armature.css`), compiled into
+  the library. `read/1` is the file-reading wrapper: it joins the defaults
+  with consumer stylesheet paths, read on every call, and passes the joined
+  text to `evaluate/1`. The evaluator handles `:root`, theme attribute selectors,
   cascade layers, specificity, source order and `!important` in six contexts:
   the system colour preference (light or dark) crossed with the container's
   theme (none, explicit light or explicit dark). See `contexts/0`. Other media
@@ -88,18 +89,30 @@ defmodule Armature.Tokens.Values do
     explicit_dark_on_light_system: "Dark (explicit, system light)"
   }
 
+  @external_resource "priv/static/armature.css"
+  @defaults File.read!("priv/static/armature.css")
+
   @doc "Every evaluated context, in display order, with a readable label."
   @spec contexts() :: [{context(), String.t()}]
   def contexts, do: Enum.map(@contexts, fn {name, _} -> {name, Map.fetch!(@labels, name)} end)
 
   @doc """
+  Returns Armature's shipped token stylesheet (`priv/static/armature.css`) as
+  text, compiled into the library. Prepend it to consumer overrides before
+  calling `evaluate/1`.
+  """
+  @spec defaults() :: String.t()
+  def defaults, do: @defaults
+
+  @doc """
   Reads stylesheet paths after the shipped defaults and returns values and pair
-  results by context. The files are read on every call; see `evaluate/1`.
+  results by context. The consumer files are read on every call; see
+  `evaluate/1`.
   """
   @spec read([Path.t()]) :: results()
   def read(paths \\ []) do
-    [default_path() | paths]
-    |> Enum.map_join("\n", &File.read!/1)
+    [defaults() | Enum.map(paths, &File.read!/1)]
+    |> Enum.join("\n")
     |> evaluate()
   end
 
@@ -107,10 +120,12 @@ defmodule Armature.Tokens.Values do
   Evaluates complete stylesheet text and returns values and pair results by
   context, without touching the filesystem.
 
-  The text must include the defaults (`priv/static/armature.css`) followed by
-  any overrides, in load order, as `read/1` would join them.
+  The text must include the defaults (`defaults/0`) followed by any
+  overrides, in load order, as `read/1` would join them.
 
-      Armature.Tokens.Values.evaluate(defaults <> ":root { --armature-ink: #000; }")
+      Armature.Tokens.Values.evaluate(
+        Armature.Tokens.Values.defaults() <> ":root { --armature-ink: #000; }"
+      )
   """
   @spec evaluate(String.t()) :: results()
   def evaluate(css) do
@@ -139,21 +154,26 @@ defmodule Armature.Tokens.Values do
   """
   @spec check!([Path.t()]) :: :ok
   def check!(paths \\ []) do
-    failures =
-      for {theme, result} <- read(paths), pair <- result.pairs, not pair.pass? do
-        "#{theme}: #{pair.foreground} on #{pair.background}: " <>
-          "#{pair.ratio || pair.error}:1, requires #{pair.minimum}:1"
-      end
+    case paths |> read() |> failures() do
+      [] -> :ok
+      failures -> raise ArgumentError, Enum.join(failures, "\n")
+    end
+  end
 
-    if failures != [], do: raise(ArgumentError, Enum.join(failures, "\n"))
-    :ok
+  @doc false
+  # One line per failing pair, naming its context, ratio (or error) and
+  # requirement. `check!/1` raises with these lines.
+  @spec failures(results()) :: [String.t()]
+  def failures(results) do
+    for {theme, result} <- results, pair <- result.pairs, not pair.pass? do
+      "#{theme}: #{pair.foreground} on #{pair.background}: " <>
+        "#{pair.ratio || pair.error}:1, requires #{pair.minimum}:1"
+    end
   end
 
   @doc "Extracts token declarations from stylesheet rules in source order, including nested rules."
   @spec rules(String.t()) :: [{String.t(), [{String.t(), String.t()}]}]
   def rules(css), do: Enum.map(parse(css).rules, &{&1.selector, &1.declarations})
-
-  defp default_path, do: Application.app_dir(:armature, "priv/static/armature.css")
 
   defp parse(css) do
     css

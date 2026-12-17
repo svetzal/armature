@@ -2,34 +2,6 @@ defmodule Armature.ConsumerCaseTest do
   use Armature.RegistryCase, registry: Armature.Fixtures.Registry
 end
 
-defmodule Armature.ConsumerOptionsCaseTest do
-  use Armature.RegistryCase,
-    registry: Armature.Fixtures.Registry,
-    extra_builtins: ["example_builtin"],
-    docs_path: "test/support/components.md",
-    test_source_glob: "test/registry_case_test.exs"
-
-  import Phoenix.LiveViewTest
-  alias Armature.Fixtures.Compositions
-  alias Armature.Fixtures.Elements
-
-  test "consumer renders every registered component" do
-    for component <- [
-          &Elements.text/1,
-          &Elements.mark/1,
-          &Compositions.row/1,
-          &Compositions.group/1,
-          &Compositions.section/1,
-          &Compositions.region/1,
-          &Compositions.page/1
-        ] do
-      assert render_component(component, label: "Example")
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.text() =~ "Example"
-    end
-  end
-end
-
 defmodule Armature.RegistryCaseContractTest do
   use ExUnit.Case, async: true
 
@@ -47,21 +19,26 @@ defmodule Armature.RegistryCaseContractTest do
     end
   end
 
-  describe "a consumer with options" do
-    setup do
-      %{tests: Armature.ConsumerOptionsCaseTest.__ex_unit__().tests}
+  describe "checks for consumer options" do
+    test "a consumer without options gets the six base checks" do
+      assert length(Armature.RegistryCase.checks([])) == 6
     end
 
-    test "gets its optional tests beside one per check", %{tests: tests} do
-      assert length(tests) == 9
+    test "a documentation path adds the documentation check" do
+      assert {:docs, "registry matches documentation tables"} in Armature.RegistryCase.checks(
+               docs_path: "docs.md"
+             )
     end
 
-    test "gets the documentation test", %{tests: tests} do
-      assert Enum.any?(tests, &(&1.name == :"test registry matches documentation tables"))
+    test "a test source glob adds the inventory check" do
+      assert {:exercised, "registry components appear in tests"} in Armature.RegistryCase.checks(
+               test_source_glob: "test/**/*_test.exs"
+             )
     end
 
-    test "gets the test inventory test", %{tests: tests} do
-      assert Enum.any?(tests, &(&1.name == :"test registry components appear in tests"))
+    test "extra builtins add no check" do
+      assert Armature.RegistryCase.checks(extra_builtins: ["example_builtin"]) ==
+               Armature.RegistryCase.checks([])
     end
   end
 

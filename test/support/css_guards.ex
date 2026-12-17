@@ -36,4 +36,28 @@ defmodule Armature.CssGuards do
     Regex.match?(~r/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color)\s*\(/i, text) or
       Regex.match?(Regex.compile!("\\b(?:#{named})\\b", "i"), text)
   end
+
+  @doc "Custom properties the CSS names that the token contract does not."
+  def unknown_properties(css) do
+    contract = MapSet.new(Armature.Tokens.all(), & &1.name)
+    names = Regex.scan(~r/--[a-z][\w-]*/, css) |> List.flatten() |> MapSet.new()
+    MapSet.difference(names, contract)
+  end
+
+  @doc "Whether the CSS declares any custom property."
+  def defines_properties?(css), do: Regex.match?(~r/--[\w-]+\s*:/, css)
+
+  @doc "Whether CSS text, outside comments, contains a colour literal."
+  def colour_literal_outside_comments?(css),
+    do: colour_literal?(Regex.replace(~r{/\*.*?\*/}s, css, ""))
+
+  @doc """
+  Whether a declaration uses a literal dimension or duration instead of a
+  variable. Breakpoints cannot consume CSS custom properties, so media and
+  container conditions are ignored.
+  """
+  def literal_dimension?(css) do
+    declarations = Regex.replace(~r/@(?:media|container)[^{]+\{/, css, "")
+    Regex.match?(~r/\b\d*\.?\d+(?:px|rem|em|ms|s)\b/, declarations)
+  end
 end

@@ -235,23 +235,6 @@ defmodule Armature.RegistryTest do
            }) == [{:untested_component, :mark}]
   end
 
-  test "snapshot reads optional documentation from its path" do
-    snapshot = Registry.snapshot(Fixture, docs_path: "test/support/components.md")
-    assert Checks.docs(snapshot) == []
-  end
-
-  test "snapshot reads the test inventory from its glob" do
-    snapshot = Registry.snapshot(Fixture, test_source_glob: "test/registry_case_test.exs")
-    assert Checks.exercised(snapshot) == []
-  end
-
-  test "a test glob without matches leaves every component untested" do
-    assert Checks.exercised(
-             Registry.snapshot(Fixture, test_source_glob: "test/support/no_matches_*.exs")
-           )
-           |> length() == 7
-  end
-
   test "markup collects calls through cyclic private helpers across clauses" do
     calls = CompiledCalls.calls(Example.PrivateHelpers, extra_builtins: ["custom_builtin"])
     assert calls["local"] == []

@@ -70,7 +70,8 @@ contract. In this repository:
 - When a component needs a hook for its keyboard model, ship the hook in
   `priv/static/` with the component, and register it in
   `test/browser/connect.js`. `examples/preview.exs` picks it up from
-  `priv/static/`, and `test/hooks_test.exs` fails if `connect.js` misses it.
+  `priv/static/`, and `integration_test/hooks_files_test.exs` fails if
+  `connect.js` misses it.
 - Playwright is the evidence for keys: it presses every documented key in a
   real browser. LiveViewTest cannot press keys, so it does not count here.
 - Each interactive component documents its keys in `guides/components.md`,
@@ -102,6 +103,12 @@ contract. In this repository:
 - No consumer names, brands or business terms in this repository. Examples use
   neutral synthetic content.
 - Keep the public surface small. Anything public is a semver commitment.
+- The suite that runs on every build (`mix test`, under `test/`) does no
+  I/O: no file reads, globs, writes or compiles, no environment variables, no
+  real clock. Put each decision in a function that takes plain data (file
+  contents, listings, times) and test it there. A check that a real file must
+  pass goes in `integration_test/`, which runs on purpose with
+  `mix test test integration_test` and is not a gate.
 - A test verifies one behaviour and is named for it. If the name needs "and"
   or a comma, split the test; share rendered documents through `setup`.
 - A component's catalogue demonstration lives in
@@ -141,7 +148,8 @@ steps in order:
    Update the compare links at the end of the file.
 4. Set `@version` in `mix.exs` to `X.Y.Z`, and the version in the README's
    status line and install snippet.
-5. Run every gate in `.hone-gates.json`, then `mix hex.build`, and check
+5. Run every gate in `.hone-gates.json`, then the integration suite
+   (`mix test test integration_test`), then `mix hex.build`, and check
    that the package lists the hooks in `priv/static`.
 6. Commit the changelog, version and README together as
    `Release X.Y.Z`, and push `main`. Wait for that push's run of

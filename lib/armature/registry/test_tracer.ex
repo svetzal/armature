@@ -29,27 +29,49 @@ defmodule Armature.Registry.TestTracer do
   def trace({kind, _, module, function, 1}, env)
       when kind in [:remote_function, :imported_function] and not is_nil(env.module) do
     key = {Path.expand(env.file), env.module}
-
-    Agent.update(__MODULE__, fn state ->
-      pending =
-        Map.update(state.pending, key, MapSet.new([{module, function}]), fn calls ->
-          MapSet.put(calls, {module, function})
-        end)
-
-      %{state | pending: pending}
-    end)
+    Agent.update(__MODULE__, &record(&1, key, {module, function}))
   end
 
   def trace({:on_module, _, _}, env) do
     key = {Path.expand(env.file), env.module}
-
-    Agent.update(__MODULE__, fn state ->
-      {calls, pending} = Map.pop(state.pending, key, MapSet.new())
-      %{state | pending: pending, compiled: Map.put(state.compiled, key, calls)}
-    end)
+    Agent.update(__MODULE__, &complete(&1, key))
   end
 
   def trace(_, _), do: :ok
+
+  @typedoc false
+  @type state :: %{
+          pending: %{key() => MapSet.t(Armature.Registry.Snapshot.identity())},
+          compiled: %{key() => MapSet.t(Armature.Registry.Snapshot.identity())}
+        }
+  @typedoc false
+  @type key :: {Path.t(), module()}
+
+  @doc false
+  # Notes a call made while a module compiles. It counts only once the module
+  # completes; see `complete/2`.
+  @spec record(state(), key(), Armature.Registry.Snapshot.identity()) :: state()
+  def record(state, key, call) do
+    pending = Map.update(state.pending, key, MapSet.new([call]), &MapSet.put(&1, call))
+    %{state | pending: pending}
+  end
+
+  @doc false
+  # Credits a module's pending calls once it has compiled successfully.
+  @spec complete(state(), key()) :: state()
+  def complete(state, key) do
+    {calls, pending} = Map.pop(state.pending, key, MapSet.new())
+    %{state | pending: pending, compiled: Map.put(state.compiled, key, calls)}
+  end
+
+  @doc false
+  # The calls of every completed module in the listed (expanded) files.
+  @spec identities(state(), [Path.t()]) :: MapSet.t(Armature.Registry.Snapshot.identity())
+  def identities(state, files) do
+    Enum.reduce(state.compiled, MapSet.new(), fn {{file, _module}, calls}, identities ->
+      if file in files, do: MapSet.union(identities, calls), else: identities
+    end)
+  end
 
   @doc false
   @spec inventory(Path.t()) :: MapSet.t(Armature.Registry.Snapshot.identity())
@@ -63,10 +85,6 @@ defmodule Armature.Registry.TestTracer do
 
     files = glob |> Path.wildcard() |> Enum.map(&Path.expand/1)
 
-    Agent.get(__MODULE__, fn state ->
-      Enum.reduce(state.compiled, MapSet.new(), fn {{file, _module}, identities}, calls ->
-        if file in files, do: MapSet.union(calls, identities), else: calls
-      end)
-    end)
+    Agent.get(__MODULE__, &identities(&1, files))
   end
 end

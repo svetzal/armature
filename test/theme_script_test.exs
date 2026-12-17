@@ -7,12 +7,9 @@ defmodule Armature.ThemeScriptTest do
   import Armature.MarkupHelpers
   alias Armature.Components.Molecules
 
-  @script_path Path.expand("../priv/static/armature-theme.js", __DIR__)
-
-  test "the script ships in the Hex package" do
+  test "the script's directory ships in the Hex package" do
     files = Mix.Project.config()[:package][:files]
     assert "priv/static" in files
-    assert File.regular?(@script_path)
   end
 
   describe "a controller-rendered switch" do
