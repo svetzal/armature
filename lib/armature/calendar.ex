@@ -92,6 +92,21 @@ defmodule Armature.Calendar do
     Date.new!(div(index, 12), rem(index, 12) + 1, 1)
   end
 
+  @doc false
+  # The date a date field holds: a `Date`, or an ISO 8601 date string. Anything
+  # else, a date-time string included, is no date.
+  @spec parse(term()) :: Date.t() | nil
+  def parse(%Date{} = date), do: date
+
+  def parse(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      {:error, _reason} -> nil
+    end
+  end
+
+  def parse(_value), do: nil
+
   defp days_since_week_start(date, week_start),
     do: rem(Date.day_of_week(date) - week_start + 7, 7)
 end

@@ -42,8 +42,10 @@ async function drawnWithoutBarlow(cdp) {
   const missing = new Set();
   for (const document of documents) {
     const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: document.nodeId, selector: '[data-font-probe]' });
-    for (const nodeId of nodeIds) {
-      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    // Ask about every node at once: one round trip at a time was half this
+    // test's run time.
+    const drawn = await Promise.all(nodeIds.map(nodeId => cdp.send('CSS.getPlatformFontsForNode', { nodeId })));
+    for (const { fonts } of drawn) {
       if (fonts.length > 0 && !fonts.some(font => font.isCustomFont && font.familyName.startsWith('Barlow') && font.glyphCount > 0)) {
         missing.add(fonts.map(font => font.familyName).join(', '));
       }
@@ -52,32 +54,39 @@ async function drawnWithoutBarlow(cdp) {
   return [...missing];
 }
 
+// The catalogue is checked in parts, so each test keeps the default timeout as
+// the catalogue grows and the parts share the workers.
+const PARTS = 16;
+
+async function cataloguePaths(page) {
+  await page.goto('/ui');
+  const nodes = await page.locator('[id^="catalogue-node-"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
+  expect(nodes.length).toBeGreaterThan(0);
+  return ['/ui', '/ui?section=tokens', ...nodes];
+}
+
 for (const theme of ['light', 'dark']) {
-  test(`every text weight in the catalogue is a shipped Barlow face (${theme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme });
-    const problems = [];
-    let previews = 0;
-    const cdp = await page.context().newCDPSession(page);
-    await page.goto('/ui');
-    const nodes = await page.locator('[id^="catalogue-node-"]').evaluateAll(links => links.map(link => link.getAttribute('href')));
-    const paths = ['/ui', '/ui?section=tokens', ...nodes];
-    // The test visits every catalogue page, so its time grows with the
-    // catalogue: about a third of a second a page on a CI runner.
-    test.setTimeout(10_000 + paths.length * 1_000);
-    for (const path of paths) {
-      await visitLive(page, path);
-      // The page and each preview that renders in its own document.
-      for (const frame of page.frames()) {
-        if (frame !== page.mainFrame()) previews += 1;
-        const { faces, unmatched } = await unmatchedWeights(frame);
-        expect(faces, `${path} ${frame === page.mainFrame() ? 'page' : 'preview'}`).toEqual(['400', '600']);
-        problems.push(...unmatched.map(item => `${path}: ${item}`));
+  for (let part = 1; part <= PARTS; part += 1) {
+    test(`every text weight in the catalogue is a shipped Barlow face (${theme} part ${part} of ${PARTS})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      const problems = [];
+      const cdp = await page.context().newCDPSession(page);
+      const paths = (await cataloguePaths(page)).filter((_path, index) => index % PARTS === part - 1);
+      for (const path of paths) {
+        await visitLive(page, path);
+        // The page and each preview that renders in its own document.
+        const frames = page.frames();
+        expect(frames.length - 1, `${path} previews`).toBe(await page.locator('iframe').count());
+        for (const frame of frames) {
+          const { faces, unmatched } = await unmatchedWeights(frame);
+          expect(faces, `${path} ${frame === page.mainFrame() ? 'page' : 'preview'}`).toEqual(['400', '600']);
+          problems.push(...unmatched.map(item => `${path}: ${item}`));
+        }
+        await cdp.send('DOM.enable');
+        await cdp.send('CSS.enable');
+        problems.push(...(await drawnWithoutBarlow(cdp)).map(fonts => `${path}: drawn in ${fonts}`));
       }
-      await cdp.send('DOM.enable');
-      await cdp.send('CSS.enable');
-      problems.push(...(await drawnWithoutBarlow(cdp)).map(fonts => `${path}: drawn in ${fonts}`));
-    }
-    expect(previews).toBeGreaterThan(0);
-    expect(problems).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+    });
+  }
 }

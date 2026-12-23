@@ -9,8 +9,9 @@ defmodule Armature.Components.Organisms do
   alias Armature.Components.Attributes
   alias Armature.Components.Layouts
   alias Armature.Components.Molecules
+  alias Armature.TableRows
+  alias Armature.Tree
   alias Phoenix.LiveView.JS
-  alias Phoenix.LiveView.LiveStream
 
   @column_attributes Attributes.columns()
   @ordering_attributes Attributes.ordering()
@@ -673,13 +674,8 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global)
 
   def tree_view(assigns) do
-    state = %{
-      expanded: MapSet.new(assigns.expanded, &to_string/1),
-      selected: MapSet.new(assigns.selected, &to_string/1)
-    }
-
-    nodes = tree_nodes(assigns.nodes, 1, state)
-    assigns = assign(assigns, nodes: nodes, tab_stop: tree_tab_stop(nodes))
+    nodes = Tree.build(assigns.nodes, assigns.expanded, assigns.selected)
+    assigns = assign(assigns, nodes: nodes, tab_stop: Tree.tab_stop(nodes))
 
     ~H"""
     <ul
@@ -793,18 +789,8 @@ defmodule Armature.Components.Organisms do
   end
 
   def tree_grid(assigns) do
-    state = %{
-      expanded: MapSet.new(assigns.expanded, &to_string/1),
-      selected: MapSet.new(List.wrap(assigns.selected), &to_string/1)
-    }
-
-    nodes = tree_nodes(assigns.nodes, 1, state)
-
-    assigns =
-      assign(assigns,
-        rows: tree_visible(nodes),
-        tab_stop: tree_tab_stop(nodes)
-      )
+    nodes = Tree.build(assigns.nodes, assigns.expanded, List.wrap(assigns.selected))
+    assigns = assign(assigns, rows: Tree.visible(nodes), tab_stop: Tree.tab_stop(nodes))
 
     ~H"""
     <div id={@id <> "-scroll"} class={["armature-table-scroll"]} role="region" aria-label={@caption}>
@@ -941,49 +927,6 @@ defmodule Armature.Components.Organisms do
     <span :for={_level <- 1..@levels//1} class={["armature-tree-indent"]} aria-hidden="true"></span>
     """
   end
-
-  defp tree_nodes(nodes, level, state) do
-    size = length(nodes)
-
-    nodes
-    |> Enum.with_index(1)
-    |> Enum.map(fn {node, position} -> tree_node(node, level, position, size, state) end)
-  end
-
-  defp tree_node(node, level, position, size, state) do
-    key = to_string(node.key)
-    children = Map.get(node, :children)
-    parent? = children != nil
-    expanded? = parent? and MapSet.member?(state.expanded, key)
-
-    %{
-      node: node,
-      key: key,
-      label: node[:label],
-      level: level,
-      position: position,
-      size: size,
-      parent?: parent?,
-      expanded?: expanded?,
-      busy?: expanded? and children == :not_loaded,
-      empty?: expanded? and children == [],
-      selected?: MapSet.member?(state.selected, key),
-      children: tree_children(expanded? and is_list(children), children, level, state)
-    }
-  end
-
-  defp tree_children(true, children, level, state), do: tree_nodes(children, level + 1, state)
-  defp tree_children(false, _children, _level, _state), do: []
-
-  # Tab reaches the first visible selected node, else the first node.
-  defp tree_tab_stop([]), do: ""
-
-  defp tree_tab_stop([first | _] = nodes) do
-    visible = tree_visible(nodes)
-    Enum.find(visible, first, & &1.selected?).key
-  end
-
-  defp tree_visible(nodes), do: Enum.flat_map(nodes, &[&1 | tree_visible(&1.children)])
 
   defp tree_description(%{busy?: true}, node_id), do: node_id <> "-loading"
   defp tree_description(%{empty?: true}, node_id), do: node_id <> "-empty"
@@ -1585,14 +1528,14 @@ defmodule Armature.Components.Organisms do
 
   def date_picker(assigns) do
     assigns = Molecules.resolve_field(assigns, "date_picker")
-    selected = parse_date(assigns.value)
+    selected = Armature.Calendar.parse(assigns.value)
 
     assigns =
       assign(assigns,
         selected: selected,
         shown_month: assigns.month || selected || assigns.today,
-        min_date: parse_date(assigns.min),
-        max_date: parse_date(assigns.max)
+        min_date: Armature.Calendar.parse(assigns.min),
+        max_date: Armature.Calendar.parse(assigns.max)
       )
 
     ~H"""
@@ -1650,17 +1593,6 @@ defmodule Armature.Components.Organisms do
     </div>
     """
   end
-
-  defp parse_date(%Date{} = date), do: date
-
-  defp parse_date(value) when is_binary(value) do
-    case Date.from_iso8601(value) do
-      {:ok, date} -> date
-      {:error, _reason} -> nil
-    end
-  end
-
-  defp parse_date(_value), do: nil
 
   defp tab_id(id, tab), do: "#{id}-tab-#{tab.key}"
   defp tab_panel_id(id, tab), do: "#{id}-panel-#{tab.key}"
@@ -1751,11 +1683,12 @@ defmodule Armature.Components.Organisms do
       raise ArgumentError, "selection requires an existing inspector_id"
     end
 
-    validate_selectable_columns!(assigns)
+    selectable? = not is_nil(assigns.select_event)
+    TableRows.validate_columns!(assigns.col, selectable?)
 
     assigns =
       assigns
-      |> assign_row_identity()
+      |> assign(TableRows.identify(assigns.rows, assigns.id, assigns.row_id, selectable?))
       |> assign(:grid, grid?(assigns))
 
     ~H"""
@@ -2082,46 +2015,6 @@ defmodule Armature.Components.Organisms do
     Map.get(item, :patch) || Map.get(item, :navigate) || Map.get(item, :href)
   end
 
-  # Selection needs an identifier per row; plain tables only need distinct DOM
-  # ids, so rows without one fall back to their position in this render.
-  # Each row becomes {dom_id, row}, the shape a stream's rows already have, so
-  # one comprehension renders both. A stream must reach it unconsumed.
-  defp assign_row_identity(%{rows: %LiveStream{}, row_id: nil} = assigns),
-    do: assigns |> assign(:row_id, &row_id/1) |> assign_row_identity()
-
-  defp assign_row_identity(%{rows: %LiveStream{}} = assigns),
-    do: assign(assigns, stream?: true, entries: assigns.rows)
-
-  defp assign_row_identity(%{row_id: row_id} = assigns) when is_function(row_id, 1),
-    do: assign_entries(assigns, fn row, _index -> row_id.(row) end)
-
-  defp assign_row_identity(assigns) do
-    cond do
-      Enum.all?(assigns.rows, &(is_map(&1) and Map.has_key?(&1, :id))) ->
-        assigns
-        |> assign(:row_id, &row_id/1)
-        |> assign_entries(fn row, _index -> row.id end)
-
-      assigns.select_event ->
-        raise ArgumentError,
-              "selectable tables need a row identifier: pass row_id, or give every row an :id"
-
-      true ->
-        assign_entries(assigns, fn _row, index -> "row-#{index}" end)
-    end
-  end
-
-  defp row_id(row), do: row.id
-
-  defp assign_entries(assigns, row_key) do
-    entries =
-      Enum.with_index(assigns.rows, fn row, index ->
-        {assigns.id <> "-" <> to_string(row_key.(row, index)), row}
-      end)
-
-    assign(assigns, stream?: false, entries: entries)
-  end
-
   # The words, or the caller's empty content, for a table with no rows.
   attr(:id, :string, required: true)
   attr(:label, :string, required: true)
@@ -2132,18 +2025,5 @@ defmodule Armature.Components.Organisms do
     <p :if={@empty == []} id={@id <> "-empty"} class={["armature-table-empty"]}>{@label}</p>
     {render_slot(@empty)}
     """
-  end
-
-  defp validate_selectable_columns!(%{select_event: nil}), do: :ok
-
-  defp validate_selectable_columns!(assigns) do
-    if Enum.count(assigns.col, & &1[:row_label]) != 1 do
-      raise ArgumentError, "selectable tables require exactly one row_label column"
-    end
-
-    if Enum.any?(assigns.col, & &1[:interactive]) do
-      raise ArgumentError,
-            "selectable rows allow only the row-label button; use a non-selectable table for actions"
-    end
   end
 end

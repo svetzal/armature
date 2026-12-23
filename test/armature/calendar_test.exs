@@ -123,4 +123,30 @@ defmodule Armature.CalendarTest do
     assert Calendar.shift_month(~D[2027-01-31], -1) == ~D[2026-12-01]
     assert Calendar.shift_month(~D[2027-03-18], 12) == ~D[2028-03-01]
   end
+
+  describe "parse/1" do
+    test "keeps a date as it is" do
+      assert Calendar.parse(~D[2027-03-18]) == ~D[2027-03-18]
+    end
+
+    test "reads an ISO 8601 date" do
+      assert Calendar.parse("2027-03-18") == ~D[2027-03-18]
+    end
+
+    test "gives nil for a day that does not exist" do
+      assert Calendar.parse("2027-02-30") == nil
+    end
+
+    test "gives nil for an empty string" do
+      assert Calendar.parse("") == nil
+    end
+
+    test "gives nil for a date with a time" do
+      assert Calendar.parse("2027-03-18T09:30:00Z") == nil
+    end
+
+    test "gives nil for nil" do
+      assert Calendar.parse(nil) == nil
+    end
+  end
 end

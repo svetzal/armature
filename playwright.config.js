@@ -4,7 +4,9 @@ module.exports = defineConfig({
   testDir: './test/browser',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  workers: 2,
+  // Half the cores, so the suite's time falls on a larger machine. A fixed
+  // count of 2 took 17 minutes or more on 8 busy cores.
+  workers: '50%',
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: 'http://127.0.0.1:4022',

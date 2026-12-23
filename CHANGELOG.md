@@ -23,6 +23,9 @@ Until 1.0.0, a minor version can change the public surface.
 - The test suite that runs on every build no longer reads, globs, writes or
   compiles files. Checks against real files run in a separate suite:
   `mix test test integration_test`.
+- The tree, table row and date rules behind `tree_view`, `tree_grid`,
+  `data_table` and `date_picker` moved to internal modules. Rendered output
+  is unchanged.
 
 ## [0.10.0] - 2026-12-13
 
