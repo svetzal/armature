@@ -31,6 +31,9 @@ Until 1.0.0, a minor version can change the public surface.
   `armature-roving.js`. If you copy hook files on their own, refresh
   `armature-roving.js` together with both grid hooks; the new grid hooks do
   not load with an older `armature-roving.js`.
+- CI runs on the current major versions of its GitHub Actions: `checkout` v7,
+  `cache` v6, `setup-node` v7 and `upload-artifact` v7. `setup-node` v4 and
+  `upload-artifact` v4 targeted the deprecated Node 20 runtime.
 
 ### Fixed
 
