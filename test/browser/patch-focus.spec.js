@@ -57,6 +57,20 @@ test.describe('data_table', () => {
   });
 });
 
+test.describe('tree_grid', () => {
+  // The row is taken out of the page before the server redraws it, so focus
+  // has already fallen to the body when the patch begins.
+  test('a row whose element is replaced keeps focus on its cell', async ({ page }) => {
+    await visitLive(page, '/ui?node=tree_grid');
+    const cell = page.locator('#example-grid-row-readme > :nth-child(2)');
+    await cell.focus();
+    await expect(cell).toBeFocused();
+    await page.locator('#example-grid-row-readme').evaluate(row => row.remove());
+    await serverClick(page, '#example-grid thead button');
+    await expect(cell).toBeFocused();
+  });
+});
+
 test.describe('list_inspector', () => {
   // Widening the search keeps its clear button, so nothing but the inserted
   // rows can move focus.

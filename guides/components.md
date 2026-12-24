@@ -545,15 +545,16 @@ a text field, select or radio keep their native meaning. After every LiveView
 patch the hook applies the tabindex again, keeping the control that last had
 focus as the tab stop while it is present and enabled, else the first.
 
-The hook is plain JavaScript in `priv/static/armature-toolbar.js`, an ES
-module whose default export is the hook. It imports
-`priv/static/armature-roving.js`, the arrow-key and tab-stop model that the
-keyboard hooks share, with the grids' cell helpers and the dialogs' Tab
-wrap. Two more shared modules ship beside it: `armature-popover.js` places
-the menu, combobox and date picker popovers, and `armature-tree-row.js`
-holds what the tree and treegrid hooks share. A shared module is not a
-hook and has no default export. Import the hook in your `assets/js/app.js`
-and register it under the name the markup uses, `ArmatureToolbar`:
+The hook is plain JavaScript in `priv/static/armature-toolbar.js`, an ES module
+whose default export is the hook. It imports `priv/static/armature-roving.js`,
+the arrow-key and tab-stop model that the keyboard hooks share, with the grids'
+cell model (positions, tab stops, movement keys and focus recovery) and the
+dialogs' Tab wrap. Two more shared modules ship beside it:
+`armature-popover.js` places the menu, combobox and date picker popovers, and
+`armature-tree-row.js` holds what the tree and treegrid hooks share. A shared
+module is not a hook and has no default export. Import the hook in your
+`assets/js/app.js` and register it under the name the markup uses,
+`ArmatureToolbar`:
 
 ```javascript
 import ArmatureToolbar from "../../deps/armature/priv/static/armature-toolbar.js"

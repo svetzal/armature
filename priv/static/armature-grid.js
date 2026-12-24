@@ -42,42 +42,28 @@
  * runs under a strict content security policy.
  */
 
-import { setTabStop, cells, cellOf, focusTarget } from "./armature-roving.js";
-
-// A hidden row, such as the marker a stream-fed table keeps in its body,
-// is not part of the grid.
-function rows(table) {
-  return Array.prototype.filter.call(table.rows, function (row) {
-    return !row.hidden;
-  });
-}
-
-function headerRow(row) {
-  return row.parentElement.tagName === "THEAD";
-}
-
-// A position names the cell by its row's id, so it survives a re-render
-// that moves or replaces the row.
-function positionOf(cell) {
-  var row = cell.parentElement;
-  return { row: headerRow(row) ? "header" : row.id, column: cells(row).indexOf(cell) };
-}
-
-function cellAt(table, position) {
-  if (!position) return null;
-  var row = rows(table).filter(function (candidate) {
-    return position.row === "header" ? headerRow(candidate) : candidate.id === position.row;
-  })[0];
-  return row ? cells(row)[position.column] || null : null;
-}
+import {
+  cellAt,
+  cellOf,
+  cellStep,
+  cellStops,
+  focusTarget,
+  inHeader,
+  noteFocus,
+  positionOf,
+  restoreFocus,
+  setTabStop,
+  tableRows,
+  trackFocus,
+} from "./armature-roving.js";
 
 function selectedRow(table) {
   return table.querySelector("tbody tr[aria-selected=true]");
 }
 
 function firstDataCell(table) {
-  var body = rows(table).filter(function (row) {
-    return !headerRow(row);
+  var body = tableRows(table).filter(function (row) {
+    return !inHeader(row);
   });
   return body[0] ? body[0].cells[0] : null;
 }
@@ -89,23 +75,14 @@ function stopCell(hook) {
 }
 
 function rove(hook) {
-  var table = hook.el;
   var stop = stopCell(hook);
   var target = stop && focusTarget(stop);
-
-  var reached = [];
-  rows(table).forEach(function (row) {
-    cells(row).forEach(function (cell) {
-      reached.push(focusTarget(cell));
-    });
-  });
-  setTabStop(reached, target);
-
+  setTabStop(cellStops(hook.el), target);
   return target;
 }
 
 function selectable(row) {
-  return !headerRow(row) && row.hasAttribute("aria-selected");
+  return !inHeader(row) && row.hasAttribute("aria-selected");
 }
 
 function select(row, target) {
@@ -118,35 +95,6 @@ function move(hook, cell, selecting) {
   target.focus();
   cell.scrollIntoView({ block: "nearest", inline: "nearest" });
   if (selecting) select(cell.parentElement, target);
-}
-
-function destination(table, cell, event) {
-  var all = rows(table);
-  var row = cell.parentElement;
-  var rowIndex = all.indexOf(row);
-  var column = cells(row).indexOf(cell);
-  var last = all[all.length - 1];
-
-  if (event.ctrlKey && event.key === "Home") return all[0].cells[0];
-  if (event.ctrlKey && event.key === "End") return last.cells[last.cells.length - 1];
-  if (event.ctrlKey) return null;
-
-  switch (event.key) {
-    case "ArrowDown":
-      return all[rowIndex + 1] ? all[rowIndex + 1].cells[column] : cell;
-    case "ArrowUp":
-      return all[rowIndex - 1] ? all[rowIndex - 1].cells[column] : cell;
-    case "ArrowRight":
-      return row.cells[column + 1] || cell;
-    case "ArrowLeft":
-      return row.cells[column - 1] || cell;
-    case "Home":
-      return row.cells[0];
-    case "End":
-      return row.cells[row.cells.length - 1];
-    default:
-      return null;
-  }
 }
 
 function onKeydown(hook, event) {
@@ -165,7 +113,7 @@ function onKeydown(hook, event) {
     return;
   }
 
-  var target = destination(table, cell, event);
+  var target = cellStep(table, cell, event);
   if (!target) return;
 
   // At an edge the key does nothing, rather than scrolling the region.
@@ -194,40 +142,18 @@ var ArmatureGrid = {
       }
     });
 
-    // Whether focus is in the grid, kept from focus events rather than read
-    // when a patch begins: a stream that resets removes the focused row
-    // during the patch, so focus has already fallen to the body by then.
-    // Focus leaves only when it goes somewhere else, or to the body from an
-    // element that is still on the page; a removed element does not count.
-    hook.el.addEventListener("focusin", function () {
-      hook.hadFocus = true;
-    });
-    hook.el.addEventListener("focusout", function (event) {
-      if (event.relatedTarget && hook.el.contains(event.relatedTarget)) return;
-      var left = event.target;
-      queueMicrotask(function () {
-        if (left.isConnected) hook.hadFocus = false;
-      });
-    });
-
+    trackFocus(hook);
     rove(hook);
   },
 
   beforeUpdate: function () {
-    if (this.el.contains(document.activeElement)) this.hadFocus = true;
+    noteFocus(this);
   },
 
-  // A patch that moves or replaces the focused cell, such as rows reordered
-  // by a sort or a stream streamed again, takes focus away; the remembered
-  // position gives it back. Focus that a person moved elsewhere stays there.
   updated: function () {
     rove(this);
-    var active = document.activeElement;
-    var lost = !active || active === document.body;
-    if (this.hadFocus && lost) {
-      var cell = cellAt(this.el, this.position);
-      if (cell) focusTarget(cell).focus({ preventScroll: true });
-    }
+    var cell = cellAt(this.el, this.position);
+    restoreFocus(this, cell && focusTarget(cell));
   },
 };
 

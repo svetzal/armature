@@ -26,15 +26,23 @@
  * inline styles, so it runs under a strict content security policy.
  */
 
-import { setTabStop, cells, cellOf, focusTarget } from "./armature-roving.js";
+import {
+  cellAt,
+  cellOf,
+  cellStep,
+  cellStops,
+  focusTarget,
+  noteFocus,
+  positionOf as cellPosition,
+  restoreFocus,
+  rowAt,
+  setTabStop,
+  trackFocus,
+} from "./armature-roving.js";
 import { isParent, isExpanded, onChevron } from "./armature-tree-row.js";
 
 function bodyRows(table) {
   return table.tBodies[0] ? Array.prototype.slice.call(table.tBodies[0].rows) : [];
-}
-
-function allRows(table) {
-  return Array.prototype.slice.call(table.rows);
 }
 
 function isBody(row) {
@@ -66,24 +74,16 @@ function inside(table, parent, element) {
   return false;
 }
 
-// A position names a row by its key, so it survives a re-render; a column
-// of "row" means the row itself.
+// A position is the grids' cell position, or, for a row that takes focus
+// itself, its id with a column of "row".
 function positionOf(element) {
-  var row = element.closest("tr");
-  var where = isBody(row) ? row.getAttribute("data-key") : "header";
-  if (element === row) return { row: where, column: "row" };
-  return { row: where, column: cells(row).indexOf(element.closest("th, td")) };
+  return element.tagName === "TR" ? { row: element.id, column: "row" } : cellPosition(element);
 }
 
 function elementAt(table, position) {
-  if (!position) return null;
-  var row = allRows(table).filter(function (candidate) {
-    return position.row === "header" ? !isBody(candidate) : candidate.getAttribute("data-key") === position.row;
-  })[0];
-  if (!row) return null;
-  if (position.column === "row") return row;
-  var cell = cells(row)[position.column];
-  return cell ? focusTarget(cell) : null;
+  if (position && position.column === "row") return rowAt(table, position);
+  var cell = cellAt(table, position);
+  return cell && focusTarget(cell);
 }
 
 function rove(hook) {
@@ -94,13 +94,7 @@ function rove(hook) {
     table.querySelector("tbody tr[aria-selected=true]") ||
     rows[0];
 
-  var reached = rows.slice();
-  allRows(table).forEach(function (row) {
-    cells(row).forEach(function (cell) {
-      reached.push(focusTarget(cell));
-    });
-  });
-  setTabStop(reached, stop);
+  setTabStop(rows.concat(cellStops(table)), stop);
 }
 
 function chevronClick(table, event) {
@@ -151,21 +145,17 @@ var ArmatureTreegrid = {
       }
     });
 
+    trackFocus(this);
     rove(this);
   },
 
   beforeUpdate: function () {
-    this.hadFocus = this.el.contains(document.activeElement);
+    noteFocus(this);
   },
 
-  // A patch that moves the focused row, such as rows added above it, takes
-  // focus away; the remembered position gives it back.
   updated: function () {
     rove(this);
-    if (this.hadFocus && !this.el.contains(document.activeElement)) {
-      var target = elementAt(this.el, this.position);
-      if (target) target.focus({ preventScroll: true });
-    }
+    restoreFocus(this, elementAt(this.el, this.position));
   },
 
   focus: function (element) {
@@ -253,55 +243,24 @@ var ArmatureTreegrid = {
 
   // The grid's keys, with focus in a cell.
   cellKey: function (event, cell) {
-    var table = this.el;
     var row = cell.parentElement;
-    var rows = allRows(table);
-    var rowIndex = rows.indexOf(row);
-    var column = cells(row).indexOf(cell);
-    var last = rows[rows.length - 1];
-    var to = null;
 
-    if (event.ctrlKey) {
-      if (event.key === "Home") to = rows[0].cells[0];
-      else if (event.key === "End") to = last.cells[last.cells.length - 1];
-      else return false;
-    } else {
-      switch (event.key) {
-        case "Enter":
-        case " ":
-          // A control activates natively; a body cell selects its row.
-          if (focusTarget(cell) !== cell) return false;
-          if (isBody(row)) this.select(row);
-          return true;
-        case "ArrowDown":
-          to = rows[rowIndex + 1] ? rows[rowIndex + 1].cells[column] : cell;
-          break;
-        case "ArrowUp":
-          to = rows[rowIndex - 1] ? rows[rowIndex - 1].cells[column] : cell;
-          break;
-        case "ArrowRight":
-          to = row.cells[column + 1] || cell;
-          break;
-        case "ArrowLeft":
-          // From the first cell of a body row, back to the row.
-          if (column === 0 && isBody(row)) {
-            this.focus(row);
-            return true;
-          }
-          to = row.cells[column - 1] || cell;
-          break;
-        case "Home":
-          to = row.cells[0];
-          break;
-        case "End":
-          to = row.cells[row.cells.length - 1];
-          break;
-        default:
-          return false;
-      }
+    if (!event.ctrlKey && (event.key === "Enter" || event.key === " ")) {
+      // A control activates natively; a body cell selects its row.
+      if (focusTarget(cell) !== cell) return false;
+      if (isBody(row)) this.select(row);
+      return true;
     }
 
-    if (to && to !== cell) this.focus(to);
+    // From the first cell of a body row, back to the row.
+    if (!event.ctrlKey && event.key === "ArrowLeft" && isBody(row) && cell === row.cells[0]) {
+      this.focus(row);
+      return true;
+    }
+
+    var to = cellStep(this.el, cell, event);
+    if (!to) return false;
+    if (to !== cell) this.focus(to);
     return true;
   },
 };

@@ -7,6 +7,7 @@ defmodule Armature.Components.Organisms do
 
   alias Armature.Components.Atoms
   alias Armature.Components.Attributes
+  alias Armature.Components.FieldMessages
   alias Armature.Components.Layouts
   alias Armature.Components.Molecules
   alias Armature.TableRows
@@ -15,6 +16,9 @@ defmodule Armature.Components.Organisms do
 
   @column_attributes Attributes.columns()
   @ordering_attributes Attributes.ordering()
+  @form_field_attributes Attributes.form_field()
+  @calendar_attributes Attributes.calendar()
+  @dialog_attributes Attributes.dialog()
 
   @doc """
   A named navigation landmark with an optional brand, section links and footnote.
@@ -352,10 +356,6 @@ defmodule Armature.Components.Organisms do
     """
   end
 
-  @month_names ~w(January February March April May June July August September October November December)
-  @weekday_names ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
-  @weekday_abbreviations ~w(Mo Tu We Th Fr Sa Su)
-
   @doc """
   A month grid for choosing a day, following the grid of the APG Date Picker
   Dialog.
@@ -397,14 +397,9 @@ defmodule Armature.Components.Organisms do
   attr(:selected, Date, default: nil)
   attr(:min, Date, default: nil)
   attr(:max, Date, default: nil)
-  attr(:week_start, :integer, default: 7, values: 1..7)
+  for {name, type, opts} <- @calendar_attributes, do: attr(name, type, opts)
   attr(:event, :string, default: nil)
   attr(:navigate_event, :string, required: true)
-  attr(:month_names, :list, default: @month_names)
-  attr(:weekday_names, :list, default: @weekday_names)
-  attr(:weekday_abbreviations, :list, default: @weekday_abbreviations)
-  attr(:previous_label, :string, default: "Previous month")
-  attr(:next_label, :string, default: "Next month")
   attr(:rest, :global)
 
   def calendar(assigns) do
@@ -532,15 +527,9 @@ defmodule Armature.Components.Organisms do
   `results_text`, a function of the count ("1 result", "3 results"), are the
   default words.
   """
-  attr(:field, Phoenix.HTML.FormField, default: nil)
-  attr(:id, :string, default: nil)
-  attr(:name, :string, default: nil)
-  attr(:value, :any, default: nil)
+  for {name, type, opts} <- @form_field_attributes, do: attr(name, type, opts)
   attr(:selected_label, :string, default: nil)
-  attr(:label, :string, required: true)
   attr(:hint, :string, default: nil)
-  attr(:errors, :list, default: [])
-  attr(:translate_error, :any, default: nil)
   attr(:options, :list, required: true)
   attr(:search_event, :string, required: true)
   attr(:no_matches_text, :string, default: "No matches")
@@ -1150,13 +1139,7 @@ defmodule Armature.Components.Organisms do
   `phx-change` so the words survive a redraw while the box does not have
   focus.
   """
-  attr(:field, Phoenix.HTML.FormField, default: nil)
-  attr(:id, :string, default: nil)
-  attr(:name, :string, default: nil)
-  attr(:value, :any, default: nil)
-  attr(:label, :string, required: true)
-  attr(:errors, :list, default: [])
-  attr(:translate_error, :any, default: nil)
+  for {name, type, opts} <- @form_field_attributes, do: attr(name, type, opts)
   attr(:hint_text, :string, default: "Enter sends. Shift+Enter starts a new line.")
   attr(:send_text, :string, default: "Send")
   attr(:send_disabled, :boolean, default: false)
@@ -1365,12 +1348,7 @@ defmodule Armature.Components.Organisms do
           aria-invalid={@invalid}
         />
       </label>
-      <%!-- The same messages as Molecules.field_messages/1, which is private to
-           the molecules; sharing them across levels needs a registered atom. --%>
-      <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
-      <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
-        <p :for={error <- @errors}>{error}</p>
-      </div>
+      <FieldMessages.field_messages id={@id} hint={@hint} errors={@errors} />
     </div>
     """
   end
@@ -1504,26 +1482,15 @@ defmodule Armature.Components.Organisms do
   `picker_label` names the button and the dialog ("Choose date").
   `week_start` and the calendar's words pass through.
   """
-  attr(:field, Phoenix.HTML.FormField, default: nil)
-  attr(:id, :string, default: nil)
-  attr(:name, :string, default: nil)
-  attr(:value, :any, default: nil)
-  attr(:label, :string, required: true)
+  for {name, type, opts} <- @form_field_attributes, do: attr(name, type, opts)
   attr(:hint, :string, default: nil)
-  attr(:errors, :list, default: [])
-  attr(:translate_error, :any, default: nil)
   attr(:min, :string, default: nil)
   attr(:max, :string, default: nil)
   attr(:today, Date, required: true)
   attr(:month, Date, default: nil)
   attr(:navigate_event, :string, required: true)
-  attr(:week_start, :integer, default: 7, values: 1..7)
+  for {name, type, opts} <- @calendar_attributes, do: attr(name, type, opts)
   attr(:picker_label, :string, default: "Choose date")
-  attr(:month_names, :list, default: @month_names)
-  attr(:weekday_names, :list, default: @weekday_names)
-  attr(:weekday_abbreviations, :list, default: @weekday_abbreviations)
-  attr(:previous_label, :string, default: "Previous month")
-  attr(:next_label, :string, default: "Next month")
   attr(:rest, :global, include: ~w(disabled form readonly required))
 
   def date_picker(assigns) do
@@ -1774,13 +1741,7 @@ defmodule Armature.Components.Organisms do
   When `open` becomes false, focus returns to the element that had it when
   the dialog opened, or, if that element is gone, to `return_focus`.
   """
-  attr(:id, :string, required: true)
-  attr(:open, :boolean, default: false)
-  attr(:title, :string, required: true)
-  attr(:on_close, :any, required: true)
-  attr(:close_label, :string, default: "Close")
-  attr(:initial_focus, :string, default: nil)
-  attr(:return_focus, :string, default: nil)
+  for {name, type, opts} <- @dialog_attributes, do: attr(name, type, opts)
   attr(:rest, :global)
   slot(:inner_block, required: true)
   slot(:actions)
@@ -1801,14 +1762,8 @@ defmodule Armature.Components.Organisms do
   Escape closes it while focus is in it, and closing returns focus to where
   it was when the sheet opened only if focus was in the sheet.
   """
-  attr(:id, :string, required: true)
-  attr(:open, :boolean, default: false)
+  for {name, type, opts} <- @dialog_attributes, do: attr(name, type, opts)
   attr(:modal, :boolean, default: true)
-  attr(:title, :string, required: true)
-  attr(:on_close, :any, required: true)
-  attr(:close_label, :string, default: "Close")
-  attr(:initial_focus, :string, default: nil)
-  attr(:return_focus, :string, default: nil)
   attr(:rest, :global)
   slot(:inner_block, required: true)
   slot(:actions)

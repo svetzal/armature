@@ -17,7 +17,7 @@ defmodule Armature.Components.Atoms do
   @input_attributes Attributes.input()
   @select_attributes Attributes.select()
   @textarea_attributes Attributes.textarea()
-  @month_names ~w(January February March April May June July August September October November December)
+  @month_names Attributes.month_names()
 
   @doc "An uppercase contextual label. It supplements a heading, rather than replacing it."
   attr(:rest, :global)

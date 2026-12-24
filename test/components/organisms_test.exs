@@ -2349,6 +2349,34 @@ defmodule Armature.Components.OrganismsTest do
     end
   end
 
+  describe "shared attributes" do
+    test "every form field component declares the same field contract" do
+      names = ~w(field id name value label errors translate_error)a
+      contract = MapSet.new(declared_attrs(:field, names))
+      assert MapSet.size(contract) == length(names)
+
+      for component <- ~w(radio_group combobox composer date_picker)a do
+        assert MapSet.new(declared_attrs(component, names)) == contract, "in #{component}"
+      end
+    end
+
+    test "date_picker declares the shared calendar attributes as calendar does" do
+      names =
+        ~w(week_start month_names weekday_names weekday_abbreviations previous_label next_label)a
+
+      declared = declared_attrs(:calendar, names)
+      assert length(declared) == length(names)
+      assert declared_attrs(:date_picker, names) == declared
+    end
+
+    test "sheet declares the dialog attributes as dialog does" do
+      names = ~w(id open title on_close close_label initial_focus return_focus)a
+      declared = declared_attrs(:dialog, names)
+      assert length(declared) == length(names)
+      assert declared_attrs(:sheet, names) == declared
+    end
+  end
+
   describe "drop_zone" do
     setup do
       upload =
@@ -2409,6 +2437,14 @@ defmodule Armature.Components.OrganismsTest do
 
       assert attribute(doc, "#documents input[type=file]", "aria-describedby") == "documents-hint"
       refute present?(doc, "#documents input[aria-invalid]")
+    end
+
+    test "its hint uses the shared hint style", %{doc: doc} do
+      assert text(doc, "p#documents-hint.armature-hint") == "PDF, up to 2 MB."
+    end
+
+    test "its errors use the shared error style", %{doc: doc} do
+      assert text(doc, "#refused-errors.armature-errors > p") == "Attach up to two files."
     end
 
     test "errors describe the group", %{doc: doc} do

@@ -7,6 +7,7 @@ defmodule Armature.Components.Molecules do
 
   alias Armature.Components.Atoms
   alias Armature.Components.Attributes
+  alias Armature.Components.FieldMessages
   alias Armature.Components.Layouts
   alias Phoenix.LiveView.JS
 
@@ -17,6 +18,7 @@ defmodule Armature.Components.Molecules do
 
   # field/1 declares `multiple` itself, so it is not forwarded through `rest`.
   @field_attributes Attributes.controls() -- ~w(multiple)
+  @form_field_attributes Attributes.form_field()
   @paging_attributes Attributes.paging()
   @toolbar_attributes Attributes.toolbar()
 
@@ -195,15 +197,9 @@ defmodule Armature.Components.Molecules do
   the range, Home and End go to the ends. Without the hook the native keys
   apply and the fill and value words change when the server renders.
   """
-  attr(:field, Phoenix.HTML.FormField, default: nil)
-  attr(:id, :string, default: nil)
-  attr(:name, :string, default: nil)
-  attr(:value, :any, default: nil)
-  attr(:label, :string, required: true)
+  for {name, type, opts} <- @form_field_attributes, do: attr(name, type, opts)
   attr(:type, :string, default: "text")
   attr(:hint, :string, default: nil)
-  attr(:errors, :list, default: [])
-  attr(:translate_error, :any, default: nil)
   attr(:options, :list, default: [])
   attr(:prompt, :string, default: nil)
   attr(:multiple, :boolean, default: false)
@@ -293,7 +289,7 @@ defmodule Armature.Components.Molecules do
             {render_slot(@trailing)}
           </div>
       <% end %>
-      <.field_messages id={@id} hint={@hint} errors={@errors} />
+      <FieldMessages.field_messages id={@id} hint={@hint} errors={@errors} />
     </div>
     """
   end
@@ -393,16 +389,10 @@ defmodule Armature.Components.Molecules do
   Native radios give the APG radio group keys: the group is one Tab stop on
   the checked radio, and the arrow keys move, check and wrap.
   """
-  attr(:field, Phoenix.HTML.FormField, default: nil)
-  attr(:id, :string, default: nil)
-  attr(:name, :string, default: nil)
-  attr(:value, :any, default: nil)
-  attr(:label, :string, required: true)
+  for {name, type, opts} <- @form_field_attributes, do: attr(name, type, opts)
   attr(:options, :list, required: true)
   attr(:layout, :string, default: "list", values: ~w(list cards))
   attr(:hint, :string, default: nil)
-  attr(:errors, :list, default: [])
-  attr(:translate_error, :any, default: nil)
   attr(:rest, :global, include: ~w(disabled form required))
 
   def radio_group(assigns) do
@@ -449,7 +439,7 @@ defmodule Armature.Components.Molecules do
           {radio.description}
         </p>
       </div>
-      <.field_messages id={@id} hint={@hint} errors={@errors} />
+      <FieldMessages.field_messages id={@id} hint={@hint} errors={@errors} />
     </fieldset>
     """
   end
@@ -1010,21 +1000,6 @@ defmodule Armature.Components.Molecules do
       </div>
       <div :if={@actions != []} class={["armature-record-actions"]}>{render_slot(@actions)}</div>
     </header>
-    """
-  end
-
-  attr(:id, :string, required: true)
-  attr(:hint, :string, required: true)
-  attr(:errors, :list, required: true)
-
-  # The hint and validation messages under a control, at the ids that
-  # `field_descriptions/4` names.
-  defp field_messages(assigns) do
-    ~H"""
-    <p :if={@hint} id={@id <> "-hint"} class={["armature-hint"]}>{@hint}</p>
-    <div :if={@errors != []} id={@id <> "-errors"} class={["armature-errors"]}>
-      <p :for={error <- @errors}>{error}</p>
-    </div>
     """
   end
 

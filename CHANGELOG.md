@@ -26,6 +26,17 @@ Until 1.0.0, a minor version can change the public surface.
 - The tree, table row and date rules behind `tree_view`, `tree_grid`,
   `data_table` and `date_picker` moved to internal modules. Rendered output
   is unchanged.
+- The cell model of the grids (positions, tab stops, movement keys and focus
+  recovery) moved from `armature-grid.js` and `armature-treegrid.js` into
+  `armature-roving.js`. If you copy hook files on their own, refresh
+  `armature-roving.js` together with both grid hooks; the new grid hooks do
+  not load with an older `armature-roving.js`.
+
+### Fixed
+
+- `tree_grid` keeps focus on the focused row or cell when a redraw replaces
+  a row whose element had already left the page. Focus was lost to the page
+  before.
 
 ## [0.10.0] - 2026-12-13
 

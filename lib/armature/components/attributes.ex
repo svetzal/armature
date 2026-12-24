@@ -6,6 +6,9 @@ defmodule Armature.Components.Attributes do
   @input ~w(accept autocomplete capture checked disabled form list max maxlength min minlength multiple pattern placeholder readonly required size step)
   @select ~w(autocomplete disabled form required size)
   @textarea ~w(autocomplete cols disabled form maxlength minlength placeholder readonly required rows wrap)
+  @month_names ~w(January February March April May June July August September October November December)
+  @weekday_names ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday)
+  @weekday_abbreviations ~w(Mo Tu We Th Fr Sa Su)
 
   @doc "The tones a status or notice accepts."
   def tones, do: ~w(neutral success warning error)
@@ -21,6 +24,47 @@ defmodule Armature.Components.Attributes do
 
   @doc "Every attribute the native controls forward, for `field/1`, which wraps them."
   def controls, do: Enum.uniq(@input ++ @select ++ @textarea)
+
+  @doc "The form-field contract that `Armature.Components.Molecules.resolve_field/2` reads, with the control's label."
+  def form_field do
+    [
+      {:field, Phoenix.HTML.FormField, [default: nil]},
+      {:id, :string, [default: nil]},
+      {:name, :string, [default: nil]},
+      {:value, :any, [default: nil]},
+      {:label, :string, [required: true]},
+      {:errors, :list, [default: []]},
+      {:translate_error, :any, [default: nil]}
+    ]
+  end
+
+  @doc "The default month names, January to December."
+  def month_names, do: @month_names
+
+  @doc "The week start and word attributes of `calendar/1`, which `date_picker/1` forwards."
+  def calendar do
+    [
+      {:week_start, :integer, [default: 7, values: 1..7]},
+      {:month_names, :list, [default: @month_names]},
+      {:weekday_names, :list, [default: @weekday_names]},
+      {:weekday_abbreviations, :list, [default: @weekday_abbreviations]},
+      {:previous_label, :string, [default: "Previous month"]},
+      {:next_label, :string, [default: "Next month"]}
+    ]
+  end
+
+  @doc "The attributes `dialog/1` and `sheet/1` share."
+  def dialog do
+    [
+      {:id, :string, [required: true]},
+      {:open, :boolean, [default: false]},
+      {:title, :string, [required: true]},
+      {:on_close, :any, [required: true]},
+      {:close_label, :string, [default: "Close"]},
+      {:initial_focus, :string, [default: nil]},
+      {:return_focus, :string, [default: nil]}
+    ]
+  end
 
   @doc "The `col` slot attributes of `data_table/1`, which `table_inspector/1` forwards."
   def columns do

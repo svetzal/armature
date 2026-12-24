@@ -3,6 +3,12 @@ defmodule Armature.Registry.CompiledCalls do
 
   alias Armature.Registry.Snapshot
 
+  # Function components that are never registry nodes: Phoenix's own, and the
+  # markup the baseline levels share. Excluding the shared markup here, rather
+  # than through `:extra_builtins`, keeps the check passing for a consumer
+  # whose registry includes the baseline nodes.
+  @unregistered_modules [Phoenix.Component, Armature.Components.FieldMessages]
+
   @spec calls(module(), keyword()) :: %{String.t() => [Snapshot.identity()]}
   def calls(module, options \\ []) do
     definitions = definitions!(module)
@@ -16,7 +22,7 @@ defmodule Armature.Registry.CompiledCalls do
       calls =
         calls
         |> Enum.reject(fn {target, function} ->
-          target == Phoenix.Component or
+          target in @unregistered_modules or
             Atom.to_string(function) in Keyword.get(options, :extra_builtins, [])
         end)
         |> Enum.uniq()
