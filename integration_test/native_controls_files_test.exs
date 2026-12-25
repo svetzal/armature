@@ -2,6 +2,7 @@ defmodule Armature.Integration.NativeControlsFilesTest do
   @moduledoc """
   Holds the baseline to its composition rule: molecules, organisms and templates
   render native controls through atoms, so the registry's graph tells the truth.
+  A level's markup is in its own file and in the modules nested beneath it.
 
   This guards this repository only. A consumer's own components may write raw
   elements, so it is not a public registry check.
@@ -19,7 +20,19 @@ defmodule Armature.Integration.NativeControlsFilesTest do
 
   for level <- ~w(molecules organisms templates) do
     test "#{level} render native controls only through atoms" do
-      assert raw_control_lines(File.read!("lib/armature/components/#{unquote(level)}.ex")) == []
+      for path <- [level_file(unquote(level)) | nested_files(unquote(level))] do
+        assert {path, raw_control_lines(File.read!(path))} == {path, []}
+      end
     end
   end
+
+  for level <- ~w(molecules organisms) do
+    test "the modules nested beneath #{level} are found" do
+      assert nested_files(unquote(level)) != []
+    end
+  end
+
+  defp level_file(level), do: "lib/armature/components/#{level}.ex"
+
+  defp nested_files(level), do: Path.wildcard("lib/armature/components/#{level}/**/*.ex")
 end

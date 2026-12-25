@@ -85,6 +85,9 @@ contract. In this repository:
 - Components are Phoenix function components with `attr` and `slot`
   declarations. No macros that generate components; a reader must be able to
   jump from a call to its definition.
+- A molecule's or organism's contract (`@doc`, `attr`, `slot`, public `def`)
+  lives in its level module; its body lives in the nested family module
+  (`organisms/tabs.ex`).
 - Components style themselves only through the token contract (CSS custom
   properties). No hard-coded colours, sizes or fonts. No Tailwind classes in
   library markup; consumers may or may not use Tailwind.

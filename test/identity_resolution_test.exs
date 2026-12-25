@@ -1,6 +1,8 @@
 defmodule Armature.IdentityResolutionTest do
   use ExUnit.Case, async: false
 
+  alias Armature.Components.Atoms
+  alias Armature.Components.Organisms
   alias Armature.Registry.Checks
   alias Armature.Registry.CompiledCalls
   alias Armature.Registry.Node
@@ -101,6 +103,25 @@ defmodule Armature.IdentityResolutionTest do
 
   test "required aliases resolve to the required module in markup" do
     assert CompiledCalls.calls(Example.Required)["item"] == [{Example.Second, :text}]
+  end
+
+  test "a level's direct call into its nested module counts that module's markup" do
+    assert CompiledCalls.calls(Organisms)["tabs"] == [{Atoms, :tab}]
+  end
+
+  test "a nested module's own component counts as the level's component" do
+    calls = CompiledCalls.calls(Organisms)["date_picker"]
+
+    assert {Organisms, :calendar} in calls
+    refute {Organisms.Dates, :calendar} in calls
+  end
+
+  test "a direct call to an unrelated module is ignored" do
+    assert CompiledCalls.calls(Example.DirectCalls)["unrelated"] == []
+  end
+
+  test "a consumer's direct call into its own nested module is ignored" do
+    assert CompiledCalls.calls(Example.DirectCalls)["nested"] == []
   end
 
   test "missing debug info fails clearly rather than guessing identities" do

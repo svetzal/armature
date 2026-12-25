@@ -25,7 +25,7 @@ defmodule Armature.Components.Attributes do
   @doc "Every attribute the native controls forward, for `field/1`, which wraps them."
   def controls, do: Enum.uniq(@input ++ @select ++ @textarea)
 
-  @doc "The form-field contract that `Armature.Components.Molecules.resolve_field/2` reads, with the control's label."
+  @doc "The form-field contract that `Armature.Components.FieldBinding.resolve/2` reads, with the control's label."
   def form_field do
     [
       {:field, Phoenix.HTML.FormField, [default: nil]},

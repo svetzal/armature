@@ -153,6 +153,21 @@ defmodule Example.BuiltinNames do
   def item(assigns), do: ~H"<.link /><Framework.form for={%{}}>Example</Framework.form>"
 end
 
+defmodule Example.DirectCalls do
+  @moduledoc false
+  use Phoenix.Component
+
+  defmodule Nested do
+    @moduledoc false
+    use Phoenix.Component
+    alias Example.First
+    def text(assigns), do: ~H"<First.text />"
+  end
+
+  def unrelated(assigns), do: Example.First.text(assigns)
+  def nested(assigns), do: Nested.text(assigns)
+end
+
 defmodule Example.WithoutDebugInfo do
   @moduledoc false
   @compile {:debug_info, false}

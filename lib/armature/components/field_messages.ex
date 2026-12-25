@@ -12,7 +12,7 @@ defmodule Armature.Components.FieldMessages do
 
   @doc """
   The hint and validation messages under a control, at the ids that
-  `Armature.Components.Molecules.field_descriptions/4` names.
+  `Armature.Components.FieldBinding.descriptions/4` names.
   """
   def field_messages(assigns) do
     ~H"""

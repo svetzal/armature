@@ -5,13 +5,8 @@ defmodule Armature.Components.Organisms do
   """
   use Phoenix.Component
 
-  alias Armature.Components.Atoms
   alias Armature.Components.Attributes
-  alias Armature.Components.FieldMessages
-  alias Armature.Components.Layouts
-  alias Armature.Components.Molecules
-  alias Armature.TableRows
-  alias Armature.Tree
+  alias Armature.Components.Organisms
   alias Phoenix.LiveView.JS
 
   @column_attributes Attributes.columns()
@@ -48,53 +43,13 @@ defmodule Armature.Components.Organisms do
   slot(:mark)
   slot(:footnote)
 
-  def side_nav(assigns) do
-    assigns =
-      assign(
-        assigns,
-        :home_label,
-        assigns.home_label || (assigns.title && assigns.title <> " home")
-      )
-
-    ~H"""
-    <div id={@id} class={["armature-side-nav"]}>
-      <div :if={@title || @subtitle} class={["armature-side-nav-brand"]}>
-        <Atoms.link :if={@title && @home_patch} patch={@home_patch} aria-label={@home_label}>
-          <.brand_mark mark={@mark} />{@title}
-        </Atoms.link>
-        <span :if={@title && !@home_patch}><.brand_mark mark={@mark} />{@title}</span>
-        <small :if={@subtitle}>{@subtitle}</small>
-      </div>
-      <Atoms.eyebrow :if={@section_label}>{@section_label}</Atoms.eyebrow>
-      <nav aria-label={@label}>
-        <.nav_links items={@items} />
-      </nav>
-      <div :if={@footnote != []} class={["armature-side-nav-footnote"]}>{render_slot(@footnote)}</div>
-    </div>
-    """
-  end
-
-  attr(:mark, :list, required: true)
-
-  defp brand_mark(assigns) do
-    ~H"""
-    <span :if={@mark != []} class={["armature-side-nav-mark"]} aria-hidden="true">{render_slot(@mark)}</span>
-    """
-  end
+  def side_nav(assigns), do: Organisms.Navigation.side_nav(assigns)
 
   @doc "A context band with an optional actions slot. The context is a visible brand path."
   attr(:context, :string, required: true)
   slot(:actions)
 
-  def top_bar(assigns) do
-    ~H"""
-    <header class={["armature-top-bar"]} aria-label={@context}>
-      <Layouts.cluster>
-        <span>{@context}</span><div>{render_slot(@actions)}</div>
-      </Layouts.cluster>
-    </header>
-    """
-  end
+  def top_bar(assigns), do: Organisms.Navigation.top_bar(assigns)
 
   @doc """
   Grouped navigation links with a labelled native select on narrow screens.
@@ -119,46 +74,7 @@ defmodule Armature.Components.Organisms do
 
   slot(:inner_block)
 
-  def grouped_nav(assigns) do
-    assigns =
-      assign(assigns,
-        picker_options: picker_options(assigns.groups),
-        current_destination: current_destination(assigns.groups)
-      )
-
-    ~H"""
-    <div id={@id} class={["armature-grouped-nav"]}>
-      <nav aria-label={@label} class={["armature-grouped-nav-links"]}>
-        <section :for={group <- @groups} data-level={Map.get(group, :level)}>
-          <Atoms.eyebrow>{group.label}</Atoms.eyebrow>
-          <.nav_links items={group.items} />
-        </section>
-      </nav>
-      <form
-        id={@id <> "-form"}
-        class={["armature-grouped-nav-picker"]}
-        phx-submit={@event}
-      >
-        <Atoms.label for={@id <> "-choice"}>{@label}</Atoms.label>
-        <div class={["armature-grouped-nav-choice"]}>
-          <Atoms.select
-            id={@id <> "-choice"}
-            name="destination"
-            prompt={@prompt}
-            value={@current_destination}
-            options={@picker_options}
-            aria-describedby={@id <> "-hint"}
-            phx-keydown={JS.dispatch("submit", to: "#" <> @id <> "-form")}
-            phx-key="Enter"
-          />
-          <Atoms.button id={@id <> "-go"} type="submit" variant="secondary">{@go_label}</Atoms.button>
-        </div>
-        <p id={@id <> "-hint"}>{@hint}</p>
-      </form>
-      {render_slot(@inner_block)}
-    </div>
-    """
-  end
+  def grouped_nav(assigns), do: Organisms.Navigation.grouped_nav(assigns)
 
   @doc """
   A button that opens a short menu of actions, following the ARIA menu
@@ -200,84 +116,7 @@ defmodule Armature.Components.Organisms do
     attr(:group, :string)
   end
 
-  def action_menu(%{label: nil, text: nil}) do
-    raise ArgumentError,
-          "action_menu needs a label for an icon trigger, or text for a text trigger"
-  end
-
-  def action_menu(%{label: label, text: text}) when is_binary(label) and is_binary(text) do
-    raise ArgumentError,
-          "action_menu takes a label or text, not both: a text trigger is named by its words"
-  end
-
-  def action_menu(assigns) do
-    assigns =
-      assign(assigns,
-        menu_id: assigns.id <> "-menu",
-        groups: Enum.chunk_by(assigns.item, & &1[:group])
-      )
-
-    ~H"""
-    <div id={@id} class={["armature-action-menu"]} phx-hook="ArmatureMenu" {@rest}>
-      <Molecules.icon_button
-        :if={!@text}
-        id={@id <> "-trigger"}
-        label={@label}
-        icon={@icon}
-        popovertarget={@menu_id}
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-controls={@menu_id}
-        phx-mounted={JS.ignore_attributes(["aria-expanded"])}
-      />
-      <Atoms.button
-        :if={@text}
-        id={@id <> "-trigger"}
-        variant="secondary"
-        popovertarget={@menu_id}
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-controls={@menu_id}
-        phx-mounted={JS.ignore_attributes(["aria-expanded"])}
-      >
-        {@text}<Atoms.icon name="chevron-down" />
-      </Atoms.button>
-      <div
-        id={@menu_id}
-        class={["armature-menu"]}
-        popover="auto"
-        role="menu"
-        aria-labelledby={@id <> "-trigger"}
-      >
-        <%= for {items, index} <- Enum.with_index(@groups) do %>
-          <div :if={index > 0} class={["armature-menu-separator"]} role="separator"></div>
-          <div
-            class={["armature-menu-group"]}
-            role={hd(items)[:group] && "group"}
-            aria-label={hd(items)[:group]}
-          >
-            <Atoms.menu_item
-              :for={item <- items}
-              id={item[:id]}
-              tone={item[:tone] || "neutral"}
-              disabled={item[:disabled] || false}
-              phx-click={!item[:disabled] && item[:event]}
-              {menu_values(item)}
-            >
-              {render_slot(item)}
-            </Atoms.menu_item>
-          </div>
-        <% end %>
-      </div>
-    </div>
-    """
-  end
-
-  defp menu_values(%{disabled: true}), do: []
-
-  defp menu_values(item) do
-    for {key, value} <- item[:value] || %{}, do: {"phx-value-#{key}", value}
-  end
+  def action_menu(assigns), do: Organisms.Menu.action_menu(assigns)
 
   @doc """
   A tab list with one panel per tab; the caller owns which tab is selected.
@@ -309,52 +148,7 @@ defmodule Armature.Components.Organisms do
     attr(:label, :string, required: true)
   end
 
-  def tabs(assigns) do
-    unless Enum.any?(assigns.tab, &(&1.key == assigns.selected)) do
-      raise ArgumentError,
-            "tabs has no tab with the selected key #{inspect(assigns.selected)}"
-    end
-
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-tabs", @orientation == "vertical" && "armature-tabs-vertical"]}
-      phx-hook="ArmatureTabs"
-      {@rest}
-    >
-      <div
-        class={["armature-tablist"]}
-        role="tablist"
-        aria-label={@label}
-        aria-orientation={@orientation}
-      >
-        <Atoms.tab
-          :for={tab <- @tab}
-          id={tab_id(@id, tab)}
-          selected={tab.key == @selected}
-          controls={tab_panel_id(@id, tab)}
-          phx-click={@event}
-          phx-value-tab={tab.key}
-        >
-          {tab.label}
-        </Atoms.tab>
-      </div>
-      <div
-        :for={tab <- @tab}
-        id={tab_panel_id(@id, tab)}
-        class={["armature-tabpanel"]}
-        role="tabpanel"
-        aria-labelledby={tab_id(@id, tab)}
-        tabindex="0"
-        hidden={tab.key != @selected}
-      >
-        <%= if tab.key == @selected do %>
-          {render_slot(tab)}
-        <% end %>
-      </div>
-    </div>
-    """
-  end
+  def tabs(assigns), do: Organisms.Tabs.tabs(assigns)
 
   @doc """
   A month grid for choosing a day, following the grid of the APG Date Picker
@@ -402,104 +196,7 @@ defmodule Armature.Components.Organisms do
   attr(:navigate_event, :string, required: true)
   attr(:rest, :global)
 
-  def calendar(assigns) do
-    month = Armature.Calendar.bound_month(assigns.month, assigns.min, assigns.max)
-
-    assigns =
-      assign(assigns,
-        month: month,
-        first_month: Armature.Calendar.boundary_month?(month, assigns.min, :min),
-        last_month: Armature.Calendar.boundary_month?(month, assigns.max, :max),
-        weeks: Armature.Calendar.weeks(month, assigns.week_start),
-        columns: Armature.Calendar.weekday_order(assigns.week_start),
-        tab_stop:
-          Armature.Calendar.tab_stop(
-            month,
-            assigns.selected,
-            assigns.today,
-            assigns.min,
-            assigns.max
-          ),
-        heading: "#{Enum.at(assigns.month_names, month.month - 1)} #{month.year}"
-      )
-
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-calendar"]}
-      phx-hook="ArmatureCalendar"
-      data-navigate-event={@navigate_event}
-      data-week-start={@week_start}
-      data-month={Date.to_iso8601(@month)}
-      data-min={@min && Date.to_iso8601(@min)}
-      data-max={@max && Date.to_iso8601(@max)}
-      {@rest}
-    >
-      <div class={["armature-calendar-header"]}>
-        <Molecules.icon_button
-          id={@id <> "-previous"}
-          icon="chevron-left"
-          label={@previous_label}
-          phx-click={!@first_month && @navigate_event}
-          phx-value-id={!@first_month && @id}
-          phx-value-month={
-            !@first_month && Date.to_iso8601(Armature.Calendar.shift_month(@month, -1))
-          }
-          aria-disabled={@first_month && "true"}
-        />
-        <h2 id={@id <> "-heading"} class={["armature-calendar-heading"]} aria-live="polite">
-          {@heading}
-        </h2>
-        <Molecules.icon_button
-          id={@id <> "-next"}
-          icon="chevron-right"
-          label={@next_label}
-          phx-click={!@last_month && @navigate_event}
-          phx-value-id={!@last_month && @id}
-          phx-value-month={!@last_month && Date.to_iso8601(Armature.Calendar.shift_month(@month, 1))}
-          aria-disabled={@last_month && "true"}
-        />
-      </div>
-      <table
-        id={@id <> "-grid"}
-        role="grid"
-        aria-labelledby={@id <> "-heading"}
-        class={["armature-calendar-grid"]}
-      >
-        <thead>
-          <tr>
-            <th
-              :for={day <- @columns}
-              scope="col"
-              abbr={Enum.at(@weekday_names, day - 1)}
-              class={["armature-calendar-weekday"]}
-            >
-              {Enum.at(@weekday_abbreviations, day - 1)}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr :for={week <- @weeks}>
-            <%= for date <- week do %>
-              <% enabled = Armature.Calendar.in_range?(date, @min, @max) %>
-              <Atoms.calendar_day
-                date={date}
-                outside={date.month != @month.month}
-                selected={date == @selected}
-                today={date == @today}
-                disabled={!enabled}
-                tab_stop={date == @tab_stop}
-                phx-click={enabled && @event}
-                phx-value-id={enabled && @event && @id}
-                phx-value-date={enabled && @event && Date.to_iso8601(date)}
-              />
-            <% end %>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    """
-  end
+  def calendar(assigns), do: Organisms.Dates.calendar(assigns)
 
   @doc """
   A field for choosing one option, such as a related record, from options the
@@ -537,94 +234,7 @@ defmodule Armature.Components.Organisms do
   attr(:results_text, :any, default: nil)
   attr(:rest, :global, include: ~w(disabled form readonly required placeholder))
 
-  def combobox(assigns) do
-    assigns = Molecules.resolve_field(assigns, "combobox")
-    count = length(assigns.options)
-
-    assigns =
-      assign(assigns,
-        chosen?: assigns.value not in [nil, ""],
-        options: Enum.with_index(assigns.options, &combobox_option/2),
-        results: combobox_results(count, assigns)
-      )
-
-    ~H"""
-    <div
-      id={@id <> "-combobox"}
-      class={["armature-combobox"]}
-      phx-hook="ArmatureCombobox"
-      data-search-event={@search_event}
-      data-selected-label={@selected_label}
-      data-results={@results}
-    >
-      <Molecules.field
-        id={@id}
-        value={@selected_label}
-        label={@label}
-        hint={@hint}
-        errors={@errors}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded="false"
-        aria-controls={@id <> "-listbox"}
-        autocomplete="off"
-        phx-mounted={JS.ignore_attributes(["aria-expanded", "aria-activedescendant"])}
-        {@rest}
-      >
-        <:trailing>
-          <Molecules.icon_button
-            id={@id <> "-clear"}
-            icon="x"
-            label={@clear_label}
-            tabindex="-1"
-            hidden={!@chosen? && @selected_label in [nil, ""]}
-            phx-mounted={JS.ignore_attributes(["hidden"])}
-          />
-          <input type="hidden" id={@id <> "-value"} name={@name} value={@value || ""} />
-          <div
-            id={@id <> "-popup"}
-            class={["armature-combobox-popup"]}
-            popover="manual"
-            phx-mounted={JS.ignore_attributes(["style"])}
-          >
-            <ul id={@id <> "-listbox"} role="listbox" aria-label={@label}>
-              <li
-                :for={option <- @options}
-                id={"#{@id}-option-#{option.index}"}
-                role="option"
-                aria-selected="false"
-                aria-describedby={option.detail && "#{@id}-option-#{option.index}-detail"}
-                data-value={option.value}
-                data-label={option.label}
-              >
-                <span>{option.label}</span>
-                <span
-                  :if={option.detail}
-                  id={"#{@id}-option-#{option.index}-detail"}
-                  class={["armature-combobox-detail"]}
-                >
-                  {option.detail}
-                </span>
-              </li>
-            </ul>
-            <p :if={@options == []} class={["armature-combobox-empty"]}>{@no_matches_text}</p>
-          </div>
-        </:trailing>
-      </Molecules.field>
-      <div id={@id <> "-status"} role="status" class={["armature-sr-only"]} phx-update="ignore"></div>
-    </div>
-    """
-  end
-
-  defp combobox_results(0, assigns), do: assigns.no_matches_text
-  defp combobox_results(1, %{results_text: nil}), do: "1 result"
-  defp combobox_results(count, %{results_text: nil}), do: "#{count} results"
-  defp combobox_results(count, assigns), do: assigns.results_text.(count)
-
-  defp combobox_option({label, value}, index), do: combobox_option({label, value, nil}, index)
-
-  defp combobox_option({label, value, detail}, index),
-    do: %{label: label, value: value, detail: detail, index: index}
+  def combobox(assigns), do: Organisms.Combobox.combobox(assigns)
 
   @doc """
   A tree of nodes that a person moves through and selects from: the APG Tree
@@ -662,74 +272,7 @@ defmodule Armature.Components.Organisms do
   attr(:no_items_text, :string, default: "No items")
   attr(:rest, :global)
 
-  def tree_view(assigns) do
-    nodes = Tree.build(assigns.nodes, assigns.expanded, assigns.selected)
-    assigns = assign(assigns, nodes: nodes, tab_stop: Tree.tab_stop(nodes))
-
-    ~H"""
-    <ul
-      :if={@nodes != []}
-      id={@id}
-      class={["armature-tree"]}
-      role="tree"
-      aria-label={@label}
-      aria-multiselectable={@multiple && "true"}
-      phx-hook="ArmatureTree"
-      data-expand-event={@expand_event}
-      data-select-event={@select_event}
-      {@rest}
-    >
-      <.tree_item
-        :for={node <- @nodes}
-        node={node}
-        tree_id={@id}
-        tab_stop={@tab_stop}
-        loading_text={@loading_text}
-        empty_text={@empty_text}
-      />
-    </ul>
-    <p :if={@nodes == []} id={@id} class={["armature-tree-none"]} {@rest}>{@no_items_text}</p>
-    """
-  end
-
-  attr(:node, :map, required: true)
-  attr(:tree_id, :string, required: true)
-  attr(:tab_stop, :string, required: true)
-  attr(:loading_text, :string, required: true)
-  attr(:empty_text, :string, required: true)
-
-  defp tree_item(assigns) do
-    assigns = assign(assigns, :node_id, "#{assigns.tree_id}-node-#{assigns.node.key}")
-
-    ~H"""
-    <li
-      id={@node_id}
-      role="treeitem"
-      {tree_row_attributes(@node, @node_id, @tab_stop)}
-    >
-      <.tree_node_content
-        id={@node_id}
-        node={@node}
-        class="armature-tree-row"
-        empty_class={["armature-tree-empty"]}
-        loading_text={@loading_text}
-        empty_text={@empty_text}
-      >
-        {@node.label}
-      </.tree_node_content>
-      <ul :if={@node.children != []} role="group">
-        <.tree_item
-          :for={child <- @node.children}
-          node={child}
-          tree_id={@tree_id}
-          tab_stop={@tab_stop}
-          loading_text={@loading_text}
-          empty_text={@empty_text}
-        />
-      </ul>
-    </li>
-    """
-  end
+  def tree_view(assigns), do: Organisms.Trees.tree_view(assigns)
 
   @doc """
   A table whose rows form a tree, for records that hold other records, such
@@ -777,149 +320,7 @@ defmodule Armature.Components.Organisms do
     attr(:sort_key, :string)
   end
 
-  def tree_grid(assigns) do
-    nodes = Tree.build(assigns.nodes, assigns.expanded, List.wrap(assigns.selected))
-    assigns = assign(assigns, rows: Tree.visible(nodes), tab_stop: Tree.tab_stop(nodes))
-
-    ~H"""
-    <div id={@id <> "-scroll"} class={["armature-table-scroll"]} role="region" aria-label={@caption}>
-      <p :if={@rows == []} id={@id <> "-empty"} class={["armature-table-empty"]}>
-        {@empty_label}
-      </p>
-      <table
-        :if={@rows != []}
-        id={@id}
-        class={["armature-table", "armature-treegrid"]}
-        role="treegrid"
-        aria-labelledby={@id <> "-caption"}
-        phx-hook="ArmatureTreegrid"
-        data-expand-event={@expand_event}
-        data-select-event={@select_event}
-      >
-        <caption id={@id <> "-caption"} class={[@caption_hidden && "armature-sr-only"]}>
-          {@caption}
-        </caption>
-        <thead>
-          <tr>
-            <Molecules.table_heading
-              :for={col <- @col}
-              label={col.label}
-              numeric={col[:numeric]}
-              sort_key={col[:sort_key]}
-              grid={true}
-              sort_event={@sort_event}
-              sort_by={@sort_by}
-              sort_direction={@sort_direction}
-              sort_label={@sort_label}
-            />
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            :for={row <- @rows}
-            :key={row.key}
-            id={"#{@id}-row-#{row.key}"}
-            class={[row.selected? && "armature-row-selected"]}
-            {tree_row_attributes(row, "#{@id}-row-#{row.key}", @tab_stop)}
-          >
-            <%= for {col, index} <- Enum.with_index(@col) do %>
-              <th
-                :if={index == 0}
-                scope="row"
-                class={[col[:numeric] && "armature-numeric"]}
-                tabindex="-1"
-                phx-mounted={JS.ignore_attributes(["tabindex"])}
-              >
-                <.tree_node_content
-                  id={"#{@id}-row-#{row.key}"}
-                  node={row}
-                  class="armature-treegrid-name"
-                  empty_class={["armature-treegrid-name", "armature-treegrid-empty"]}
-                  loading_text={@loading_text}
-                  empty_text={@empty_text}
-                >
-                  {render_slot(col, row.node)}
-                </.tree_node_content>
-              </th>
-              <td
-                :if={index > 0}
-                class={[col[:numeric] && "armature-numeric"]}
-                tabindex="-1"
-                phx-mounted={JS.ignore_attributes(["tabindex"])}
-              >
-                {render_slot(col, row.node)}
-              </td>
-            <% end %>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    """
-  end
-
-  attr(:id, :string, required: true, doc: "the row's id, which prefixes the ids made here")
-  attr(:node, :map, required: true)
-  attr(:class, :string, required: true)
-  attr(:empty_class, :list, required: true)
-  attr(:loading_text, :string, required: true)
-  attr(:empty_text, :string, required: true)
-  slot(:inner_block, required: true)
-
-  # What a tree item and a treegrid row's first cell share: the indent, the
-  # chevron or spinner, the words that name the row, the hidden loading words
-  # and the "Empty" line. `tree_row_attributes/3` points at their ids.
-  defp tree_node_content(assigns) do
-    ~H"""
-    <div class={[@class]}>
-      <.tree_indent levels={@node.level - 1} />
-      <span class={["armature-tree-toggle"]} aria-hidden="true">
-        <span :if={@node.busy?} class={["armature-spinner-ring"]}></span>
-        <Atoms.icon
-          :if={@node.parent? && !@node.busy?}
-          name={if @node.expanded?, do: "chevron-down", else: "chevron-right"}
-        />
-      </span>
-      <span id={@id <> "-words"} class={["armature-tree-words"]}>{render_slot(@inner_block)}</span>
-    </div>
-    <span :if={@node.busy?} id={@id <> "-loading"} hidden>{@loading_text}</span>
-    <p :if={@node.empty?} id={@id <> "-empty"} class={@empty_class}>
-      <.tree_indent levels={@node.level} />
-      <span class={["armature-tree-toggle"]} aria-hidden="true"></span>
-      <span>{@empty_text}</span>
-    </p>
-    """
-  end
-
-  # The tree state of a tree item or treegrid row, named by the words and
-  # described by the loading or empty words that `tree_node_content/1` renders.
-  defp tree_row_attributes(node, id, tab_stop) do
-    [
-      "aria-labelledby": id <> "-words",
-      "aria-describedby": tree_description(node, id),
-      "aria-level": node.level,
-      "aria-posinset": node.position,
-      "aria-setsize": node.size,
-      "aria-selected": to_string(node.selected?),
-      "aria-expanded": node.parent? && to_string(node.expanded?),
-      "aria-busy": node.busy? && "true",
-      tabindex: if(node.key == tab_stop, do: "0", else: "-1"),
-      "data-key": node.key,
-      "phx-mounted": JS.ignore_attributes(["tabindex"])
-    ]
-  end
-
-  attr(:levels, :integer, required: true)
-
-  # One space-4 spacer for each level, so the indent needs no inline style.
-  defp tree_indent(assigns) do
-    ~H"""
-    <span :for={_level <- 1..@levels//1} class={["armature-tree-indent"]} aria-hidden="true"></span>
-    """
-  end
-
-  defp tree_description(%{busy?: true}, node_id), do: node_id <> "-loading"
-  defp tree_description(%{empty?: true}, node_id), do: node_id <> "-empty"
-  defp tree_description(_node, _node_id), do: nil
+  def tree_grid(assigns), do: Organisms.Trees.tree_grid(assigns)
 
   @doc """
   A scrolling list of articles that loads more at either end as a person
@@ -956,72 +357,7 @@ defmodule Armature.Components.Organisms do
   slot(:byline, required: true)
   slot(:body, required: true)
 
-  def feed(assigns) do
-    assigns =
-      assign(assigns,
-        size: feed_size(assigns),
-        empty?: assigns.articles == [] and not assigns.more_before and not assigns.more_after
-      )
-
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-feed"]}
-      phx-hook="ArmatureFeed"
-      data-load-event={@load_event}
-      data-more-before={to_string(@more_before)}
-      data-more-after={to_string(@more_after)}
-    >
-      <.feed_loading :if={@loading == "before"} id={@id <> "-loading-before"} text={@loading_text} />
-      <div
-        id={@id <> "-articles"}
-        class={["armature-feed-articles"]}
-        role="feed"
-        aria-label={@label}
-        aria-busy={@loading && "true"}
-      >
-        <article
-          :for={{article, position} <- Enum.with_index(@articles, 1)}
-          :key={article.key}
-          id={"#{@id}-article-#{article.key}"}
-          class={["armature-feed-article"]}
-          tabindex="0"
-          aria-labelledby={"#{@id}-article-#{article.key}-byline"}
-          aria-describedby={"#{@id}-article-#{article.key}-body"}
-          aria-posinset={position}
-          aria-setsize={@size}
-          data-key={article.key}
-        >
-          <div id={"#{@id}-article-#{article.key}-byline"} class={["armature-feed-byline"]}>
-            {render_slot(@byline, article)}
-          </div>
-          <div id={"#{@id}-article-#{article.key}-body"} class={["armature-feed-body"]}>
-            {render_slot(@body, article)}
-          </div>
-        </article>
-      </div>
-      <.feed_loading :if={@loading == "after"} id={@id <> "-loading-after"} text={@loading_text} />
-      <p :if={@empty?} id={@id <> "-empty"} class={["armature-feed-empty"]}>{@empty_text}</p>
-    </div>
-    """
-  end
-
-  attr(:id, :string, required: true)
-  attr(:text, :string, required: true)
-
-  defp feed_loading(assigns) do
-    ~H"""
-    <p id={@id} class={["armature-feed-loading"]}>
-      <Atoms.spinner label={@text} show_label />
-    </p>
-    """
-  end
-
-  # The feed's size, or -1 (unknown) while more can load at either end.
-  defp feed_size(%{more_before: false, more_after: false, articles: articles}),
-    do: length(articles)
-
-  defp feed_size(_assigns), do: -1
+  def feed(assigns), do: Organisms.Feed.feed(assigns)
 
   @doc """
   A conversation as it happens: a scrolling log of messages, oldest first
@@ -1055,57 +391,7 @@ defmodule Armature.Components.Organisms do
   attr(:rest, :global)
   slot(:inner_block, required: true)
 
-  def conversation(assigns) do
-    stream? = match?(%Phoenix.LiveView.LiveStream{}, assigns.messages)
-
-    assigns =
-      assign(assigns,
-        stream?: stream?,
-        row_id: if(stream?, do: fn {id, _item} -> id end, else: assigns.row_id),
-        row_item: if(stream?, do: fn {_id, item} -> item end, else: & &1)
-      )
-
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-conversation"]}
-      phx-hook="ArmatureConversation"
-      data-jump-text={@jump_text}
-      data-new-message-text={@new_message_text}
-      data-new-messages-text={@new_messages_text}
-    >
-      <div
-        id={@id <> "-log"}
-        class={["armature-conversation-log"]}
-        role="log"
-        aria-label={@label}
-        tabindex="0"
-        phx-update={@stream? && "stream"}
-        {@rest}
-      >
-        <p id={@id <> "-empty"} class={["armature-conversation-empty"]}>{@empty_text}</p>
-        <div
-          :for={row <- @messages}
-          id={@row_id && @row_id.(row)}
-          class={["armature-conversation-row"]}
-        >
-          {render_slot(@inner_block, @row_item.(row))}
-        </div>
-      </div>
-      <div
-        id={@id <> "-jump-bar"}
-        class={["armature-conversation-jump"]}
-        hidden
-        phx-mounted={JS.ignore_attributes(["hidden"])}
-      >
-        <Atoms.button id={@id <> "-jump"} variant="secondary">
-          <Atoms.icon name="arrow-down" />
-          <span id={@id <> "-jump-words"} phx-update="ignore">{@jump_text}</span>
-        </Atoms.button>
-      </div>
-    </div>
-    """
-  end
+  def conversation(assigns), do: Organisms.Conversation.conversation(assigns)
 
   @doc """
   Sends the conversation `id` to its newest message and makes it follow
@@ -1145,30 +431,7 @@ defmodule Armature.Components.Organisms do
   attr(:send_disabled, :boolean, default: false)
   attr(:rest, :global, include: ~w(autocomplete disabled maxlength placeholder required rows))
 
-  def composer(assigns) do
-    assigns = Molecules.resolve_field(assigns, "composer")
-
-    ~H"""
-    <div class={["armature-composer"]}>
-      <Molecules.field
-        id={@id}
-        name={@name}
-        value={@value}
-        type="textarea"
-        label={@label}
-        hint={@hint_text}
-        errors={@errors}
-        phx-hook="ArmatureComposer"
-        {@rest}
-      />
-      <div class={["armature-composer-actions"]}>
-        <Atoms.button id={@id <> "-send"} type="submit" disabled={@send_disabled}>
-          {@send_text}
-        </Atoms.button>
-      </div>
-    </div>
-    """
-  end
+  def composer(assigns), do: Organisms.Conversation.composer(assigns)
 
   @doc """
   Files that go with a message, or with a form that sends them: a named
@@ -1213,78 +476,7 @@ defmodule Armature.Components.Organisms do
     attr(:error, :string)
   end
 
-  def attachments(assigns) do
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-attachments"]}
-      role="group"
-      aria-label={@label}
-      tabindex="-1"
-      phx-hook="ArmatureAttachments"
-      {@rest}
-    >
-      <ul :if={@file != []} class={["armature-attachment-list"]} role="list">
-        <li
-          :for={file <- @file}
-          id={file.id}
-          class={["armature-attachment", "armature-attachment-#{attachment_state(file)}"]}
-        >
-          <Atoms.icon name={if attachment_state(file) == "error", do: "circle-alert", else: "file"} />
-          <div class={["armature-attachment-words"]}>
-            <Atoms.progress
-              :if={attachment_state(file) == "uploading"}
-              id={file.id <> "-progress"}
-              label={fill_name(@uploading_text, file.name)}
-              value={file[:progress]}
-            />
-            <Atoms.link
-              :if={attachment_state(file) == "ready" && file[:href]}
-              id={file.id <> "-name"}
-              href={file.href}
-              class="armature-attachment-name"
-              data-armature-attachment-control="open"
-            >
-              {file.name}
-            </Atoms.link>
-            <span
-              :if={
-                attachment_state(file) != "uploading" &&
-                  !(attachment_state(file) == "ready" && file[:href])
-              }
-              id={file.id <> "-name"}
-              class={["armature-attachment-name"]}
-            >
-              {file.name}
-            </span>
-            <span :if={file[:kind] || file[:size]} class={["armature-attachment-details"]}>
-              <span :if={file[:kind]}>{file.kind}</span>
-              <span :if={file[:size]}>{file.size}</span>
-            </span>
-            <span
-              :if={attachment_state(file) == "error" && file[:error]}
-              class={["armature-attachment-error-words"]}
-            >
-              {file.error}
-            </span>
-          </div>
-          <Molecules.icon_button
-            :if={@remove_event}
-            id={file.id <> "-remove"}
-            label={fill_name(@remove_text, file.name)}
-            icon="x"
-            phx-click={@remove_event}
-            phx-value-id={file.id}
-            data-armature-attachment-control="remove"
-          />
-        </li>
-      </ul>
-      <p :if={@file == []} id={@id <> "-empty"} class={["armature-attachments-empty"]}>
-        {@empty_text}
-      </p>
-    </div>
-    """
-  end
+  def attachments(assigns), do: Organisms.Files.attachments(assigns)
 
   @doc """
   Where a person drops files to upload, with a "Choose files" control for
@@ -1318,40 +510,7 @@ defmodule Armature.Components.Organisms do
   attr(:errors, :list, default: [])
   attr(:rest, :global)
 
-  def drop_zone(assigns) do
-    assigns =
-      assign(assigns,
-        describedby: Molecules.field_descriptions(assigns.id, assigns.hint, assigns.errors),
-        invalid: if(assigns.errors != [], do: "true", else: nil)
-      )
-
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-drop-zone"]}
-      role="group"
-      aria-labelledby={@id <> "-title"}
-      aria-describedby={@describedby}
-      phx-drop-target={@upload.ref}
-      phx-hook="ArmatureDropZone"
-      {@rest}
-    >
-      <Atoms.icon name="upload" />
-      <p id={@id <> "-title"} class={["armature-drop-zone-title"]}>{@title}</p>
-      <p class={["armature-drop-zone-or"]}>{@or_text}</p>
-      <label class={["armature-button", "armature-button-secondary", "armature-drop-zone-choose"]}>
-        {@choose_text}
-        <.live_file_input
-          upload={@upload}
-          class="armature-sr-only"
-          aria-describedby={@describedby}
-          aria-invalid={@invalid}
-        />
-      </label>
-      <FieldMessages.field_messages id={@id} hint={@hint} errors={@errors} />
-    </div>
-    """
-  end
+  def drop_zone(assigns), do: Organisms.Files.drop_zone(assigns)
 
   @doc """
   A list a person puts in order, by dragging an item's move button or with
@@ -1401,62 +560,7 @@ defmodule Armature.Components.Organisms do
     attr(:label, :string, required: true)
   end
 
-  def reorderable_list(assigns) do
-    assigns = assign(assigns, :items, Enum.with_index(assigns.item, 1))
-
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-reorderable"]}
-      phx-hook="ArmatureReorderableList"
-      data-reorder-event={@reorder_event}
-      data-picked={@picked_text}
-      data-moved={@moved_text}
-      data-dropped={@dropped_text}
-      data-cancelled={@cancelled_text}
-      {@rest}
-    >
-      <p id={@id <> "-hint"} class={["armature-hint"]}>{@hint_text}</p>
-      <ol
-        id={@id <> "-list"}
-        class={["armature-reorderable-list"]}
-        role="list"
-        aria-label={@label}
-        aria-describedby={@id <> "-hint"}
-      >
-        <li
-          :for={{item, position} <- @items}
-          id={item.id}
-          class={["armature-reorderable-item"]}
-          data-armature-position={position}
-          data-label={item.label}
-        >
-          <Molecules.icon_button
-            id={item.id <> "-move"}
-            label={String.replace(@move_text, "%{label}", item.label)}
-            icon="grip-vertical"
-            pressed={false}
-            aria-describedby={@id <> "-hint"}
-            data-armature-move
-          />
-          <div class={["armature-reorderable-content"]}>{render_slot(item)}</div>
-        </li>
-      </ol>
-      <div
-        id={@id <> "-status"}
-        class={["armature-sr-only"]}
-        role="status"
-        aria-live="polite"
-        phx-update="ignore"
-      >
-      </div>
-    </div>
-    """
-  end
-
-  defp attachment_state(file), do: file[:state] || "ready"
-
-  defp fill_name(text, name), do: String.replace(text, "%{name}", name)
+  def reorderable_list(assigns), do: Organisms.ReorderableList.reorderable_list(assigns)
 
   @doc """
   A date field: the native date input with a calendar button that opens a
@@ -1493,76 +597,7 @@ defmodule Armature.Components.Organisms do
   attr(:picker_label, :string, default: "Choose date")
   attr(:rest, :global, include: ~w(disabled form readonly required))
 
-  def date_picker(assigns) do
-    assigns = Molecules.resolve_field(assigns, "date_picker")
-    selected = Armature.Calendar.parse(assigns.value)
-
-    assigns =
-      assign(assigns,
-        selected: selected,
-        shown_month: assigns.month || selected || assigns.today,
-        min_date: Armature.Calendar.parse(assigns.min),
-        max_date: Armature.Calendar.parse(assigns.max)
-      )
-
-    ~H"""
-    <div id={@id <> "-picker"} class={["armature-date-picker"]} phx-hook="ArmatureDatePicker">
-      <Molecules.field
-        id={@id}
-        name={@name}
-        value={@value}
-        type="date"
-        label={@label}
-        hint={@hint}
-        errors={@errors}
-        min={@min}
-        max={@max}
-        {@rest}
-      >
-        <:trailing>
-          <Molecules.icon_button
-            id={@id <> "-open"}
-            icon="calendar"
-            label={@picker_label}
-            popovertarget={@id <> "-dialog"}
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-controls={@id <> "-dialog"}
-            phx-mounted={JS.ignore_attributes(["aria-expanded"])}
-          />
-          <div
-            id={@id <> "-dialog"}
-            class={["armature-date-picker-dialog"]}
-            phx-mounted={JS.ignore_attributes(["style"])}
-            popover="auto"
-            role="dialog"
-            aria-modal="true"
-            aria-label={@picker_label}
-          >
-            <.calendar
-              id={@id <> "-calendar"}
-              month={@shown_month}
-              today={@today}
-              selected={@selected}
-              min={@min_date}
-              max={@max_date}
-              week_start={@week_start}
-              navigate_event={@navigate_event}
-              month_names={@month_names}
-              weekday_names={@weekday_names}
-              weekday_abbreviations={@weekday_abbreviations}
-              previous_label={@previous_label}
-              next_label={@next_label}
-            />
-          </div>
-        </:trailing>
-      </Molecules.field>
-    </div>
-    """
-  end
-
-  defp tab_id(id, tab), do: "#{id}-tab-#{tab.key}"
-  defp tab_panel_id(id, tab), do: "#{id}-panel-#{tab.key}"
+  def date_picker(assigns), do: Organisms.Dates.date_picker(assigns)
 
   @doc """
   A named paper-surface region with an h2, optional actions and caller-owned content.
@@ -1575,17 +610,7 @@ defmodule Armature.Components.Organisms do
   slot(:actions)
   slot(:inner_block, required: true)
 
-  def panel(assigns) do
-    ~H"""
-    <section id={@id} class={["armature-panel"]} aria-labelledby={@id <> "-heading"} {@rest}>
-      <Layouts.cluster>
-        <h2 id={@id <> "-heading"}>{@heading}</h2>
-        <div :if={@actions != []}>{render_slot(@actions)}</div>
-      </Layouts.cluster>
-      {render_slot(@inner_block)}
-    </section>
-    """
-  end
+  def panel(assigns), do: Organisms.Regions.panel(assigns)
 
   @doc """
   A native table with scoped headings and caller-owned ordering and selection.
@@ -1645,84 +670,7 @@ defmodule Armature.Components.Organisms do
 
   slot(:empty)
 
-  def data_table(assigns) do
-    if assigns.select_event && !assigns.inspector_id do
-      raise ArgumentError, "selection requires an existing inspector_id"
-    end
-
-    selectable? = not is_nil(assigns.select_event)
-    TableRows.validate_columns!(assigns.col, selectable?)
-
-    assigns =
-      assigns
-      |> assign(TableRows.identify(assigns.rows, assigns.id, assigns.row_id, selectable?))
-      |> assign(:grid, grid?(assigns))
-
-    ~H"""
-    <Molecules.table_frame
-      id={@id}
-      caption={@caption}
-      caption_hidden={@caption_hidden}
-      striped={@striped}
-      density={@density}
-      grid={@grid}
-    >
-      <:empty :if={!@stream? && @rows == []}>
-        <.table_empty id={@id} label={@empty_label} empty={@empty} />
-      </:empty>
-      <:stream_empty :if={@stream?}>
-        <.table_empty id={@id} label={@empty_label} empty={@empty} />
-      </:stream_empty>
-      <:head>
-        <Molecules.table_heading
-          :for={col <- @col}
-          label={col.label}
-          numeric={col[:numeric]}
-          sort_key={col[:sort_key]}
-          grid={@grid}
-          sort_event={@sort_event}
-          sort_by={@sort_by}
-          sort_direction={@sort_direction}
-          sort_label={@sort_label}
-        />
-      </:head>
-      <tbody id={@stream? && @id <> "-rows"} phx-update={@stream? && "stream"}>
-        <tr :if={@stream?} id={@id <> "-rows-empty"} class={["armature-table-stream-marker"]} hidden>
-        </tr>
-        <tr
-          :for={{dom_id, row} <- @entries}
-          id={dom_id}
-          class={[
-            @select_event && "armature-clickable-row",
-            @select_event && @selected_id == @row_id.(row) && "armature-row-selected"
-          ]}
-          phx-click={@select_event}
-          phx-value-id={@select_event && @row_id.(row)}
-          aria-selected={@select_event && to_string(@selected_id == @row_id.(row))}
-        >
-          <td
-            :for={col <- @col}
-            class={[col[:numeric] && "armature-numeric"]}
-            tabindex={@grid && !(@select_event && col[:row_label]) && "-1"}
-          >
-            <%= if @select_event && col[:row_label] do %>
-              <Atoms.button
-                variant="secondary"
-                phx-click={@select_event}
-                phx-value-id={@row_id.(row)}
-                aria-controls={@inspector_id}
-              >
-                {render_slot(col, row)}
-              </Atoms.button>
-            <% else %>
-              {render_slot(col, row)}
-            <% end %>
-          </td>
-        </tr>
-      </tbody>
-    </Molecules.table_frame>
-    """
-  end
+  def data_table(assigns), do: Organisms.DataTable.data_table(assigns)
 
   @doc """
   A modal dialog for a short task, such as a small form, following the ARIA
@@ -1746,11 +694,7 @@ defmodule Armature.Components.Organisms do
   slot(:inner_block, required: true)
   slot(:actions)
 
-  def dialog(assigns) do
-    ~H"""
-    <.dialog_frame {assigns} sheet={false} modal={true} />
-    """
-  end
+  def dialog(assigns), do: Organisms.Dialogs.dialog(assigns)
 
   @doc """
   A dialog anchored to the inline-end edge, for the details of one thing.
@@ -1768,41 +712,7 @@ defmodule Armature.Components.Organisms do
   slot(:inner_block, required: true)
   slot(:actions)
 
-  def sheet(assigns) do
-    ~H"""
-    <.dialog_frame {assigns} sheet={true} />
-    """
-  end
-
-  defp dialog_frame(assigns) do
-    ~H"""
-    <dialog
-      id={@id}
-      class={["armature-dialog", @sheet && "armature-sheet"]}
-      aria-labelledby={"#{@id}-title"}
-      data-armature-open={to_string(@open)}
-      data-armature-modal={to_string(@modal)}
-      data-armature-initial-focus={@initial_focus}
-      data-armature-return-focus={@return_focus}
-      phx-hook="ArmatureDialog"
-      phx-mounted={JS.ignore_attributes(["open"])}
-      {@rest}
-    >
-      <div class={["armature-dialog-header"]}>
-        <h2 id={"#{@id}-title"} class={["armature-dialog-title"]}>{@title}</h2>
-        <Molecules.icon_button
-          id={"#{@id}-close"}
-          icon="x"
-          label={@close_label}
-          phx-click={@on_close}
-          data-armature-dismiss
-        />
-      </div>
-      <div class={["armature-dialog-body"]}>{render_slot(@inner_block)}</div>
-      <div :if={@actions != []} class={["armature-dialog-actions"]}>{render_slot(@actions)}</div>
-    </dialog>
-    """
-  end
+  def sheet(assigns), do: Organisms.Dialogs.sheet(assigns)
 
   @doc """
   A stack of toasts for the Phoenix flash, at the top inline-end corner of
@@ -1834,151 +744,12 @@ defmodule Armature.Components.Organisms do
   attr(:connection_title, :string, default: "Connection lost")
   attr(:connection_label, :string, default: "Reconnecting…")
 
-  def toast_group(assigns) do
-    ~H"""
-    <div
-      id={@id}
-      class={["armature-toasts"]}
-      phx-hook="ArmatureToasts"
-      data-armature-timeout={@timeout}
-      data-armature-clear-event={@clear_event}
-    >
-      <div id={"#{@id}-alerts"} class={["armature-toast-region"]} role="alert">
-        <div
-          id={"#{@id}-connection"}
-          class={["armature-toast"]}
-          hidden
-          phx-disconnected={
-            JS.remove_attribute("hidden",
-              to: ".phx-client-error ##{@id}-connection, .phx-server-error ##{@id}-connection"
-            )
-          }
-          phx-connected={JS.set_attribute({"hidden", ""}, to: "##{@id}-connection")}
-        >
-          <Molecules.notice id={"#{@id}-connection-notice"} tone="warning" title={@connection_title}>
-            {@connection_label}
-          </Molecules.notice>
-        </div>
-        <.toast
-          :for={kind <- ~w(error)}
-          :if={message = Phoenix.Flash.get(@flash, kind)}
-          group={@id}
-          kind={kind}
-          message={message}
-          clear_event={@clear_event}
-          dismiss_label={@dismiss_label}
-        />
-      </div>
-      <div id={"#{@id}-statuses"} class={["armature-toast-region"]} role="status">
-        <.toast
-          :for={kind <- ~w(warning success info)}
-          :if={message = Phoenix.Flash.get(@flash, kind)}
-          group={@id}
-          kind={kind}
-          message={message}
-          clear_event={@clear_event}
-          dismiss_label={@dismiss_label}
-        />
-      </div>
-    </div>
-    """
-  end
-
-  attr(:group, :string, required: true)
-  attr(:kind, :string, required: true)
-  attr(:message, :string, required: true)
-  attr(:clear_event, :string, required: true)
-  attr(:dismiss_label, :string, required: true)
-
-  defp toast(assigns) do
-    assigns = assign(assigns, :toast_id, "#{assigns.group}-#{assigns.kind}")
-
-    ~H"""
-    <div
-      id={@toast_id}
-      class={["armature-toast"]}
-      data-armature-toast={@kind}
-      data-armature-sticky={@kind == "error"}
-    >
-      <Molecules.notice id={"#{@toast_id}-notice"} tone={toast_tone(@kind)}>
-        {@message}
-      </Molecules.notice>
-      <Molecules.icon_button
-        id={"#{@toast_id}-dismiss"}
-        icon="x"
-        label={@dismiss_label}
-        phx-click={JS.push(@clear_event, value: %{key: @kind}) |> JS.hide(to: "##{@toast_id}")}
-      />
-    </div>
-    """
-  end
-
-  defp toast_tone("info"), do: "neutral"
-  defp toast_tone(kind), do: kind
+  def toast_group(assigns), do: Organisms.Toasts.toast_group(assigns)
 
   @doc "A complementary landmark named by its heading. Link to its id to skip to details; never a live region."
   attr(:id, :string, required: true)
   attr(:title, :string, required: true)
   slot(:inner_block, required: true)
 
-  def inspector(assigns) do
-    ~H"""
-    <aside id={@id} class={["armature-inspector"]} aria-labelledby={@id <> "-heading"} tabindex="-1">
-      <h2 id={@id <> "-heading"}>{@title}</h2>
-      {render_slot(@inner_block)}
-    </aside>
-    """
-  end
-
-  attr(:items, :list, required: true)
-
-  defp nav_links(assigns) do
-    ~H"""
-    <Atoms.link
-      :for={item <- @items}
-      id={Map.get(item, :id)}
-      href={Map.get(item, :href)}
-      patch={Map.get(item, :patch)}
-      navigate={Map.get(item, :navigate)}
-      aria-current={if Map.get(item, :current), do: "page"}
-    >
-      {item.label}
-    </Atoms.link>
-    """
-  end
-
-  # A table people sort or select from is a grid with one tab stop; a table
-  # that only shows data stays a plain table, read with the screen reader's
-  # own table commands.
-  defp grid?(%{select_event: select_event}) when not is_nil(select_event), do: true
-  defp grid?(%{sort_event: nil}), do: false
-  defp grid?(assigns), do: Enum.any?(assigns.col, & &1[:sort_key])
-
-  defp picker_options(groups) do
-    Enum.map(groups, fn group ->
-      {group.label, Enum.map(group.items, &{&1.label, destination(&1)})}
-    end)
-  end
-
-  defp current_destination(groups) do
-    groups
-    |> Enum.flat_map(& &1.items)
-    |> Enum.find_value(&(Map.get(&1, :current) && destination(&1)))
-  end
-
-  defp destination(item) do
-    Map.get(item, :patch) || Map.get(item, :navigate) || Map.get(item, :href)
-  end
-
-  # The words, or the caller's empty content, for a table with no rows.
-  attr(:id, :string, required: true)
-  attr(:label, :string, required: true)
-  attr(:empty, :list, required: true)
-
-  defp table_empty(assigns) do
-    ~H"""
-    <p :if={@empty == []} id={@id <> "-empty"} class={["armature-table-empty"]}>{@label}</p>
-    {render_slot(@empty)}
-    """
-  end
+  def inspector(assigns), do: Organisms.Regions.inspector(assigns)
 end

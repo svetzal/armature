@@ -26,6 +26,11 @@ Until 1.0.0, a minor version can change the public surface.
 - The tree, table row and date rules behind `tree_view`, `tree_grid`,
   `data_table` and `date_picker` moved to internal modules. Rendered output
   is unchanged.
+- The bodies of the molecules and organisms moved to internal modules, one for
+  each component family. The public functions of `Armature.Components.Molecules`
+  and `Armature.Components.Organisms` and their rendered output are unchanged.
+  Two undocumented helpers were removed from `Molecules`: `resolve_field/2` and
+  `field_descriptions/4`.
 - The cell model of the grids (positions, tab stops, movement keys and focus
   recovery) moved from `armature-grid.js` and `armature-treegrid.js` into
   `armature-roving.js`. If you copy hook files on their own, refresh
