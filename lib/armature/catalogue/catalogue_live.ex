@@ -8,6 +8,7 @@ defmodule Armature.Catalogue.CatalogueLive do
   alias Armature.Components.Molecules
   alias Armature.Components.Organisms
   alias Armature.Components.Templates
+  alias Armature.Tokens.Values
 
   @external_resource "priv/static/armature.css"
   @stylesheet File.read!("priv/static/armature.css")
@@ -36,7 +37,7 @@ defmodule Armature.Catalogue.CatalogueLive do
        example_state: state,
        theme: "auto",
        preview_width: "wide",
-       token_values: Armature.Tokens.Values.read(token_stylesheets),
+       token_stylesheets: token_stylesheets,
        streamed_examples: %{}
      )
      |> stream_examples(examples, state)}
@@ -55,7 +56,8 @@ defmodule Armature.Catalogue.CatalogueLive do
      |> assign(
        path: URI.parse(uri).path,
        examples: if(node, do: socket.assigns.examples_module.examples(node.id), else: []),
-       usage: if(node, do: Page.usage(node), else: "")
+       usage: if(node, do: Page.usage(node), else: ""),
+       token_values: if(page.tokens?, do: Values.read(socket.assigns.token_stylesheets))
      )}
   end
 

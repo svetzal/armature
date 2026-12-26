@@ -254,6 +254,12 @@ defmodule Armature.CatalogueTest do
     assert has_element?(view, "p[role=status]", "Selected destination: #catalogue-used-by")
   end
 
+  test "a component page does not load the token stylesheets" do
+    {:ok, view, _html} = live(build_conn(), "/unreadable?node=button")
+
+    assert has_element?(view, "#armature-catalogue-heading-button")
+  end
+
   describe "tokens page with consumer overrides" do
     setup do
       css = """

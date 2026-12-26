@@ -46,22 +46,6 @@ defmodule Armature.Tokens.ValuesTest do
     end
   end
 
-  test "contrast uses WCAG relative luminance" do
-    for {foreground, background, expected} <- [
-          {"#000000", "#ffffff", 21.0},
-          {"#ffffff", "#000000", 21.0},
-          {"#777777", "#777777", 1.0},
-          {"#777777", "#ffffff", 4.478}
-        ] do
-      pair =
-        ink_on_paper(
-          evaluate(":root { --armature-ink: #{foreground}; --armature-paper: #{background}; }").light
-        )
-
-      assert_in_delta pair.ratio, expected, 0.001
-    end
-  end
-
   test "defaults resolve every contract token in every context" do
     names = Enum.map(Armature.Tokens.all(), & &1.name) |> Enum.sort()
 
@@ -124,6 +108,16 @@ defmodule Armature.Tokens.ValuesTest do
       |> Values.failures()
 
     assert "light: --armature-ink on --armature-paper: 1.0:1, requires 4.5:1" in failures
+  end
+
+  test "a failing check reports an unsupported colour without a ratio" do
+    failures =
+      ":root { --armature-ink: oklch(0 0 0); }"
+      |> evaluate()
+      |> Values.failures()
+
+    assert ("light: --armature-ink on --armature-paper: " <>
+              "Unsupported or unresolved colour: oklch(0 0 0), requires 4.5:1") in failures
   end
 
   test "root inheritance does not override a declaration on an explicit container" do

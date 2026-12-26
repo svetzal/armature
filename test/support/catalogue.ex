@@ -123,6 +123,14 @@ defmodule Armature.CatalogueTest.Router do
       examples: Armature.CatalogueTest.EmptyExamples,
       live_session_name: :empty_catalogue
     )
+
+    # The stylesheet does not exist, so any page that reads it raises.
+    armature_catalogue("/unreadable",
+      registry: Armature.UI.Registry,
+      examples: Armature.Catalogue.BaselineExamples,
+      live_session_name: :unreadable_catalogue,
+      token_stylesheets: ["missing/tokens.css"]
+    )
   end
 
   scope "/nested", Armature.CatalogueTest do

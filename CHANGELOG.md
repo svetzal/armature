@@ -20,6 +20,9 @@ Until 1.0.0, a minor version can change the public surface.
 - `Armature.Tokens.Values.read/1` and `check!/1` use the compiled-in defaults
   instead of reading `priv/static/armature.css` on every call. Results are
   unchanged; consumer stylesheet paths are still read on every call.
+- The catalogue reads `:token_stylesheets` each time its Tokens page is opened,
+  not when any catalogue page mounts. Component pages open faster, and a
+  missing file fails on the Tokens page instead of on every catalogue page.
 - The test suite that runs on every build no longer reads, globs, writes or
   compiles files. Checks against real files run in a separate suite:
   `mix test test integration_test`.
@@ -45,6 +48,9 @@ Until 1.0.0, a minor version can change the public surface.
 - `tree_grid` keeps focus on the focused row or cell when a redraw replaces
   a row whose element had already left the page. Focus was lost to the page
   before.
+- `Armature.Tokens.Values.check!/1` no longer adds `:1` to the error of a pair
+  that has no contrast ratio. The message now reads, for example,
+  `Unsupported or unresolved colour: oklch(0 0 0), requires 4.5:1`.
 
 ## [0.10.0] - 2026-12-13
 
