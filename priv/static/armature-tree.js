@@ -27,7 +27,7 @@
  * inline styles, so it runs under a strict content security policy.
  */
 
-import { setTabStop } from "./armature-roving.js";
+import { setTabStop, typeAhead } from "./armature-roving.js";
 import { isParent, isExpanded, words, onChevron } from "./armature-tree-row.js";
 
 var NODE = "[role=treeitem]";
@@ -86,17 +86,8 @@ function rowOf(tree, target) {
   return row && tree.contains(row) ? row.parentElement : null;
 }
 
-// The next visible node after from whose words start with character, wrapping.
-function typeAhead(tree, from, character) {
-  var all = nodes(tree);
-  var start = all.indexOf(from);
-  var wanted = character.toLocaleLowerCase();
-
-  for (var offset = 1; offset <= all.length; offset++) {
-    var node = all[(start + offset) % all.length];
-    if (words(node).textContent.trim().toLocaleLowerCase().indexOf(wanted) === 0) return node;
-  }
-  return null;
+function wordsOf(node) {
+  return words(node).textContent;
 }
 
 var ArmatureTree = {
@@ -252,7 +243,7 @@ var ArmatureTree = {
         break;
       default:
         if (event.key.length !== 1 || event.key.trim() === "") return false;
-        target = typeAhead(tree, node, event.key);
+        target = typeAhead(all, index, event.key, wordsOf);
     }
 
     if (target && target !== node) focus(tree, target);

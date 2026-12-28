@@ -133,6 +133,55 @@ defmodule Armature.Browser.Fixtures do
   end
 end
 
+# Every case of Armature.HookCases with its expected result, for
+# hook-cases.spec.js to run through the hooks.
+defmodule Armature.Browser.HookCases do
+  use Phoenix.Component
+  alias Armature.Components.Atoms
+  alias Armature.Components.Molecules
+  alias Armature.HookCases
+
+  def page(assigns) do
+    assigns =
+      assign(assigns,
+        relative: Enum.with_index(HookCases.relative()),
+        sliders: Enum.with_index(HookCases.sliders())
+      )
+
+    ~H"""
+    <div
+      :for={{relative, index} <- @relative}
+      data-case="relative"
+      data-name={relative.name}
+      data-now={DateTime.to_iso8601(relative.now)}
+      data-words={relative.words}
+    >
+      <Atoms.timestamp id={"relative-#{index}"} at={relative.at} relative now={relative.now} />
+    </div>
+    <div
+      :for={{slider, index} <- @sliders}
+      data-case="slider"
+      data-name={slider.name}
+      data-given={slider.given}
+      data-value={slider.value}
+      data-share={slider.share}
+    >
+      <Molecules.field
+        id={"slider-#{index}"}
+        name={"slider-#{index}"}
+        type="range"
+        label={slider.name}
+        unit="%"
+        value={slider.given}
+        min={slider.min}
+        max={slider.max}
+        step={slider.step}
+      />
+    </div>
+    """
+  end
+end
+
 defmodule Armature.Browser.Controller do
   use Phoenix.Controller, formats: [:html], layouts: []
 
@@ -166,9 +215,12 @@ defmodule Armature.Browser.Controller do
     )
   end
 
-  def index(conn, _params) do
-    content = Armature.Browser.Fixtures.page(%{__changed__: nil})
+  def index(conn, _params), do: page(conn, Armature.Browser.Fixtures.page(%{__changed__: nil}))
 
+  def hook_cases(conn, _params),
+    do: page(conn, Armature.Browser.HookCases.page(%{__changed__: nil}))
+
+  defp page(conn, content) do
     html(
       conn,
       Phoenix.HTML.Safe.to_iodata(
@@ -203,6 +255,7 @@ defmodule Armature.Browser.Router do
   scope "/" do
     pipe_through([:browser, :strict])
     get("/fixtures", Armature.Browser.Controller, :index)
+    get("/hook-cases", Armature.Browser.Controller, :hook_cases)
     get("/compositions.css", Armature.Browser.Controller, :composition_css)
     get("/compositions/:title", Armature.Browser.Controller, :composition)
   end

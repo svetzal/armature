@@ -164,6 +164,14 @@ test.describe('keys', () => {
     await expect(received(page)).toHaveText('The server has brightness 0% and distance 12 km.');
   });
 
+  test('a key held with Ctrl is left to the browser', async ({ page }) => {
+    const prevented = await slider(page, 'brightness').evaluate(element => {
+      const event = new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true, cancelable: true });
+      return !element.dispatchEvent(event);
+    });
+    expect(prevented).toBe(false);
+  });
+
   test('in a right-to-left page Left increases by a step', async ({ page }) => {
     await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
     await slider(page, 'brightness').focus();

@@ -15,18 +15,27 @@
  * a right-to-left page Left and Right move the thumb in their direction, so
  * Left increases the value; browsers disagree on this, so the hook handles
  * every key itself. Page Up and Page Down move a tenth of the range, and at
- * least one step. Home and End go to the minimum and the maximum. Each
- * change sends the native input and change events, so a form's phx-change
- * receives it as for any field.
+ * least one step. Home and End go to the minimum and the maximum. The input
+ * keeps the value in its range and on its steps, as it does for a pointer;
+ * the hook only says where the key goes. Each change sends the native input
+ * and change events, so a form's phx-change receives it as for any field.
  *
  * As the thumb moves, by key or pointer, the hook moves the filled track,
  * a class on the slider, armature-slider-at-N, and the value words in the
  * label row, with the unit in data-unit. The server renders the same after
  * each change.
  *
- * It has no dependencies, no inline script, no eval and sets no inline
- * styles, so it runs under a strict content security policy.
+ * The server renders the same value, words and fill for what it is given
+ * (Armature.Components.Molecules.field/1): a limit, step or value that is not
+ * a number counts as not set, and a maximum below the minimum counts as the
+ * minimum.
+ *
+ * It imports armature-roving.js, which ships beside it. It has no other
+ * dependencies, no inline script, no eval and sets no inline styles, so it
+ * runs under a strict content security policy.
  */
+
+import { modified } from "./armature-roving.js";
 
 var PREFIX = "armature-slider-at-";
 
@@ -35,7 +44,7 @@ function rangeOf(hook) {
 }
 
 function bound(input, name, fallback) {
-  var number = parseFloat(input.getAttribute(name));
+  var number = Number(input.getAttribute(name) || NaN);
   return isNaN(number) ? fallback : number;
 }
 
@@ -44,14 +53,6 @@ function limits(input) {
   var max = bound(input, "max", 100);
   var step = bound(input, "step", 1);
   return { min: min, max: Math.max(min, max), step: step > 0 ? step : 1 };
-}
-
-// The value on the nearest step, within the range, without float noise.
-function settle(range, value) {
-  var steps = Math.round((value - range.min) / range.step);
-  var decimals = (String(range.step).split(".")[1] || "").length;
-  var settled = Number((range.min + steps * range.step).toFixed(decimals));
-  return Math.min(range.max, Math.max(range.min, settled));
 }
 
 function sync(hook) {
@@ -71,6 +72,7 @@ function sync(hook) {
   if (shown) shown.textContent = words;
 }
 
+// Where a key goes, before the input settles it, or null for any other key.
 function target(input, key) {
   var range = limits(input);
   var value = Number(input.value);
@@ -105,14 +107,15 @@ var ArmatureSlider = {
     var input = rangeOf(this);
 
     input.addEventListener("keydown", function (event) {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (modified(event) || event.shiftKey) return;
       var to = target(input, event.key);
       if (to === null) return;
 
       event.preventDefault();
-      var value = settle(limits(input), to);
-      if (value === Number(input.value)) return;
-      input.value = String(value);
+      var before = input.value;
+      // Without float noise; the input puts it on a step within the range.
+      input.value = String(Number(to.toFixed(12)));
+      if (input.value === before) return;
       input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });

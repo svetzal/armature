@@ -42,6 +42,15 @@ Until 1.0.0, a minor version can change the public surface.
 - CI runs on the current major versions of its GitHub Actions: `checkout` v7,
   `cache` v6, `setup-node` v7 and `upload-artifact` v7. `setup-node` v4 and
   `upload-artifact` v4 targeted the deprecated Node 20 runtime.
+- The slider and splitter hooks now import `armature-roving.js`, and the menu
+  and tree hooks use its new type-ahead search. If you copy hook files on
+  their own, put the current `armature-roving.js` beside `armature-slider.js`
+  and `armature-splitter.js`, and refresh it together with `armature-menu.js`
+  and `armature-tree.js`; the new hooks do not load without it.
+- Type-ahead in `tree_view` ignores case the same way on every machine. It
+  followed the machine's locale before.
+- The arrow keys on a slider with `step="any"` move by 1 from the current
+  value, such as 33.3 to 34.3. They went to a whole number before.
 
 ### Fixed
 
@@ -51,6 +60,19 @@ Until 1.0.0, a minor version can change the public surface.
 - `Armature.Tokens.Values.check!/1` no longer adds `:1` to the error of a pair
   that has no contrast ratio. The message now reads, for example,
   `Unsupported or unresolved colour: oklch(0 0 0), requires 4.5:1`.
+- The server renders a slider's value, words and fill as the browser settles
+  them, so they no longer change when the page loads. A value between steps
+  goes to the nearest step from the minimum, a tie going up, and never past
+  the last step that fits. A step of zero no longer raises; a step that is
+  not a positive number counts as 1. `step="any"` keeps the value as given. A
+  maximum below the minimum counts as the minimum. A tiny value shows as
+  `0.00001`, not `1.0e-5`.
+- The slider hook reads a limit or step that is not a number, such as `2x`,
+  as not set, as the server and the browser do.
+- End on a slider already at its last step sends no `change` event when that
+  step falls short of the maximum.
+- The first render of a relative `timestamp` drops a part second ahead of now,
+  as the hook does: 59.5 seconds ahead reads "just now", not "in 1 minute".
 
 ## [0.10.0] - 2026-12-13
 

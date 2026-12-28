@@ -27,9 +27,12 @@
  * the CSSOM, so the region follows the pointer between whole percentages;
  * it clears it on release and the class takes over. A strict content
  * security policy allows this: style-src governs style attributes and style
- * elements in markup, not styles set from script. It has no dependencies,
+ * elements in markup, not styles set from script. It imports
+ * armature-roving.js, which ships beside it. It has no other dependencies,
  * no inline script and no eval.
  */
+
+import { modified } from "./armature-roving.js";
 
 var PREFIX = "armature-split-at-";
 
@@ -118,7 +121,7 @@ var ArmatureSplitter = {
   },
 
   keydown: function (event) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (modified(event) || event.shiftKey) return;
     var split = this.el;
     var separator = separatorOf(split);
     var step = Number(split.getAttribute("data-step"));

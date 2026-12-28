@@ -33,7 +33,7 @@
  * it. It has no other dependencies, no inline script and no eval.
  */
 
-import { modified, step } from "./armature-roving.js";
+import { modified, step, typeAhead } from "./armature-roving.js";
 import { placeAt, repositioner, follow } from "./armature-popover.js";
 
 function trigger(hook) {
@@ -57,7 +57,7 @@ function disabled(item) {
 }
 
 function words(item) {
-  return item.textContent.trim().toLowerCase();
+  return item.textContent;
 }
 
 function place(hook) {
@@ -110,11 +110,7 @@ function onMenuKeydown(hook, event) {
   var target = step(all, index, event.key, "vertical", true);
 
   if (!target && event.key.length === 1 && event.key !== " ") {
-    var key = event.key.toLowerCase();
-    for (var ahead = 1; ahead <= all.length && !target; ahead++) {
-      var candidate = all[(index + ahead) % all.length];
-      if (words(candidate).indexOf(key) === 0) target = candidate;
-    }
+    target = typeAhead(all, index, event.key, words);
   }
 
   if (!target) return;

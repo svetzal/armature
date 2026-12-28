@@ -172,16 +172,49 @@ defmodule Armature.Components.Molecules.Fields do
 
   # A slider's value as the native input settles it, and the whole
   # percentage of the range it fills. With no value the native input sits in
-  # the middle of the range, on a step.
+  # the middle of the range, on a step. The browser settles the value again
+  # under ArmatureSlider; Armature.HookCases, in test/support, holds both to
+  # the same cases.
   defp slider(value, rest) do
     min = slider_number(rest[:min], 0)
-    max = slider_number(rest[:max], 100)
-    step = slider_number(rest[:step], 1)
-    middle = min + Float.round((max - min) / 2 / step) * step
-    value = value |> slider_number(middle) |> max(min) |> min(max)
+    max = rest[:max] |> slider_number(100) |> max(min)
+
+    value =
+      value
+      |> slider_number(min + (max - min) / 2)
+      |> max(min)
+      |> min(max)
+      |> slider_snap(min, max, slider_step(rest[:step]))
+      |> slider_round()
+
     share = if max > min, do: round((value - min) / (max - min) * 100), else: 0
     %{value: slider_words(value), share: share}
   end
+
+  # The nearest step counted from the minimum, a tie going up, and never past
+  # the last step that fits.
+  defp slider_snap(value, _min, _max, :any), do: value
+
+  defp slider_snap(value, min, max, step) do
+    last = floor(slider_steps(min, max, step))
+    nearest = floor(slider_steps(min, value, step) + 0.5)
+    min + min(nearest, last) * step
+  end
+
+  # Rounded, so float noise in the division never costs or adds a step.
+  defp slider_steps(min, value, step), do: Float.round((value - min) / step, 9)
+
+  # step="any" allows every value. A step that is not a positive number is 1.
+  defp slider_step(step) do
+    if String.downcase(to_string(step)) == "any" do
+      :any
+    else
+      number = slider_number(step, 1)
+      if number > 0, do: number, else: 1
+    end
+  end
+
+  defp slider_round(number), do: Float.round(number / 1, 12)
 
   defp slider_number(number, _default) when is_number(number), do: number
 
@@ -195,7 +228,9 @@ defmodule Armature.Components.Molecules.Fields do
   defp slider_number(_value, default), do: default
 
   defp slider_words(number) when number == trunc(number), do: Integer.to_string(trunc(number))
-  defp slider_words(number), do: Float.to_string(number)
+
+  # Never in scientific notation, as Float.to_string/1 writes a tiny number.
+  defp slider_words(number), do: :erlang.float_to_binary(number, [:compact, decimals: 12])
 
   defp radio_options(id, options, value) do
     options

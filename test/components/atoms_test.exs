@@ -938,36 +938,7 @@ defmodule Armature.Components.AtomsTest do
   end
 
   describe "relative timestamp words" do
-    @now ~U[2026-09-26 12:00:00Z]
-
-    for {seconds, words} <- [
-          {0, "just now"},
-          {59, "just now"},
-          {-59, "just now"},
-          {60, "1 minute ago"},
-          {3_599, "59 minutes ago"},
-          {3_600, "1 hour ago"},
-          {86_399, "23 hours ago"},
-          {86_400, "1 day ago"},
-          {400 * 86_400, "400 days ago"},
-          {-60, "in 1 minute"},
-          {-7_200, "in 2 hours"}
-        ] do
-      test "#{seconds} seconds before now reads #{inspect(words)}" do
-        assigns = %{at: DateTime.add(@now, -unquote(seconds), :second), now: @now}
-
-        doc =
-          document(
-            fn assigns ->
-              ~H|<Atoms.timestamp id="t" at={@at} relative now={@now} />|
-            end,
-            assigns
-          )
-
-        assert text(doc, "#t .armature-timestamp-relative") == unquote(words)
-      end
-    end
-
+    # The words for each distance are in hook_cases_test.exs.
     test "the relative words are parameters" do
       doc =
         document(fn assigns ->

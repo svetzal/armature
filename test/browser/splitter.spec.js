@@ -134,6 +134,14 @@ test.describe('keys', () => {
     await expect(position(page)).toHaveText(reported(20, 1));
   });
 
+  test('a key held with Ctrl is left to the browser', async ({ page }) => {
+    const prevented = await separator(page).evaluate(element => {
+      const event = new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true, cancelable: true });
+      return !element.dispatchEvent(event);
+    });
+    expect(prevented).toBe(false);
+  });
+
   // The key that stops reports nothing, and the next key starts from the end.
   test('Right stops at the maximum', async ({ page }) => {
     await separator(page).focus();

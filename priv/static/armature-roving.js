@@ -1,12 +1,14 @@
 /*
  * Armature roving focus: the arrow-key and tab-stop model the keyboard hooks
  * share, with the cell model of the grids (positions, tab stops, movement
- * keys and focus recovery) and the Tab wrap of the dialogs.
+ * keys and focus recovery), the type-ahead of the menu and the tree, and the
+ * Tab wrap of the dialogs.
  * armature-toolbar.js, armature-tabs.js, armature-menu.js, armature-list.js,
  * armature-calendar.js, armature-tree.js, armature-grid.js,
- * armature-treegrid.js, armature-dialog.js and armature-date-picker.js import
- * it from beside them, so it ships with them in priv/static. It is not a hook
- * and has no default export.
+ * armature-treegrid.js, armature-dialog.js, armature-date-picker.js,
+ * armature-slider.js and armature-splitter.js import it from beside them, so
+ * it ships with them in priv/static. It is not a hook and has no default
+ * export.
  *
  * It has no dependencies, no inline script, no eval and sets no inline
  * styles, so it runs under a strict content security policy.
@@ -45,6 +47,19 @@ export function step(items, index, key, axis, wrap) {
   }
   if (key === "Home") return items[0];
   if (key === "End") return items[last];
+  return null;
+}
+
+// The next item after items[index] whose words start with character, in any
+// case, wrapping back to the current item; null when none does. wordsOf gives
+// an item's words.
+export function typeAhead(items, index, character, wordsOf) {
+  var wanted = character.toLowerCase();
+
+  for (var ahead = 1; ahead <= items.length; ahead++) {
+    var item = items[(index + ahead) % items.length];
+    if (wordsOf(item).trim().toLowerCase().indexOf(wanted) === 0) return item;
+  }
   return null;
 }
 

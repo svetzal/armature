@@ -372,7 +372,11 @@ and, at its inline end, the value followed by `unit`, such as `"%"` or
 the thumb. Hints and errors work as for every field. Register the
 `ArmatureSlider` hook: it moves the fill and the value words with the thumb,
 and gives every browser the same keys, so Left increases the value in a
-right-to-left page. Each change reaches `phx-change` as for any field.
+right-to-left page. Each change reaches `phx-change` as for any field. The
+server puts the value on the steps from `min` as the browser does; with
+`step="any"` every value is allowed, and the arrow keys move by 1. The hook
+imports `armature-roving.js`, which ships beside it; if you copy hook files on
+their own, copy both.
 
 ```heex
 <.form for={@settings} id="display" phx-change="save-display">
@@ -1639,7 +1643,8 @@ settled position, after a key or on release after a drag, goes to
 the person's preferences, and render it back as `value`. `id` and
 `separator_label` are required. When the split is too narrow for both regions
 side by side, it stacks them and hides the separator. Register the
-`ArmatureSplitter` hook.
+`ArmatureSplitter` hook. It imports `armature-roving.js`, which ships beside
+it; if you copy hook files on their own, copy both.
 
 ```heex
 <.split

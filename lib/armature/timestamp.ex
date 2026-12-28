@@ -3,7 +3,8 @@ defmodule Armature.Timestamp do
   # The words and the machine value behind
   # `Armature.Components.Atoms.timestamp/1`. Every function is pure: the
   # caller passes now, so nothing here reads the clock. `armature-timestamp.js`
-  # counts relative words the same way in the browser.
+  # counts relative words the same way in the browser; Armature.HookCases, in
+  # test/support, holds both to the same cases.
 
   @minute 60
   @hour 3_600
@@ -56,7 +57,9 @@ defmodule Armature.Timestamp do
   """
   @spec relative(DateTime.t(), DateTime.t(), map()) :: String.t()
   def relative(at, now, words) do
-    seconds = DateTime.diff(now, at, :second)
+    # Whole seconds toward zero, before now or ahead of it. DateTime.diff/3 in
+    # seconds rounds down, which takes a part second ahead for a whole one.
+    seconds = now |> DateTime.diff(at, :microsecond) |> div(1_000_000)
 
     case amount(abs(seconds), words) do
       nil -> words.just_now_text
