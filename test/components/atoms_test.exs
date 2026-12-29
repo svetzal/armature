@@ -278,21 +278,11 @@ defmodule Armature.Components.AtomsTest do
     end
   end
 
-  test "a literal unknown icon name warns at compile time" do
-    source = """
-    defmodule Example.UI.UnknownIcon do
-      use Phoenix.Component
-
-      def example(assigns), do: ~H|<Armature.Components.Atoms.icon name="missing" />|
-    end
-    """
-
-    warnings = ExUnit.CaptureIO.capture_io(:stderr, fn -> Code.compile_string(source) end)
-
-    assert warnings =~
-             ~s(attribute "name" in component Armature.Components.Atoms.icon/1 must be one of)
-
-    assert warnings =~ ~s(got: "missing")
+  # The compiler checks a literal icon name against this declaration;
+  # integration_test/icon_warning_test.exs shows the warning it gives.
+  test "the icon name declares exactly the known names" do
+    assert [{:name, :string, false, nil, values}] = declared_attrs(:icon, [:name])
+    assert values == [nil | Armature.Icons.names()]
   end
 
   describe "tab" do

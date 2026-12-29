@@ -34,11 +34,17 @@ defmodule Armature.Catalogue.Page do
   end
 
   @spec usage(Node.t()) :: String.t()
-  def usage(node) do
-    with {:docs_v1, _, _, _, _, _, docs} <- Code.fetch_docs(node.module),
+  def usage(node), do: node.module |> Code.fetch_docs() |> usage_text(node.function)
+
+  @doc false
+  # The usage notes in what `Code.fetch_docs/1` returned for the module that
+  # defines the component.
+  @spec usage_text(tuple(), atom()) :: String.t()
+  def usage_text(docs, function) do
+    with {:docs_v1, _, _, _, _, _, entries} <- docs,
          {_, _, _, %{"en" => text}, _} <-
-           Enum.find(docs, fn {identity, _, _, _, _} ->
-             identity == {:function, node.function, 1}
+           Enum.find(entries, fn {identity, _, _, _, _} ->
+             identity == {:function, function, 1}
            end) do
       text
     else

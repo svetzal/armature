@@ -1,96 +1,18 @@
-defmodule Armature.CatalogueTest do
+defmodule Armature.Integration.CatalogueJourneysTest do
+  @moduledoc """
+  What the catalogue must show when it runs as a LiveView behind a router:
+  that clicks, form submits and patches reach it, and that routes mount it.
+
+  The fast suite proves what each page shows and what each event decides:
+  `test/catalogue_live_test.exs`, `test/catalogue_tokens_test.exs` and
+  `test/baseline_examples/`.
+  """
   use Armature.CatalogueCase
-
-  alias Armature.Catalogue.Fonts
-
-  describe "fonts for previews" do
-    test "the font stylesheet is served as CSS" do
-      assert Fonts.content_type("armature-fonts.css") == {:ok, "text/css"}
-    end
-
-    for weight <- [400, 600] do
-      test "the Barlow #{weight} face is served as WOFF2" do
-        assert Fonts.content_type("fonts/barlow-#{unquote(weight)}.woff2") ==
-                 {:ok, "font/woff2"}
-      end
-    end
-
-    test "no other file is served" do
-      for path <- ~w(armature.css fonts/OFL.txt ../mix.exs) do
-        assert Fonts.content_type(path) == :error
-      end
-    end
-
-    test "previews link the stylesheet below the catalogue's own path" do
-      {:ok, view, _html} = live(build_conn(), "/second?node=app_shell")
-
-      [srcdoc] =
-        view
-        |> element("iframe")
-        |> render()
-        |> LazyHTML.from_fragment()
-        |> LazyHTML.attribute("srcdoc")
-
-      assert srcdoc =~ ~s(href="/second/armature-fonts/armature-fonts.css")
-    end
-  end
 
   describe "catalogue shell" do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui?node=button")
       %{view: view}
-    end
-
-    test "rail renders the library sections nav", %{view: view} do
-      assert has_element?(view, "#armature-catalogue-rail nav[aria-label='Library sections']")
-    end
-
-    test "rail renders the library eyebrow", %{view: view} do
-      assert has_element?(view, "#armature-catalogue-rail > .armature-eyebrow", "Library")
-    end
-
-    test "rail renders the brand caption", %{view: view} do
-      assert has_element?(
-               view,
-               "#armature-catalogue-rail .armature-side-nav-brand small",
-               "catalogue"
-             )
-    end
-
-    test "current level is marked", %{view: view} do
-      assert has_element?(view, "#catalogue-level-atom[aria-current=page]")
-    end
-
-    test "main is labelled by the node heading", %{view: view} do
-      assert has_element?(view, "main[aria-labelledby=armature-catalogue-heading-button]")
-    end
-
-    test "skip link targets the node heading", %{view: view} do
-      assert has_element?(view, "a.armature-skip-link[href='#armature-catalogue-heading-button']")
-    end
-
-    test "page heading eyebrow shows the level path", %{view: view} do
-      assert has_element?(view, ".armature-page-heading .armature-eyebrow", "Library / Atoms")
-    end
-
-    test "the catalogue carries its own presentation inline", %{view: view} do
-      assert has_element?(view, "style#armature-catalogue-stylesheet")
-    end
-
-    test "the inline catalogue presentation sits in its own cascade layer", %{view: view} do
-      assert catalogue_stylesheet(view) =~ "@layer armature.catalogue"
-    end
-
-    test "the inline catalogue presentation styles the explorer", %{view: view} do
-      assert catalogue_stylesheet(view) =~ ".armature-catalogue-explorer"
-    end
-
-    test "components picker is labelled", %{view: view} do
-      assert has_element?(view, "label[for=catalogue-components-choice]", "Components")
-    end
-
-    test "components picker lists only the current level", %{view: view} do
-      refute has_element?(view, "#catalogue-components nav section[data-level=molecule]")
     end
 
     test "choosing a destination patches to it", %{view: view} do
@@ -144,53 +66,8 @@ defmodule Armature.CatalogueTest do
 
   describe "full page examples" do
     setup do
-      {:ok, view, html} = live(build_conn(), "/ui?node=app_shell")
-      [frame] = html |> LazyHTML.from_fragment() |> LazyHTML.query("iframe") |> LazyHTML.to_tree()
-      {"iframe", attributes, _children} = frame
-      framed = attributes |> List.keyfind("srcdoc", 0) |> elem(1) |> LazyHTML.from_document()
-      %{view: view, html: html, framed: framed}
-    end
-
-    test "the catalogue page has one main landmark", %{html: html} do
-      assert LazyHTML.from_fragment(html) |> LazyHTML.query("main") |> Enum.count() == 1
-    end
-
-    test "the preview iframe is titled after the example", %{view: view} do
-      assert has_element?(view, "iframe[title='app_shell: app_shell in use'][srcdoc]")
-    end
-
-    test "the framed document has one main", %{framed: framed} do
-      assert framed |> LazyHTML.query("main") |> Enum.count() == 1
-    end
-
-    test "the framed document renders the shell grid", %{framed: framed} do
-      assert framed
-             |> LazyHTML.query(".armature-app-shell > .armature-app-shell-grid")
-             |> Enum.count() == 1
-    end
-
-    test "the framed stylesheet carries the shell container query", %{framed: framed} do
-      assert LazyHTML.text(LazyHTML.query(framed, "style")) =~
-               "@container armature-shell (width < 520px)"
-    end
-
-    test "the isolated preview carries only the library stylesheet", %{framed: framed} do
-      refute LazyHTML.text(LazyHTML.query(framed, "style")) =~ "armature-catalogue"
-    end
-
-    test "the preview width control is a field", %{view: view} do
-      assert has_element?(
-               view,
-               "#catalogue-preview-form .armature-field label[for='catalogue-preview-width']"
-             )
-    end
-
-    test "the preview width form does not borrow the theme switch", %{view: view} do
-      refute has_element?(view, "#catalogue-preview-form.armature-theme-switch")
-    end
-
-    test "the width picker offers a 375px choice", %{view: view} do
-      assert has_element?(view, "#catalogue-preview-width option[value='375']", "375px")
+      {:ok, view, _html} = live(build_conn(), "/ui?node=app_shell")
+      %{view: view}
     end
 
     test "choosing a width resizes the iframe", %{view: view} do
@@ -208,32 +85,6 @@ defmodule Armature.CatalogueTest do
       doc = LazyHTML.from_fragment(render(view))
       assert doc |> LazyHTML.query("main") |> Enum.count() == 1
     end
-  end
-
-  test "examples with wrapped headers or footers render in an isolated document" do
-    {:ok, _view, html} = live(build_conn(), "/nested/ui?node=masthead")
-    doc = LazyHTML.from_fragment(html)
-
-    # The wrapped header and footer must not join the catalogue's own page.
-    assert doc |> LazyHTML.query("main") |> Enum.count() == 1
-    assert doc |> LazyHTML.query("main header, main footer") |> Enum.count() == 0
-
-    [frame] = doc |> LazyHTML.query("iframe") |> LazyHTML.to_tree()
-    {"iframe", attributes, _children} = frame
-    framed = attributes |> List.keyfind("srcdoc", 0) |> elem(1) |> LazyHTML.from_document()
-    assert framed |> LazyHTML.query(".example-frame > header") |> Enum.count() == 1
-    assert framed |> LazyHTML.query(".example-frame > footer") |> Enum.count() == 1
-  end
-
-  test "grouped navigation sits inside the layout it collapses against" do
-    {:ok, _view, html} = live(build_conn(), "/ui?node=button")
-    doc = LazyHTML.from_fragment(html)
-
-    assert doc
-           |> LazyHTML.query(
-             ".armature-app-shell-content .armature-grouped-nav > .armature-grouped-nav-picker"
-           )
-           |> Enum.count() == 1
   end
 
   test "consumer title is configurable" do
@@ -260,154 +111,10 @@ defmodule Armature.CatalogueTest do
     assert has_element?(view, "#armature-catalogue-heading-button")
   end
 
-  describe "tokens page with consumer overrides" do
-    setup do
-      css = """
-      :root, [data-armature-theme="light"] {
-        --armature-ink: #ffffff;
-        --armature-paper: #ffffff;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root { --armature-ink: #e1eadf; --armature-paper: #20382f; }
-      }
-      """
-
-      values = Armature.Tokens.Values.evaluate(Armature.Tokens.Values.defaults() <> "\n" <> css)
-
-      html =
-        render_component(&Armature.Catalogue.TokenPage.page/1, values: values, theme: "auto")
-
-      {:ok, doc: LazyHTML.from_fragment(html)}
-    end
-
-    test "a failing light override reports its ratio", %{doc: doc} do
-      assert ink_on_paper_cell(doc, :light) =~ "1.00:1"
-    end
-
-    test "a failing light override fails the light context", %{doc: doc} do
-      assert ink_on_paper_cell(doc, :light) =~ "Fail"
-    end
-
-    test "a failing light override fails the explicit light context", %{doc: doc} do
-      assert ink_on_paper_cell(doc, :explicit_light) =~ "Fail"
-    end
-
-    test "a light override leaves the dark context passing", %{doc: doc} do
-      assert ink_on_paper_cell(doc, :dark) =~ "Pass"
-    end
-  end
-
   describe "tokens page" do
     setup do
       {:ok, view, _html} = live(build_conn(), "/ui?section=tokens")
-      %{view: view, values: Armature.Tokens.Values.read([])}
-    end
-
-    test "tokens link is first in the section nav", %{view: view} do
-      assert has_element?(view, "nav > a:first-child#catalogue-tokens")
-    end
-
-    test "tokens link is marked current", %{view: view} do
-      assert has_element?(view, "#catalogue-tokens[aria-current='page']")
-    end
-
-    test "tokens page is headed Tokens", %{view: view} do
-      assert has_element?(view, "#armature-catalogue-heading-tokens", "Tokens")
-    end
-
-    test "renders the token statement", %{view: view} do
-      assert has_element?(
-               view,
-               "#catalogue-token-statement",
-               "Tokens give every component a shared language."
-             )
-    end
-
-    test "renders a heading for every themed panel", %{view: view} do
-      for {id, heading} <- [
-            {"surfaces", "Surfaces and text"},
-            {"accents", "Accents, focus and selection"},
-            {"status", "Status tones"},
-            {"rail", "Rail"},
-            {"typography", "Typography"},
-            {"space", "Space and rhythm"},
-            {"shape", "Shape"},
-            {"density", "Density and targets"},
-            {"motion", "Motion"},
-            {"contrast", "Contrast"}
-          ] do
-        assert has_element?(view, "#catalogue-token-#{id}.armature-panel h2", heading)
-      end
-    end
-
-    test "reference table names every token", %{view: view} do
-      for token <- Armature.Tokens.all() do
-        assert has_element?(view, "#catalogue-token-reference #{token_row(token)} td", token.name)
-      end
-    end
-
-    test "reference table states every token role", %{view: view} do
-      for token <- Armature.Tokens.all() do
-        assert has_element?(view, "#{token_row(token)} td", token.role)
-      end
-    end
-
-    test "reference table gives every token value per context", %{view: view, values: values} do
-      for token <- Armature.Tokens.all(),
-          {context, _label} <- Armature.Tokens.Values.contexts() do
-        assert has_element?(
-                 view,
-                 "#{token_row(token)} td:nth-child(#{reference_column(context)})",
-                 values[context].values[token.name]
-               )
-      end
-    end
-
-    test "contrast table reports the minimum ratio per pair", %{view: view, values: values} do
-      for {context, _label} <- Armature.Tokens.Values.contexts(), pair <- values[context].pairs do
-        assert has_element?(view, contrast_row(pair) <> " td", "#{pair.minimum}:1")
-      end
-    end
-
-    test "contrast table reports the measured ratio per theme", %{view: view, values: values} do
-      for {context, _label} <- Armature.Tokens.Values.contexts(), pair <- values[context].pairs do
-        expected_ratio = :erlang.float_to_binary(pair.ratio, decimals: 2) <> ":1"
-
-        assert has_element?(
-                 view,
-                 contrast_row(pair) <> " td:nth-child(#{contrast_column(context)})",
-                 expected_ratio
-               )
-      end
-    end
-
-    test "contrast table reports the verdict per theme", %{view: view, values: values} do
-      for {context, _label} <- Armature.Tokens.Values.contexts(), pair <- values[context].pairs do
-        assert has_element?(
-                 view,
-                 contrast_row(pair) <> " td:nth-child(#{contrast_column(context)})",
-                 if(pair.pass?, do: "Pass", else: "Fail")
-               )
-      end
-    end
-
-    test "reference table has one row per token", %{view: view} do
-      doc = LazyHTML.from_fragment(render(view))
-
-      assert Enum.count(LazyHTML.query(doc, "#catalogue-token-reference tbody tr")) ==
-               length(Armature.Tokens.all())
-    end
-
-    test "contrast panel holds a single table", %{view: view} do
-      doc = LazyHTML.from_fragment(render(view))
-      assert Enum.count(LazyHTML.query(doc, "#catalogue-token-contrast table")) == 1
-    end
-
-    test "contrast table has one row per pair", %{view: view, values: values} do
-      doc = LazyHTML.from_fragment(render(view))
-
-      assert Enum.count(LazyHTML.query(doc, "#catalogue-token-contrast tbody tr")) ==
-               length(values.light.pairs)
+      %{view: view}
     end
 
     test "theme control applies to the token page", %{view: view} do
@@ -424,163 +131,10 @@ defmodule Armature.CatalogueTest do
     end
   end
 
-  # Each themed panel must show its tokens at work, not only label a group:
-  # removing a demonstration fails here.
-  describe "tokens page demonstrations" do
-    setup do
-      {:ok, view, _html} = live(build_conn(), "/ui?section=tokens")
-      %{view: view}
-    end
-
-    test "surfaces panel paints every surface token", %{view: view} do
-      for surface <- ~w(paper canvas stripe hover selected) do
-        assert has_element?(
-                 view,
-                 "#catalogue-token-surfaces .armature-token-surface[style*='var(--armature-#{surface})']"
-               )
-      end
-
-      assert has_element?(view, "#catalogue-token-surfaces [role=img][aria-label]")
-    end
-
-    test "accents panel applies accent tokens to live controls", %{view: view} do
-      assert has_element?(view, "#catalogue-token-accents #catalogue-focus-sample")
-      assert has_element?(view, "#catalogue-token-accents .armature-notice")
-      assert has_element?(view, "#catalogue-token-accents .armature-select-wrap select")
-      assert has_element?(view, "#catalogue-token-selection tr[aria-selected=true]")
-      assert has_element?(view, "#catalogue-token-select.armature-select")
-    end
-
-    test "status panel shows every tone as status text or notice", %{view: view} do
-      for tone <- ~w(success warning error) do
-        assert has_element?(
-                 view,
-                 "#catalogue-token-status .armature-status.armature-tone-#{tone}"
-               )
-
-        assert has_element?(
-                 view,
-                 "#catalogue-token-status .armature-notice.armature-tone-#{tone}"
-               )
-      end
-    end
-
-    test "rail panel shows the rail at every width", %{view: view} do
-      for width <- ~w(wide narrow) do
-        assert has_element?(
-                 view,
-                 "#catalogue-token-rail .armature-token-rail-#{width} [aria-current=page]"
-               )
-      end
-
-      assert has_element?(view, "#catalogue-token-rail .armature-grouped-nav")
-    end
-
-    test "typography panel sets every text size at every weight", %{view: view} do
-      text_tokens =
-        Enum.filter(Armature.Tokens.all(), &String.starts_with?(&1.name, "--armature-text-"))
-
-      for token <- text_tokens, weight <- ~w(normal emphasis) do
-        assert has_element?(
-                 view,
-                 "#catalogue-token-typography [style*='font-size: var(#{token.name})'][style*='--armature-weight-#{weight}']"
-               )
-      end
-
-      assert has_element?(view, "#catalogue-token-typography #catalogue-tabular-sample")
-    end
-
-    test "space panel measures every space step", %{view: view} do
-      for token <-
-            Enum.filter(
-              Armature.Tokens.all(),
-              &Regex.match?(~r/--armature-space-(zero|half|\d+)$/, &1.name)
-            ) do
-        assert has_element?(
-                 view,
-                 "#catalogue-token-space .armature-token-space[style*='var(#{token.name})']"
-               )
-      end
-
-      assert has_element?(view, "#catalogue-token-space .armature-stack .armature-cluster")
-
-      assert view
-             |> render()
-             |> LazyHTML.from_fragment()
-             |> LazyHTML.query("#catalogue-token-wrap .armature-token-surface")
-             |> Enum.count() == 3
-    end
-
-    test "shape panel shows a sample for every shape state", %{view: view} do
-      assert has_element?(view, "#catalogue-token-shape #catalogue-token-pressed")
-      assert has_element?(view, "#catalogue-token-shape #catalogue-token-hover")
-
-      assert has_element?(
-               view,
-               "#catalogue-token-shape .armature-sr-only#catalogue-token-hidden"
-             )
-    end
-
-    test "density panel shows controls at every density", %{view: view} do
-      for density <- ~w(default compact) do
-        assert has_element?(view, "#catalogue-density-#{density} th button")
-      end
-
-      assert has_element?(view, "#catalogue-token-density .armature-search input[type=search]")
-      assert has_element?(view, "#catalogue-token-search-search[type=search]")
-
-      assert has_element?(
-               view,
-               "#catalogue-token-density #catalogue-token-inspector .armature-facts"
-             )
-    end
-
-    test "motion panel animates at every speed", %{view: view} do
-      for speed <- ~w(fast base) do
-        assert has_element?(view, "#catalogue-motion-demo .armature-token-motion-#{speed}")
-      end
-    end
-  end
-
-  describe "index" do
-    setup do
-      {:ok, view, html} = live(build_conn(), "/ui")
-      %{view: view, html: html}
-    end
-
-    test "renders a single Component catalogue heading", %{view: view, html: html} do
-      assert has_element?(view, "h1", "Component catalogue")
-      assert LazyHTML.from_fragment(html) |> LazyHTML.query("h1") |> Enum.count() == 1
-    end
-
-    test "groups components in level order", %{html: html} do
-      levels =
-        LazyHTML.from_fragment(html)
-        |> LazyHTML.query("nav[aria-label='Components'] section")
-        |> LazyHTML.attribute("data-level")
-
-      assert levels == ~w(atom layout molecule organism template)
-    end
-
-    test "links to every registered node", %{view: view} do
-      for node <- Armature.UI.Registry.nodes() do
-        assert has_element?(view, "#catalogue-node-#{node.id}[href='/ui?node=#{node.id}']")
-      end
-    end
-  end
-
   describe "relationship navigation" do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui?node=field")
       %{view: view}
-    end
-
-    test "marks the current node", %{view: view} do
-      assert has_element?(view, "#catalogue-node-field[aria-current='page']")
-    end
-
-    test "links to the components a node uses", %{view: view} do
-      assert has_element?(view, "#catalogue-uses a[href='/ui?node=input']")
     end
 
     test "following a uses link patches to the used node", %{view: view} do
@@ -637,16 +191,6 @@ defmodule Armature.CatalogueTest do
     end
   end
 
-  test "missing examples are explained in words" do
-    {:ok, view, _} = live(build_conn(), "/empty?node=button")
-
-    assert has_element?(
-             view,
-             "#catalogue-no-examples",
-             "No examples supplied for this component."
-           )
-  end
-
   describe "theme control" do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui")
@@ -654,10 +198,6 @@ defmodule Armature.CatalogueTest do
     end
 
     # Auto sets no attribute, so the consumer's own :root tokens apply.
-    test "auto sets no theme attribute", %{view: view} do
-      refute has_element?(view, "#armature-catalogue[data-armature-theme]")
-    end
-
     test "explicit themes set the theme attribute", %{view: view} do
       for theme <- ~w(dark light) do
         choose_theme(view, theme)
@@ -684,10 +224,6 @@ defmodule Armature.CatalogueTest do
     setup do
       {:ok, view, _} = live(build_conn(), "/ui?node=table_inspector")
       %{view: view}
-    end
-
-    test "the example table uses compact density", %{view: view} do
-      assert has_element?(view, "#example-records-table[data-density=compact]")
     end
 
     test "sorting a column twice reverses its direction", %{view: view} do
@@ -823,10 +359,6 @@ defmodule Armature.CatalogueTest do
       %{view: view}
     end
 
-    test "search reveals the row label button", %{view: view} do
-      assert has_element?(view, "#example-records-table-R-173 button", "Example 001")
-    end
-
     test "selecting a row label announces the selection", %{view: view} do
       select_r173(view)
       assert has_element?(view, "#example-records-selection", "Selected R-173, Example 001.")
@@ -872,10 +404,6 @@ defmodule Armature.CatalogueTest do
       {:ok, view, _} = live(build_conn(), "/ui?node=table_inspector")
       search(view, "R-001")
       %{view: view}
-    end
-
-    test "a search offers a named clear button", %{view: view} do
-      assert has_element?(view, "#example-records-toolbar-clear[aria-label='Clear search']")
     end
 
     test "clearing search empties the search input", %{view: view} do
@@ -1048,14 +576,6 @@ defmodule Armature.CatalogueTest do
     |> render_submit()
   end
 
-  defp catalogue_stylesheet(view) do
-    view
-    |> render()
-    |> LazyHTML.from_fragment()
-    |> LazyHTML.query("style#armature-catalogue-stylesheet")
-    |> LazyHTML.text()
-  end
-
   defp choose_width(view, width) do
     view |> form("#catalogue-preview-form", %{width: width}) |> render_change()
   end
@@ -1066,34 +586,6 @@ defmodule Armature.CatalogueTest do
 
   defp follow_uses_link(view) do
     view |> element("#catalogue-uses a[href='/ui?node=input']") |> render_click()
-  end
-
-  defp token_row(token),
-    do: "#catalogue-token-reference-table-#{String.trim_leading(token.name, "--")}"
-
-  defp contrast_row(pair) do
-    "#catalogue-token-contrast-table-" <>
-      String.trim_leading(pair.foreground, "--") <>
-      "-on-" <> String.trim_leading(pair.background, "--")
-  end
-
-  # Token, Group and Role precede the context columns of the reference table.
-  defp reference_column(context), do: context_index(context) + 4
-
-  # Pair and Minimum precede the context columns of the contrast table.
-  defp contrast_column(context), do: context_index(context) + 3
-
-  defp ink_on_paper_cell(doc, context) do
-    doc
-    |> LazyHTML.query(
-      "#catalogue-token-contrast-table-armature-ink-on-armature-paper " <>
-        "td:nth-child(#{contrast_column(context)})"
-    )
-    |> LazyHTML.text()
-  end
-
-  defp context_index(context) do
-    Armature.Tokens.Values.contexts() |> Keyword.keys() |> Enum.find_index(&(&1 == context))
   end
 
   defp search(view, query) do

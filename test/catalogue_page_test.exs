@@ -100,23 +100,33 @@ defmodule Armature.Catalogue.PageTest do
     assert Page.node_path("/ui", @button) == "/ui?node=button"
   end
 
-  describe "usage/1" do
-    test "reads the component's function documentation" do
-      node = %Node{
-        id: :marker,
-        level: :atom,
-        module: Example.Catalogue.Components,
-        function: :marker,
-        purpose: "Marks."
-      }
+  describe "usage_text/2" do
+    @docs {:docs_v1, 1, :elixir, "text/markdown", :none, %{},
+           [
+             {{:function, :button, 1}, 1, ["button(assigns)"], %{"en" => "Acts at once."}, %{}},
+             {{:function, :secret, 1}, 2, ["secret(assigns)"], :hidden, %{}},
+             {{:function, :pair, 2}, 3, ["pair(a, b)"], %{"en" => "Not a component."}, %{}}
+           ]}
+    @missing "No usage documentation available."
 
-      assert Page.usage(node) =~ ~r/\AA synthetic extension with a visible name\./
+    test "gives a documented component's own words" do
+      assert Page.usage_text(@docs, :button) == "Acts at once."
     end
 
-    test "reports missing documentation" do
-      node = %{@button | module: :no_such_module}
+    test "reports a function that is not listed" do
+      assert Page.usage_text(@docs, :field) == @missing
+    end
 
-      assert Page.usage(node) == "No usage documentation available."
+    test "reports hidden documentation" do
+      assert Page.usage_text(@docs, :secret) == @missing
+    end
+
+    test "passes over a function that does not take only assigns" do
+      assert Page.usage_text(@docs, :pair) == @missing
+    end
+
+    test "reports a module whose documentation cannot be found" do
+      assert Page.usage_text({:error, :module_not_found}, :button) == @missing
     end
   end
 end

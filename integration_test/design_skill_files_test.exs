@@ -31,6 +31,34 @@ defmodule Armature.Integration.DesignSkillFilesTest do
     end
   end
 
+  describe "an inline example" do
+    @markdown """
+    ## Example page
+
+    ```heex
+    <h1>Example heading</h1>
+    ```
+
+    ## Second page
+
+    ```heex
+    <h1>Second heading</h1>
+    ```
+    """
+
+    test "renders its markup" do
+      {html, _diagnostics} = Compositions.render(@markdown, "Second page")
+
+      assert html =~ "<h1>Second heading</h1>"
+    end
+
+    test "renders without compiler warnings when it is clean" do
+      {_html, diagnostics} = Compositions.render(@markdown, "Example page")
+
+      assert diagnostics == []
+    end
+  end
+
   test "the examples use only tokens that Armature defines" do
     stylesheet = Armature.Tokens.Values.defaults()
 

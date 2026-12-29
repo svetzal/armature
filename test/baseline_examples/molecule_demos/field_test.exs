@@ -1,6 +1,8 @@
 defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos.FieldTest do
   use Armature.Catalogue.ExampleCase, async: true
 
+  import Armature.MarkupHelpers, only: [present?: 2]
+
   test "a blank name errors while it is being typed", %{state: state} do
     assert validate(state, " ").form[:name].errors == [{"Enter a name.", []}]
   end
@@ -23,6 +25,24 @@ defmodule Armature.Catalogue.BaselineExamples.MoleculeDemos.FieldTest do
 
   test "a missing name does not save", %{state: state} do
     refute save(state, %{}).saved
+  end
+
+  test "a blank name is marked invalid on save", %{state: state} do
+    assert :field
+           |> example(save(state, %{"name" => ""}))
+           |> present?("#sample_name[aria-invalid=true]")
+  end
+
+  test "a corrected name is no longer marked invalid", %{state: state} do
+    corrected = state |> save(%{"name" => ""}) |> validate("Sample")
+
+    refute :field |> example(corrected) |> present?("#sample_name[aria-invalid=true]")
+  end
+
+  test "a saved sample is announced", %{state: state} do
+    assert :field
+           |> example(save(state, %{"name" => "Sample"}))
+           |> present?("#example-saved[role=status]")
   end
 
   test "the updates switch turns on", %{state: state} do

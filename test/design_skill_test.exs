@@ -1,6 +1,6 @@
 defmodule Armature.DesignSkillTest do
   # The design skill ships in the package and agents copy its examples. These
-  # tests prove, on inline Markdown, how examples are read and rendered.
+  # tests prove, on inline Markdown, how examples are read and turned into source.
   # integration_test/design_skill_files_test.exs holds the real skill to them.
   use ExUnit.Case, async: true
 
@@ -43,15 +43,10 @@ defmodule Armature.DesignSkillTest do
     assert Compositions.css(@markdown) =~ ".example-layout { gap: var(--armature-space-4); }"
   end
 
-  test "an example renders its markup" do
-    {html, _diagnostics} = Compositions.render(@markdown, "Second page")
+  test "a page's source holds only the chosen example" do
+    source = Compositions.page_source(@markdown, "Second page")
 
-    assert html =~ "<h1>Second heading</h1>"
-  end
-
-  test "a clean example renders without compiler warnings" do
-    {_html, diagnostics} = Compositions.render(@markdown, "Example page")
-
-    assert diagnostics == []
+    assert source =~ "<h1>Second heading</h1>"
+    refute source =~ "<h1>Example heading</h1>"
   end
 end

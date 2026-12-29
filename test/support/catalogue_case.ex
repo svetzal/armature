@@ -1,6 +1,8 @@
 defmodule Armature.CatalogueCase do
   @moduledoc false
-  # Starts the test catalogue endpoint once per test module.
+  # Starts the test catalogue endpoint once per test module. Only integration
+  # tests may use it: the build suite starts no endpoint or LiveView process
+  # and drives the catalogue with Armature.CataloguePageCase instead.
   use ExUnit.CaseTemplate
 
   using do

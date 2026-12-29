@@ -3,9 +3,10 @@ defmodule Armature.Compositions do
   Reads the worked examples from the design skill and renders them.
 
   Each function that reads the skill has a form that takes the Markdown text
-  instead. `test/design_skill_test.exs` proves those on inline text,
-  `integration_test/design_skill_files_test.exs` checks that each real example
-  compiles, and `test/browser/compositions.spec.js` opens them in a browser.
+  instead. `test/design_skill_test.exs` proves how those read inline text.
+  `render/1` and `render/2` compile, so only the integration suite and the
+  browser server call them: `integration_test/design_skill_files_test.exs`
+  checks that each real example compiles, and `test/browser/compositions.spec.js` opens them in a browser.
   """
 
   @source Path.expand(
@@ -36,11 +37,11 @@ defmodule Armature.Compositions do
   @doc "Compiles one design skill example as a component; see `render/2`."
   def render(title), do: render(source(), title)
 
-  @doc "Compiles one example in the Markdown as a component and returns its HTML and any warnings."
-  def render(markdown, title) do
+  @doc "The source of a module whose `page/1` is one example in the Markdown."
+  def page_source(markdown, title) do
     {^title, heex} = List.keyfind(examples(markdown), title, 0)
 
-    source = """
+    """
     defmodule Armature.Compositions.Page do
       use Phoenix.Component
       import Phoenix.Component, except: [link: 1]
@@ -53,6 +54,11 @@ defmodule Armature.Compositions do
       end
     end
     """
+  end
+
+  @doc "Compiles one example in the Markdown as a component and returns its HTML and any warnings."
+  def render(markdown, title) do
+    source = page_source(markdown, title)
 
     {[{module, _binary}], diagnostics} =
       Code.with_diagnostics(fn -> Code.compile_string(source, title) end)

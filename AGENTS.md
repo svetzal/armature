@@ -108,10 +108,12 @@ contract. In this repository:
 - Keep the public surface small. Anything public is a semver commitment.
 - The suite that runs on every build (`mix test`, under `test/`) does no
   I/O: no file reads, globs, writes or compiles, no environment variables, no
-  real clock. Put each decision in a function that takes plain data (file
-  contents, listings, times) and test it there. A check that a real file must
-  pass goes in `integration_test/`, which runs on purpose with
-  `mix test test integration_test` and is not a gate.
+  real clock. It starts no endpoint or LiveView process. Put each decision in
+  a function that takes plain data (file contents, listings, times) and test
+  it there. Test a catalogue page with `Armature.CataloguePageCase`, which runs
+  the page's own callbacks on a plain socket. A check that a real file, a
+  compile or a running LiveView must pass goes in `integration_test/`, which
+  runs on purpose with `mix test test integration_test` and is not a gate.
 - A test verifies one behaviour and is named for it. If the name needs "and"
   or a comma, split the test; share rendered documents through `setup`.
 - A component's catalogue demonstration lives in
@@ -121,10 +123,10 @@ contract. In this repository:
   in the same place under `test/baseline_examples/`. One that only renders
   stays in the level's module. The Playwright specs drive its `#example-*` ids.
 - `usage-rules/skills/armature-design/` is the design skill that consumers
-  install. Its example screens are compiled and rendered by the tests. When
-  you change one, run `npx playwright test compositions` and look at the
-  screenshots in `test-results/`. Add an example only for a composition the
-  skill names.
+  install. Its example screens are compiled and rendered by the integration
+  suite. When you change one, run `npx playwright test compositions` and look
+  at the screenshots in `test-results/`. Add an example only for a composition
+  the skill names.
 
 ## Versioning and releases
 

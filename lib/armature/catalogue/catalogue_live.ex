@@ -51,14 +51,28 @@ defmodule Armature.Catalogue.CatalogueLive do
     %{node: node} = page = Page.resolve(socket.assigns.nodes, params)
 
     {:noreply,
-     socket
-     |> assign(page)
-     |> assign(
-       path: URI.parse(uri).path,
-       examples: if(node, do: socket.assigns.examples_module.examples(node.id), else: []),
+     show_page(socket, page, URI.parse(uri).path, %{
        usage: if(node, do: Page.usage(node), else: ""),
        token_values: if(page.tokens?, do: Values.read(socket.assigns.token_stylesheets))
-     )}
+     })}
+  end
+
+  @doc false
+  # Assigns a resolved page from what `handle_params/3` read for it: the
+  # component's usage notes and, on the Tokens page, the token values.
+  @spec show_page(Phoenix.LiveView.Socket.t(), Page.t(), String.t(), %{
+          usage: String.t(),
+          token_values: Values.results() | nil
+        }) :: Phoenix.LiveView.Socket.t()
+  def show_page(socket, %{node: node} = page, path, %{usage: usage, token_values: token_values}) do
+    socket
+    |> assign(page)
+    |> assign(
+      path: path,
+      examples: if(node, do: socket.assigns.examples_module.examples(node.id), else: []),
+      usage: usage,
+      token_values: token_values
+    )
   end
 
   @impl true

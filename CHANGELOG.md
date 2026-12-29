@@ -24,8 +24,9 @@ Until 1.0.0, a minor version can change the public surface.
   not when any catalogue page mounts. Component pages open faster, and a
   missing file fails on the Tokens page instead of on every catalogue page.
 - The test suite that runs on every build no longer reads, globs, writes or
-  compiles files. Checks against real files run in a separate suite:
-  `mix test test integration_test`.
+  compiles files, and no longer starts the catalogue's endpoint. Checks
+  against real files, compiled examples and the running catalogue are in a
+  separate suite: `mix test test integration_test`.
 - The tree, table row and date rules behind `tree_view`, `tree_grid`,
   `data_table` and `date_picker` moved to internal modules. Rendered output
   is unchanged.
