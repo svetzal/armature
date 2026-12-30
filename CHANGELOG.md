@@ -26,7 +26,8 @@ Until 1.0.0, a minor version can change the public surface.
 - The test suite that runs on every build no longer reads, globs, writes or
   compiles files, and no longer starts the catalogue's endpoint. Checks
   against real files, compiled examples and the running catalogue are in a
-  separate suite: `mix test test integration_test`.
+  separate suite: `mix test test integration_test`. CI runs that suite every
+  night, and a release is not published to Hex unless it passes.
 - The tree, table row and date rules behind `tree_view`, `tree_grid`,
   `data_table` and `date_picker` moved to internal modules. Rendered output
   is unchanged.

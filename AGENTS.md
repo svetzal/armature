@@ -112,8 +112,12 @@ contract. In this repository:
   a function that takes plain data (file contents, listings, times) and test
   it there. Test a catalogue page with `Armature.CataloguePageCase`, which runs
   the page's own callbacks on a plain socket. A check that a real file, a
-  compile or a running LiveView must pass goes in `integration_test/`, which
-  runs on purpose with `mix test test integration_test` and is not a gate.
+  compile or a running LiveView must pass goes in `integration_test/`.
+- The integration suite is not a gate on every build.
+  `.github/workflows/integration.yml` runs it every night and before
+  `publish-hex`. Run it yourself with `mix test test integration_test`. Name
+  both directories, because the registry check needs the component tests
+  loaded in the same run. When a nightly run fails, fix it before other work.
 - A test verifies one behaviour and is named for it. If the name needs "and"
   or a comma, split the test; share rendered documents through `setup`.
 - A component's catalogue demonstration lives in
@@ -163,9 +167,10 @@ steps in order:
 7. Tag the commit `vX.Y.Z` and push the tag.
 8. Create the GitHub release with that changelog section as its notes:
    `gh release create vX.Y.Z --title vX.Y.Z --notes-file <section file>`.
-   Publishing the release starts the `publish-hex` job in
-   `.github/workflows/build.yml`, which checks that the tag matches
-   `@version` and publishes with the `HEX_API_KEY` repository secret.
+   Publishing the release starts `.github/workflows/build.yml`. Its
+   `publish-hex` job starts only after the `validate` and `integration` jobs
+   pass. It checks that the tag matches `@version` and publishes with the
+   `HEX_API_KEY` repository secret.
 9. Check that run's result once (`gh run list --workflow build.yml
    --event release`, then `gh run watch <id>`), and confirm with
    `mix hex.info armature` that the version is on Hex. If the job fails,

@@ -1,0 +1,43 @@
+name: Integration suite
+
+on:
+  schedule:
+    # Nightly, off the top of the hour, when GitHub delays runs most.
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+  # build.yml calls this before it publishes to Hex.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.18.5"
+          otp-version: "28.5.0.7"
+
+      - name: Cache dependencies and build
+        uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+          key: ${{ runner.os }}-mix-${{ hashFiles('**/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      # The registry check needs the component tests loaded in the same run,
+      # so integration_test/ cannot run without test/.
+      - name: Run the integration suite
+        run: mix test test integration_test

@@ -133,8 +133,13 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v5
 
+  integration:
+    # Too slow and I/O-bound for every push; nightly and before a release.
+    if: github.event_name == 'release' && github.event.action == 'published'
+    uses: ./.github/workflows/integration.yml
+
   publish-hex:
-    needs: validate
+    needs: [validate, integration]
     # Publishing happens only when a GitHub release is published.
     if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: ubuntu-latest
