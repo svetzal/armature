@@ -1,7 +1,8 @@
 defmodule Armature.ComponentsCase do
   @moduledoc false
   # Shared imports and markup queries for the baseline component tests, which
-  # are split by level under test/components/.
+  # are split by level under test/components/. Molecules and organisms are split
+  # again by family, in test/components/molecules/ and test/components/organisms/.
   use ExUnit.CaseTemplate
   import ExUnit.Assertions
   import Armature.MarkupHelpers
