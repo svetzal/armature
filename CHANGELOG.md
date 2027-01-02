@@ -63,6 +63,8 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Fixed
 
+- A disabled `segmented_control` shows its words again. Each choice was
+  covered by a box with a thick dashed border. Refresh the stylesheet.
 - `tree_grid` keeps focus on the focused row or cell when a redraw replaces
   a row whose element had already left the page. Focus was lost to the page
   before.

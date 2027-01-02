@@ -45,6 +45,19 @@ test('the disabled group cannot change selection', async ({ page }) => {
   await expect(disabled.getByRole('radio', { name: 'Calendar' })).toBeChecked();
 });
 
+// The radio covers its segment, so anything it draws hides the words.
+for (const [name, state] of [['Calendar', 'selected'], ['List', 'unselected']]) {
+  test(`the radio of a disabled ${state} segment does not cover its words`, async ({ page }) => {
+    const disabled = page.getByRole('group', { name: 'Schedule format' });
+    await expect(disabled.getByRole('radio', { name })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  });
+
+  test(`the radio of a disabled ${state} segment draws no border`, async ({ page }) => {
+    const disabled = page.getByRole('group', { name: 'Schedule format' });
+    await expect(disabled.getByRole('radio', { name })).toHaveCSS('border-top-width', '0px');
+  });
+}
+
 for (const scheme of ['light', 'dark']) {
   test(`selected segment uses the ${scheme} accent at 320px`, async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: scheme });
