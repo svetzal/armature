@@ -10,6 +10,13 @@ Until 1.0.0, a minor version can change the public surface.
 
 ### Added
 
+- A design library for OpenPencil, `design/Armature.fig`, with the tokens and
+  every component from atoms to templates. Design screens with it in an
+  application's own document, and propose components in it before they are
+  built. See `guides/design-library.md`. The file is in the repository, not in
+  the Hex package.
+- `scripts/design-tokens.exs` writes the token contract, or an application's
+  overrides of it, for OpenPencil to import.
 - `Armature.Tokens.Values.defaults/0` returns the shipped token stylesheet
   (`priv/static/armature.css`) as text, compiled into the library. Prepend it
   to your overrides and pass the result to `evaluate/1` to check token

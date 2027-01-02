@@ -220,6 +220,14 @@ baseline node ids to it from your examples module. Example state is local to the
 LiveView and resets on refresh. See [the catalogue guide](guides/catalogue.md)
 for the examples behaviour and interactive demonstrations.
 
+## Design library
+
+`design/Armature.fig` holds the same tokens and components as an
+[OpenPencil](https://openpencil.dev) library. Use it to design an application's
+screens, and to work out a component before anyone builds it. The
+[design library guide](guides/design-library.md) explains how to connect an
+application's own document to it.
+
 ## Licence
 
 MIT. See [LICENSE.md](LICENSE.md).

@@ -80,6 +80,23 @@ contract. In this repository:
 - Record every change to appearance, keys, behaviour, semantics or words in
   the changelog entry, and in `UX-CONTRACT.md` in the same commit.
 
+## The design library
+
+`design/Armature.fig` is Armature as an OpenPencil library. OpenPencil holds
+design intent, Armature makes it real, and applications use it. Read
+`guides/design-library.md` before you open or change the file.
+
+- New components start on the Proposals page. Build a section that has the
+  status Ready for dev. Do not build one without a status.
+- Once a component is in Armature, the code is the reference. When you change
+  how a component looks, or add one, update the library in the same piece of
+  work, publish it, and set the section to Completed.
+- After you change a token in `priv/static/armature.css`, import the tokens
+  into the library.
+- Edit components in place. Deleting and redrawing one breaks every
+  application document that uses it.
+- Save and close the file in OpenPencil before a command writes to it.
+
 ## Rules for the code
 
 - Components are Phoenix function components with `attr` and `slot`
